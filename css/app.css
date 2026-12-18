@@ -25,7 +25,8 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;backgro
 .tab:hover{color:var(--text)}
 .tab.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .spacer{flex:1}
-.search{display:flex;align-items:center;gap:8px;border:1px solid var(--border-strong);border-radius:8px;padding:0 12px;height:36px;flex:0 1 300px;min-width:0;color:var(--muted);background:var(--surface)}
+.search-wrap{position:relative;flex:0 1 340px;min-width:0}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--border-strong);border-radius:8px;padding:0 12px;height:36px;min-width:0;color:var(--muted);background:var(--surface)}
 .search input{border:0;outline:0;font:inherit;font-size:14px;flex:1;min-width:0;background:transparent;color:var(--text)}
 .search:focus-within{border-color:var(--accent)}
 .iconbtn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-2);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;padding:0}
@@ -223,6 +224,16 @@ a.mcard:hover{border-color:var(--border-strong);color:var(--text)}
 .result:hover{border-color:var(--border-strong);color:var(--text)}
 .result .rs{font-size:13px;color:var(--muted);line-height:1.5}
 .bigsearch{display:flex;gap:8px}
+.suggest{position:absolute;top:calc(100% + 6px);right:0;width:max(100%,380px);max-width:calc(100vw - 24px);max-height:min(70vh,520px);overflow-y:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 8px 24px rgba(16,24,40,.12);padding:6px;z-index:30;font-size:14px}
+.sg-label{padding:8px 10px 4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sg-opt{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border-radius:8px;color:var(--text)}
+.sg-opt:hover,.sg-opt.on{background:var(--surface-2);color:var(--text)}
+.sg-main{line-height:1.4}
+.sg-id{color:var(--muted)}
+.sg-meta{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sg-all{margin-top:4px;border-top:1px solid var(--border);border-radius:0 0 8px 8px;color:var(--accent);font-weight:500}
+.sg-all:hover,.sg-all.on{color:var(--accent)}
+.sg-none{padding:12px 10px;color:var(--muted)}
 .bigsearch input{flex:1;min-width:0;height:44px;border:1px solid var(--border-strong);border-radius:10px;padding:0 14px;font:inherit;font-size:15px;background:var(--surface);color:var(--text)}
 
 /* ---------- Drawer ---------- */
@@ -242,7 +253,7 @@ a.mcard:hover{border-color:var(--border-strong);color:var(--text)}
 }
 @media (max-width:600px){
   .topbar{gap:8px;padding:0 12px;height:56px}
-  .brand,.search{display:none}
+  .brand,.search-wrap{display:none}
   .search-btn{display:inline-flex}
   .tab{padding:8px 10px}
   .content{padding:16px 12px 48px;gap:14px}
