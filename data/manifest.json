@@ -1,6 +1,10 @@
 {
   "version": 1,
   "modules": {
+    "1": {
+      "learning": "learning/m01.json",
+      "interview": "interview/m01.json"
+    },
     "2": {
       "learning": "learning/m02.json",
       "interview": "interview/m02.json"
