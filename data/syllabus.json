@@ -1,0 +1,2186 @@
+{
+ "version": 1,
+ "levels": {
+  "L1": "Screening",
+  "L2": "Core",
+  "L3": "Deep"
+ },
+ "modules": [
+  {
+   "id": "1",
+   "title": "Python for AI Engineering",
+   "short": "Python",
+   "topics": [
+    {
+     "id": "1.1",
+     "title": "Core Python",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "1.1.1",
+       "title": "Data types and mutability"
+      },
+      {
+       "id": "1.1.2",
+       "title": "List, tuple, dict, set"
+      },
+      {
+       "id": "1.1.3",
+       "title": "Comprehensions"
+      },
+      {
+       "id": "1.1.4",
+       "title": "Functions, `*args` and `**kwargs`"
+      },
+      {
+       "id": "1.1.5",
+       "title": "Lambdas"
+      },
+      {
+       "id": "1.1.6",
+       "title": "Shallow vs deep copy"
+      },
+      {
+       "id": "1.1.7",
+       "title": "Exceptions"
+      },
+      {
+       "id": "1.1.8",
+       "title": "Type hints"
+      }
+     ]
+    },
+    {
+     "id": "1.2",
+     "title": "Advanced Python",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "1.2.1",
+       "title": "Iterators and generators"
+      },
+      {
+       "id": "1.2.2",
+       "title": "Decorators (with and without arguments)"
+      },
+      {
+       "id": "1.2.3",
+       "title": "Context managers"
+      },
+      {
+       "id": "1.2.4",
+       "title": "OOP: classes, inheritance, MRO, dunder methods"
+      },
+      {
+       "id": "1.2.5",
+       "title": "Dataclasses"
+      },
+      {
+       "id": "1.2.6",
+       "title": "Pydantic v2"
+      }
+     ]
+    },
+    {
+     "id": "1.3",
+     "title": "Concurrency",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "1.3.1",
+       "title": "Threads vs processes vs asyncio"
+      },
+      {
+       "id": "1.3.2",
+       "title": "The GIL"
+      },
+      {
+       "id": "1.3.3",
+       "title": "asyncio event loop, `async`/`await`"
+      },
+      {
+       "id": "1.3.4",
+       "title": "`asyncio.gather`, semaphores, timeouts"
+      },
+      {
+       "id": "1.3.5",
+       "title": "Blocking calls in async code, `run_in_executor`"
+      }
+     ]
+    },
+    {
+     "id": "1.4",
+     "title": "NumPy and Pandas",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "1.4.1",
+       "title": "Arrays, broadcasting, vectorisation"
+      },
+      {
+       "id": "1.4.2",
+       "title": "Matrix operations"
+      },
+      {
+       "id": "1.4.3",
+       "title": "DataFrames: filtering, grouping, merging"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "title": "DSA and SQL for Screening Rounds",
+   "short": "DSA and SQL",
+   "topics": [
+    {
+     "id": "2.1",
+     "title": "Coding Patterns",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "2.1.1",
+       "title": "Strings and arrays"
+      },
+      {
+       "id": "2.1.2",
+       "title": "Hashing"
+      },
+      {
+       "id": "2.1.3",
+       "title": "Two pointers"
+      },
+      {
+       "id": "2.1.4",
+       "title": "Sliding window"
+      },
+      {
+       "id": "2.1.5",
+       "title": "Stacks and queues"
+      },
+      {
+       "id": "2.1.6",
+       "title": "Sorting and binary search"
+      },
+      {
+       "id": "2.1.7",
+       "title": "Recursion"
+      },
+      {
+       "id": "2.1.8",
+       "title": "Basic dynamic programming"
+      },
+      {
+       "id": "2.1.9",
+       "title": "BFS and DFS"
+      }
+     ]
+    },
+    {
+     "id": "2.2",
+     "title": "Classic Screening Problems",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "2.2.1",
+       "title": "Prime numbers"
+      },
+      {
+       "id": "2.2.2",
+       "title": "HCF and LCM"
+      },
+      {
+       "id": "2.2.3",
+       "title": "Palindromes"
+      },
+      {
+       "id": "2.2.4",
+       "title": "Fibonacci"
+      },
+      {
+       "id": "2.2.5",
+       "title": "Anagrams"
+      }
+     ]
+    },
+    {
+     "id": "2.3",
+     "title": "SQL",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "2.3.1",
+       "title": "SELECT, WHERE, ORDER BY"
+      },
+      {
+       "id": "2.3.2",
+       "title": "Joins"
+      },
+      {
+       "id": "2.3.3",
+       "title": "GROUP BY and HAVING"
+      },
+      {
+       "id": "2.3.4",
+       "title": "Subqueries and CTEs"
+      },
+      {
+       "id": "2.3.5",
+       "title": "Window functions: ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD"
+      },
+      {
+       "id": "2.3.6",
+       "title": "Nth-highest value"
+      },
+      {
+       "id": "2.3.7",
+       "title": "Removing duplicates"
+      },
+      {
+       "id": "2.3.8",
+       "title": "Indexes and EXPLAIN"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "title": "Machine Learning Fundamentals",
+   "short": "ML fundamentals",
+   "topics": [
+    {
+     "id": "3.1",
+     "title": "Core Concepts",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "3.1.1",
+       "title": "Supervised vs unsupervised learning"
+      },
+      {
+       "id": "3.1.2",
+       "title": "Train, validation and test splits"
+      },
+      {
+       "id": "3.1.3",
+       "title": "Bias-variance trade-off"
+      },
+      {
+       "id": "3.1.4",
+       "title": "Overfitting and underfitting"
+      },
+      {
+       "id": "3.1.5",
+       "title": "L1 and L2 regularisation"
+      },
+      {
+       "id": "3.1.6",
+       "title": "Cross-validation"
+      },
+      {
+       "id": "3.1.7",
+       "title": "Data leakage"
+      },
+      {
+       "id": "3.1.8",
+       "title": "Feature scaling"
+      }
+     ]
+    },
+    {
+     "id": "3.2",
+     "title": "Algorithms",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "3.2.1",
+       "title": "Linear regression"
+      },
+      {
+       "id": "3.2.2",
+       "title": "Logistic regression"
+      },
+      {
+       "id": "3.2.3",
+       "title": "Decision trees"
+      },
+      {
+       "id": "3.2.4",
+       "title": "Random forest"
+      },
+      {
+       "id": "3.2.5",
+       "title": "Gradient boosting (XGBoost)"
+      },
+      {
+       "id": "3.2.6",
+       "title": "SVM"
+      },
+      {
+       "id": "3.2.7",
+       "title": "kNN"
+      },
+      {
+       "id": "3.2.8",
+       "title": "Naive Bayes"
+      },
+      {
+       "id": "3.2.9",
+       "title": "k-means"
+      },
+      {
+       "id": "3.2.10",
+       "title": "PCA"
+      }
+     ]
+    },
+    {
+     "id": "3.3",
+     "title": "Metrics",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "3.3.1",
+       "title": "Confusion matrix"
+      },
+      {
+       "id": "3.3.2",
+       "title": "Accuracy, precision, recall, F1"
+      },
+      {
+       "id": "3.3.3",
+       "title": "ROC-AUC vs PR-AUC"
+      },
+      {
+       "id": "3.3.4",
+       "title": "Regression metrics: MAE, MSE, RMSE"
+      }
+     ]
+    },
+    {
+     "id": "3.4",
+     "title": "Imbalanced Data",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "3.4.1",
+       "title": "Class weights"
+      },
+      {
+       "id": "3.4.2",
+       "title": "Resampling"
+      },
+      {
+       "id": "3.4.3",
+       "title": "Threshold tuning"
+      }
+     ]
+    },
+    {
+     "id": "3.5",
+     "title": "Math Essentials",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "3.5.1",
+       "title": "Gradient descent"
+      },
+      {
+       "id": "3.5.2",
+       "title": "Probability and Bayes' theorem"
+      },
+      {
+       "id": "3.5.3",
+       "title": "MLE vs MAP"
+      },
+      {
+       "id": "3.5.4",
+       "title": "Cosine similarity and dot product"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "title": "Deep Learning and NLP Fundamentals",
+   "short": "Deep learning and NLP",
+   "topics": [
+    {
+     "id": "4.1",
+     "title": "Neural Networks",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "4.1.1",
+       "title": "Perceptron and MLP"
+      },
+      {
+       "id": "4.1.2",
+       "title": "Activation functions"
+      },
+      {
+       "id": "4.1.3",
+       "title": "Loss functions: MSE, cross-entropy"
+      },
+      {
+       "id": "4.1.4",
+       "title": "Backpropagation"
+      },
+      {
+       "id": "4.1.5",
+       "title": "Vanishing and exploding gradients"
+      },
+      {
+       "id": "4.1.6",
+       "title": "Optimisers: SGD, momentum, Adam"
+      },
+      {
+       "id": "4.1.7",
+       "title": "Learning-rate schedules"
+      },
+      {
+       "id": "4.1.8",
+       "title": "Dropout"
+      },
+      {
+       "id": "4.1.9",
+       "title": "BatchNorm vs LayerNorm"
+      }
+     ]
+    },
+    {
+     "id": "4.2",
+     "title": "Architectures",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "4.2.1",
+       "title": "CNN basics"
+      },
+      {
+       "id": "4.2.2",
+       "title": "RNN and LSTM"
+      },
+      {
+       "id": "4.2.3",
+       "title": "The transformer"
+      },
+      {
+       "id": "4.2.4",
+       "title": "Encoder vs decoder models: BERT vs GPT"
+      },
+      {
+       "id": "4.2.5",
+       "title": "CLIP"
+      }
+     ]
+    },
+    {
+     "id": "4.3",
+     "title": "NLP Basics",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "4.3.1",
+       "title": "Text preprocessing"
+      },
+      {
+       "id": "4.3.2",
+       "title": "TF-IDF"
+      },
+      {
+       "id": "4.3.3",
+       "title": "Word2Vec"
+      },
+      {
+       "id": "4.3.4",
+       "title": "Contextual embeddings"
+      }
+     ]
+    },
+    {
+     "id": "4.4",
+     "title": "PyTorch Basics",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "4.4.1",
+       "title": "Tensors"
+      },
+      {
+       "id": "4.4.2",
+       "title": "Autograd"
+      },
+      {
+       "id": "4.4.3",
+       "title": "Training loop"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "title": "LLM Fundamentals",
+   "short": "LLM fundamentals",
+   "topics": [
+    {
+     "id": "5.1",
+     "title": "Tokenization",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "5.1.1",
+       "title": "BPE"
+      },
+      {
+       "id": "5.1.2",
+       "title": "Token counting and cost"
+      },
+      {
+       "id": "5.1.3",
+       "title": "Non-English and Indic-script token overhead"
+      }
+     ]
+    },
+    {
+     "id": "5.2",
+     "title": "Transformer Internals",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "5.2.1",
+       "title": "Self-attention"
+      },
+      {
+       "id": "5.2.2",
+       "title": "Multi-head attention"
+      },
+      {
+       "id": "5.2.3",
+       "title": "Positional encoding and RoPE"
+      },
+      {
+       "id": "5.2.4",
+       "title": "Context window and its limits"
+      }
+     ]
+    },
+    {
+     "id": "5.3",
+     "title": "Inference",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "5.3.1",
+       "title": "Prefill vs decode"
+      },
+      {
+       "id": "5.3.2",
+       "title": "TTFT and TPOT"
+      },
+      {
+       "id": "5.3.3",
+       "title": "KV cache"
+      }
+     ]
+    },
+    {
+     "id": "5.4",
+     "title": "Sampling",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "5.4.1",
+       "title": "Temperature"
+      },
+      {
+       "id": "5.4.2",
+       "title": "Top-p and top-k"
+      },
+      {
+       "id": "5.4.3",
+       "title": "Non-determinism at temperature 0"
+      }
+     ]
+    },
+    {
+     "id": "5.5",
+     "title": "Model Landscape",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "5.5.1",
+       "title": "Closed vs open-weight models"
+      },
+      {
+       "id": "5.5.2",
+       "title": "Model size vs quality vs cost"
+      },
+      {
+       "id": "5.5.3",
+       "title": "Reasoning models"
+      },
+      {
+       "id": "5.5.4",
+       "title": "Mixture of experts"
+      },
+      {
+       "id": "5.5.5",
+       "title": "Multimodal models"
+      }
+     ]
+    },
+    {
+     "id": "5.6",
+     "title": "Hallucination",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "5.6.1",
+       "title": "Causes"
+      },
+      {
+       "id": "5.6.2",
+       "title": "Lost in the middle"
+      },
+      {
+       "id": "5.6.3",
+       "title": "Mitigation techniques"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "title": "Prompt Engineering and Structured Outputs",
+   "short": "Prompting and outputs",
+   "topics": [
+    {
+     "id": "6.1",
+     "title": "Prompting",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "6.1.1",
+       "title": "System, user and assistant roles"
+      },
+      {
+       "id": "6.1.2",
+       "title": "Zero-shot and few-shot"
+      },
+      {
+       "id": "6.1.3",
+       "title": "Chain of thought"
+      },
+      {
+       "id": "6.1.4",
+       "title": "Prompt templates"
+      },
+      {
+       "id": "6.1.5",
+       "title": "Prompt versioning"
+      }
+     ]
+    },
+    {
+     "id": "6.2",
+     "title": "LLM APIs",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "6.2.1",
+       "title": "OpenAI-compatible chat APIs"
+      },
+      {
+       "id": "6.2.2",
+       "title": "Streaming"
+      },
+      {
+       "id": "6.2.3",
+       "title": "Rate limits: RPM and TPM"
+      },
+      {
+       "id": "6.2.4",
+       "title": "Error handling and retries"
+      }
+     ]
+    },
+    {
+     "id": "6.3",
+     "title": "Structured Outputs",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "6.3.1",
+       "title": "JSON mode"
+      },
+      {
+       "id": "6.3.2",
+       "title": "Function calling"
+      },
+      {
+       "id": "6.3.3",
+       "title": "Constrained decoding"
+      },
+      {
+       "id": "6.3.4",
+       "title": "Pydantic and Instructor"
+      },
+      {
+       "id": "6.3.5",
+       "title": "Validation and repair retries"
+      },
+      {
+       "id": "6.3.6",
+       "title": "Schema design"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "title": "Embeddings and Vector Search",
+   "short": "Embeddings and vectors",
+   "topics": [
+    {
+     "id": "7.1",
+     "title": "Embedding Models",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "7.1.1",
+       "title": "How embedding models are trained"
+      },
+      {
+       "id": "7.1.2",
+       "title": "Bi-encoder vs cross-encoder"
+      },
+      {
+       "id": "7.1.3",
+       "title": "Choosing a model (MTEB)"
+      },
+      {
+       "id": "7.1.4",
+       "title": "Multilingual embeddings"
+      },
+      {
+       "id": "7.1.5",
+       "title": "Dimensions and Matryoshka embeddings"
+      }
+     ]
+    },
+    {
+     "id": "7.2",
+     "title": "Similarity",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "7.2.1",
+       "title": "Cosine vs dot product vs L2"
+      },
+      {
+       "id": "7.2.2",
+       "title": "Normalisation"
+      }
+     ]
+    },
+    {
+     "id": "7.3",
+     "title": "ANN Indexes",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "7.3.1",
+       "title": "Flat search"
+      },
+      {
+       "id": "7.3.2",
+       "title": "IVF"
+      },
+      {
+       "id": "7.3.3",
+       "title": "HNSW"
+      },
+      {
+       "id": "7.3.4",
+       "title": "Product quantization"
+      },
+      {
+       "id": "7.3.5",
+       "title": "Recall vs latency trade-off"
+      }
+     ]
+    },
+    {
+     "id": "7.4",
+     "title": "Vector Databases",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "7.4.1",
+       "title": "FAISS"
+      },
+      {
+       "id": "7.4.2",
+       "title": "Pinecone"
+      },
+      {
+       "id": "7.4.3",
+       "title": "Qdrant"
+      },
+      {
+       "id": "7.4.4",
+       "title": "Weaviate"
+      },
+      {
+       "id": "7.4.5",
+       "title": "pgvector"
+      },
+      {
+       "id": "7.4.6",
+       "title": "Metadata filtering: pre-filter vs post-filter"
+      },
+      {
+       "id": "7.4.7",
+       "title": "Choosing a vector database"
+      }
+     ]
+    },
+    {
+     "id": "7.5",
+     "title": "Scale",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "7.5.1",
+       "title": "Memory sizing"
+      },
+      {
+       "id": "7.5.2",
+       "title": "Vector quantization: int8 and binary"
+      },
+      {
+       "id": "7.5.3",
+       "title": "Changing embedding models and re-indexing"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "title": "Retrieval-Augmented Generation (RAG)",
+   "short": "RAG",
+   "topics": [
+    {
+     "id": "8.1",
+     "title": "Ingestion",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "8.1.1",
+       "title": "Document parsing (PDF, HTML, DOCX)"
+      },
+      {
+       "id": "8.1.2",
+       "title": "Tables and images in documents"
+      },
+      {
+       "id": "8.1.3",
+       "title": "Cleaning and de-duplication"
+      },
+      {
+       "id": "8.1.4",
+       "title": "Metadata extraction"
+      }
+     ]
+    },
+    {
+     "id": "8.2",
+     "title": "Chunking",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "8.2.1",
+       "title": "Fixed-size"
+      },
+      {
+       "id": "8.2.2",
+       "title": "Recursive"
+      },
+      {
+       "id": "8.2.3",
+       "title": "Semantic"
+      },
+      {
+       "id": "8.2.4",
+       "title": "Structure-aware"
+      },
+      {
+       "id": "8.2.5",
+       "title": "Parent-child"
+      },
+      {
+       "id": "8.2.6",
+       "title": "Chunk size and overlap"
+      }
+     ]
+    },
+    {
+     "id": "8.3",
+     "title": "Retrieval",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "8.3.1",
+       "title": "Dense retrieval"
+      },
+      {
+       "id": "8.3.2",
+       "title": "BM25 and sparse retrieval"
+      },
+      {
+       "id": "8.3.3",
+       "title": "Hybrid search and Reciprocal Rank Fusion"
+      },
+      {
+       "id": "8.3.4",
+       "title": "Reranking"
+      },
+      {
+       "id": "8.3.5",
+       "title": "Query rewriting, HyDE, multi-query"
+      }
+     ]
+    },
+    {
+     "id": "8.4",
+     "title": "Generation",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "8.4.1",
+       "title": "Context construction and ordering"
+      },
+      {
+       "id": "8.4.2",
+       "title": "Citations and grounding"
+      },
+      {
+       "id": "8.4.3",
+       "title": "Refusing when there's no answer"
+      },
+      {
+       "id": "8.4.4",
+       "title": "Context compression"
+      }
+     ]
+    },
+    {
+     "id": "8.5",
+     "title": "Production Concerns",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "8.5.1",
+       "title": "Index updates and deletes"
+      },
+      {
+       "id": "8.5.2",
+       "title": "Document versioning"
+      },
+      {
+       "id": "8.5.3",
+       "title": "Multi-tenancy and access control"
+      },
+      {
+       "id": "8.5.4",
+       "title": "Multilingual RAG"
+      }
+     ]
+    },
+    {
+     "id": "8.6",
+     "title": "Advanced Patterns",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "8.6.1",
+       "title": "Agentic RAG"
+      },
+      {
+       "id": "8.6.2",
+       "title": "GraphRAG"
+      }
+     ]
+    },
+    {
+     "id": "8.7",
+     "title": "Frameworks",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "8.7.1",
+       "title": "LangChain"
+      },
+      {
+       "id": "8.7.2",
+       "title": "LlamaIndex"
+      }
+     ]
+    },
+    {
+     "id": "8.8",
+     "title": "Debugging RAG",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "8.8.1",
+       "title": "Retrieval failures vs generation failures"
+      },
+      {
+       "id": "8.8.2",
+       "title": "Stage-by-stage debugging"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "title": "Document AI",
+   "short": "Document AI",
+   "topics": [
+    {
+     "id": "9.1",
+     "title": "OCR",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "9.1.1",
+       "title": "Tesseract"
+      },
+      {
+       "id": "9.1.2",
+       "title": "PaddleOCR"
+      },
+      {
+       "id": "9.1.3",
+       "title": "Cloud OCR: Azure Document Intelligence, AWS Textract"
+      },
+      {
+       "id": "9.1.4",
+       "title": "Vision LLMs"
+      }
+     ]
+    },
+    {
+     "id": "9.2",
+     "title": "Layout and Tables",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "9.2.1",
+       "title": "Layout analysis"
+      },
+      {
+       "id": "9.2.2",
+       "title": "Table extraction"
+      },
+      {
+       "id": "9.2.3",
+       "title": "Multi-page documents"
+      }
+     ]
+    },
+    {
+     "id": "9.3",
+     "title": "Extraction Pipeline",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "9.3.1",
+       "title": "Classify, extract, validate, route"
+      },
+      {
+       "id": "9.3.2",
+       "title": "Semantic validation"
+      },
+      {
+       "id": "9.3.3",
+       "title": "Confidence scores"
+      },
+      {
+       "id": "9.3.4",
+       "title": "Human review queue"
+      }
+     ]
+    },
+    {
+     "id": "9.4",
+     "title": "Use Cases",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "9.4.1",
+       "title": "Invoices"
+      },
+      {
+       "id": "9.4.2",
+       "title": "Contracts"
+      },
+      {
+       "id": "9.4.3",
+       "title": "KYC documents"
+      }
+     ]
+    },
+    {
+     "id": "9.5",
+     "title": "Evaluation and Cost",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "9.5.1",
+       "title": "Field-level precision and recall"
+      },
+      {
+       "id": "9.5.2",
+       "title": "Cost per page"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "title": "Agents and Tool Calling",
+   "short": "Agents and tools",
+   "topics": [
+    {
+     "id": "10.1",
+     "title": "Tool Calling",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "10.1.1",
+       "title": "Tool schemas"
+      },
+      {
+       "id": "10.1.2",
+       "title": "Parallel tool calls"
+      },
+      {
+       "id": "10.1.3",
+       "title": "Tool choice control"
+      },
+      {
+       "id": "10.1.4",
+       "title": "Returning tool results"
+      }
+     ]
+    },
+    {
+     "id": "10.2",
+     "title": "Agent Patterns",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "10.2.1",
+       "title": "ReAct"
+      },
+      {
+       "id": "10.2.2",
+       "title": "Plan-and-execute"
+      },
+      {
+       "id": "10.2.3",
+       "title": "Workflows vs agents"
+      },
+      {
+       "id": "10.2.4",
+       "title": "Routing"
+      }
+     ]
+    },
+    {
+     "id": "10.3",
+     "title": "LangGraph",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "10.3.1",
+       "title": "State and reducers"
+      },
+      {
+       "id": "10.3.2",
+       "title": "Nodes and edges"
+      },
+      {
+       "id": "10.3.3",
+       "title": "Conditional edges"
+      },
+      {
+       "id": "10.3.4",
+       "title": "Checkpointing"
+      },
+      {
+       "id": "10.3.5",
+       "title": "Human-in-the-loop"
+      }
+     ]
+    },
+    {
+     "id": "10.4",
+     "title": "Memory",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "10.4.1",
+       "title": "Short-term memory"
+      },
+      {
+       "id": "10.4.2",
+       "title": "Long-term memory"
+      },
+      {
+       "id": "10.4.3",
+       "title": "Conversation summarisation"
+      }
+     ]
+    },
+    {
+     "id": "10.5",
+     "title": "Multi-Agent Systems",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "10.5.1",
+       "title": "Supervisor pattern"
+      },
+      {
+       "id": "10.5.2",
+       "title": "Handoffs"
+      },
+      {
+       "id": "10.5.3",
+       "title": "Single vs multi-agent trade-offs"
+      }
+     ]
+    },
+    {
+     "id": "10.6",
+     "title": "Reliability",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "10.6.1",
+       "title": "Loop detection"
+      },
+      {
+       "id": "10.6.2",
+       "title": "Step, time and cost limits"
+      },
+      {
+       "id": "10.6.3",
+       "title": "Idempotency"
+      },
+      {
+       "id": "10.6.4",
+       "title": "Confirmation before side effects"
+      }
+     ]
+    },
+    {
+     "id": "10.7",
+     "title": "Protocols and Tools",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "10.7.1",
+       "title": "MCP"
+      },
+      {
+       "id": "10.7.2",
+       "title": "A2A"
+      },
+      {
+       "id": "10.7.3",
+       "title": "CrewAI"
+      },
+      {
+       "id": "10.7.4",
+       "title": "n8n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "title": "Evaluation and Observability",
+   "short": "Evaluation",
+   "topics": [
+    {
+     "id": "11.1",
+     "title": "Eval Fundamentals",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "11.1.1",
+       "title": "Error analysis"
+      },
+      {
+       "id": "11.1.2",
+       "title": "Golden datasets"
+      },
+      {
+       "id": "11.1.3",
+       "title": "Synthetic test data"
+      },
+      {
+       "id": "11.1.4",
+       "title": "Sample size and confidence intervals"
+      }
+     ]
+    },
+    {
+     "id": "11.2",
+     "title": "LLM-as-Judge",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "11.2.1",
+       "title": "Binary vs scale scoring"
+      },
+      {
+       "id": "11.2.2",
+       "title": "Pairwise comparison"
+      },
+      {
+       "id": "11.2.3",
+       "title": "Judge biases"
+      },
+      {
+       "id": "11.2.4",
+       "title": "Calibration against human labels"
+      }
+     ]
+    },
+    {
+     "id": "11.3",
+     "title": "Metrics",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "11.3.1",
+       "title": "Retrieval: recall@k, MRR, nDCG"
+      },
+      {
+       "id": "11.3.2",
+       "title": "RAG: faithfulness, answer relevance, context precision and recall"
+      },
+      {
+       "id": "11.3.3",
+       "title": "Agents: task success, trajectory, tool-call accuracy"
+      }
+     ]
+    },
+    {
+     "id": "11.4",
+     "title": "Eval Tools",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "11.4.1",
+       "title": "RAGAS"
+      },
+      {
+       "id": "11.4.2",
+       "title": "DeepEval"
+      },
+      {
+       "id": "11.4.3",
+       "title": "Promptfoo"
+      }
+     ]
+    },
+    {
+     "id": "11.5",
+     "title": "Evals in Production",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "11.5.1",
+       "title": "Regression gates in CI"
+      },
+      {
+       "id": "11.5.2",
+       "title": "Online evaluation"
+      },
+      {
+       "id": "11.5.3",
+       "title": "A/B testing"
+      },
+      {
+       "id": "11.5.4",
+       "title": "User feedback"
+      }
+     ]
+    },
+    {
+     "id": "11.6",
+     "title": "Observability",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "11.6.1",
+       "title": "Tracing: Langfuse, LangSmith"
+      },
+      {
+       "id": "11.6.2",
+       "title": "Logging"
+      },
+      {
+       "id": "11.6.3",
+       "title": "Cost and latency tracking"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "title": "Guardrails, Security and Compliance",
+   "short": "Guardrails and security",
+   "topics": [
+    {
+     "id": "12.1",
+     "title": "LLM Security",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "12.1.1",
+       "title": "Prompt injection: direct and indirect"
+      },
+      {
+       "id": "12.1.2",
+       "title": "Jailbreaks"
+      },
+      {
+       "id": "12.1.3",
+       "title": "Data exfiltration"
+      },
+      {
+       "id": "12.1.4",
+       "title": "Tool poisoning"
+      },
+      {
+       "id": "12.1.5",
+       "title": "The lethal trifecta"
+      },
+      {
+       "id": "12.1.6",
+       "title": "OWASP Top 10 for LLMs"
+      }
+     ]
+    },
+    {
+     "id": "12.2",
+     "title": "Guardrails",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "12.2.1",
+       "title": "Input and output filtering"
+      },
+      {
+       "id": "12.2.2",
+       "title": "PII detection and redaction"
+      },
+      {
+       "id": "12.2.3",
+       "title": "Topic restriction"
+      },
+      {
+       "id": "12.2.4",
+       "title": "Guardrail tools: Llama Guard, NeMo Guardrails, Presidio"
+      }
+     ]
+    },
+    {
+     "id": "12.3",
+     "title": "Compliance",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "12.3.1",
+       "title": "HIPAA"
+      },
+      {
+       "id": "12.3.2",
+       "title": "PCI DSS"
+      },
+      {
+       "id": "12.3.3",
+       "title": "GDPR"
+      },
+      {
+       "id": "12.3.4",
+       "title": "India's DPDP Act"
+      },
+      {
+       "id": "12.3.5",
+       "title": "Data residency and retention"
+      },
+      {
+       "id": "12.3.6",
+       "title": "Audit logging"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "title": "Backend Engineering for LLM Apps",
+   "short": "Backend for LLM apps",
+   "topics": [
+    {
+     "id": "13.1",
+     "title": "FastAPI",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "13.1.1",
+       "title": "Routing and Pydantic models"
+      },
+      {
+       "id": "13.1.2",
+       "title": "`async def` vs `def` endpoints"
+      },
+      {
+       "id": "13.1.3",
+       "title": "Dependency injection"
+      },
+      {
+       "id": "13.1.4",
+       "title": "Lifespan events"
+      },
+      {
+       "id": "13.1.5",
+       "title": "Middleware"
+      },
+      {
+       "id": "13.1.6",
+       "title": "Background tasks"
+      }
+     ]
+    },
+    {
+     "id": "13.2",
+     "title": "Streaming",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "13.2.1",
+       "title": "SSE"
+      },
+      {
+       "id": "13.2.2",
+       "title": "WebSockets"
+      },
+      {
+       "id": "13.2.3",
+       "title": "Client disconnects"
+      }
+     ]
+    },
+    {
+     "id": "13.3",
+     "title": "Databases",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "13.3.1",
+       "title": "PostgreSQL"
+      },
+      {
+       "id": "13.3.2",
+       "title": "SQLAlchemy"
+      },
+      {
+       "id": "13.3.3",
+       "title": "Connection pooling"
+      },
+      {
+       "id": "13.3.4",
+       "title": "Migrations with Alembic"
+      }
+     ]
+    },
+    {
+     "id": "13.4",
+     "title": "Caching and Queues",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "13.4.1",
+       "title": "Redis"
+      },
+      {
+       "id": "13.4.2",
+       "title": "Task queues: Celery"
+      },
+      {
+       "id": "13.4.3",
+       "title": "Rate limiting"
+      }
+     ]
+    },
+    {
+     "id": "13.5",
+     "title": "Auth",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "13.5.1",
+       "title": "Authentication vs authorization"
+      },
+      {
+       "id": "13.5.2",
+       "title": "JWT"
+      },
+      {
+       "id": "13.5.3",
+       "title": "OAuth"
+      },
+      {
+       "id": "13.5.4",
+       "title": "API keys"
+      },
+      {
+       "id": "13.5.5",
+       "title": "Role-based access control"
+      }
+     ]
+    },
+    {
+     "id": "13.6",
+     "title": "Reliability",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "13.6.1",
+       "title": "Timeouts"
+      },
+      {
+       "id": "13.6.2",
+       "title": "Retries with backoff"
+      },
+      {
+       "id": "13.6.3",
+       "title": "Circuit breakers"
+      },
+      {
+       "id": "13.6.4",
+       "title": "Idempotency keys"
+      }
+     ]
+    },
+    {
+     "id": "13.7",
+     "title": "Files and Testing",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "13.7.1",
+       "title": "File uploads and object storage"
+      },
+      {
+       "id": "13.7.2",
+       "title": "Async processing jobs"
+      },
+      {
+       "id": "13.7.3",
+       "title": "Testing with mocked LLMs"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "14",
+   "title": "LLM System Design, Cost and Cloud",
+   "short": "System design and cost",
+   "topics": [
+    {
+     "id": "14.1",
+     "title": "Design Framework",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "14.1.1",
+       "title": "Clarifying requirements"
+      },
+      {
+       "id": "14.1.2",
+       "title": "Back-of-envelope estimation"
+      },
+      {
+       "id": "14.1.3",
+       "title": "Baseline design"
+      },
+      {
+       "id": "14.1.4",
+       "title": "Failure modes"
+      }
+     ]
+    },
+    {
+     "id": "14.2",
+     "title": "Cost",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "14.2.1",
+       "title": "Token cost estimation"
+      },
+      {
+       "id": "14.2.2",
+       "title": "Cost per request and per task"
+      },
+      {
+       "id": "14.2.3",
+       "title": "Model routing"
+      },
+      {
+       "id": "14.2.4",
+       "title": "Batch APIs"
+      }
+     ]
+    },
+    {
+     "id": "14.3",
+     "title": "Caching",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "14.3.1",
+       "title": "Exact-match caching"
+      },
+      {
+       "id": "14.3.2",
+       "title": "Prompt caching"
+      },
+      {
+       "id": "14.3.3",
+       "title": "Semantic caching"
+      }
+     ]
+    },
+    {
+     "id": "14.4",
+     "title": "Scalability and Reliability",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "14.4.1",
+       "title": "LLM gateway"
+      },
+      {
+       "id": "14.4.2",
+       "title": "Fallback providers"
+      },
+      {
+       "id": "14.4.3",
+       "title": "Model version pinning"
+      },
+      {
+       "id": "14.4.4",
+       "title": "Queues and backpressure"
+      },
+      {
+       "id": "14.4.5",
+       "title": "Multi-tenancy and quotas"
+      }
+     ]
+    },
+    {
+     "id": "14.5",
+     "title": "Cloud AI Services",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "14.5.1",
+       "title": "Azure OpenAI"
+      },
+      {
+       "id": "14.5.2",
+       "title": "Azure AI Search"
+      },
+      {
+       "id": "14.5.3",
+       "title": "AWS Bedrock"
+      },
+      {
+       "id": "14.5.4",
+       "title": "Google Vertex AI"
+      }
+     ]
+    },
+    {
+     "id": "14.6",
+     "title": "API vs Self-Hosting",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "14.6.1",
+       "title": "Break-even analysis"
+      },
+      {
+       "id": "14.6.2",
+       "title": "Privacy and data control"
+      }
+     ]
+    },
+    {
+     "id": "14.7",
+     "title": "Common Design Problems",
+     "target": "L3",
+     "subtopics": [
+      {
+       "id": "14.7.1",
+       "title": "Customer support chatbot"
+      },
+      {
+       "id": "14.7.2",
+       "title": "Enterprise knowledge assistant"
+      },
+      {
+       "id": "14.7.3",
+       "title": "Document processing pipeline"
+      },
+      {
+       "id": "14.7.4",
+       "title": "Agentic workflow automation"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "title": "Fine-Tuning",
+   "short": "Fine-tuning",
+   "topics": [
+    {
+     "id": "15.1",
+     "title": "When to Fine-Tune",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "15.1.1",
+       "title": "Prompting vs RAG vs fine-tuning"
+      }
+     ]
+    },
+    {
+     "id": "15.2",
+     "title": "Data",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "15.2.1",
+       "title": "Dataset preparation"
+      },
+      {
+       "id": "15.2.2",
+       "title": "Chat templates"
+      },
+      {
+       "id": "15.2.3",
+       "title": "Data quality and size"
+      }
+     ]
+    },
+    {
+     "id": "15.3",
+     "title": "Methods",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "15.3.1",
+       "title": "Full fine-tuning"
+      },
+      {
+       "id": "15.3.2",
+       "title": "LoRA"
+      },
+      {
+       "id": "15.3.3",
+       "title": "QLoRA"
+      },
+      {
+       "id": "15.3.4",
+       "title": "GPU memory estimation"
+      }
+     ]
+    },
+    {
+     "id": "15.4",
+     "title": "Training",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "15.4.1",
+       "title": "Hyperparameters"
+      },
+      {
+       "id": "15.4.2",
+       "title": "Loss curves and overfitting"
+      },
+      {
+       "id": "15.4.3",
+       "title": "Catastrophic forgetting"
+      }
+     ]
+    },
+    {
+     "id": "15.5",
+     "title": "Preference Tuning",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "15.5.1",
+       "title": "RLHF"
+      },
+      {
+       "id": "15.5.2",
+       "title": "DPO"
+      }
+     ]
+    },
+    {
+     "id": "15.6",
+     "title": "Related Techniques",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "15.6.1",
+       "title": "Distillation"
+      },
+      {
+       "id": "15.6.2",
+       "title": "Fine-tuning embedding models and rerankers"
+      }
+     ]
+    },
+    {
+     "id": "15.7",
+     "title": "Evaluation and Serving",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "15.7.1",
+       "title": "Evaluating a fine-tuned model"
+      },
+      {
+       "id": "15.7.2",
+       "title": "Merging and serving adapters"
+      }
+     ]
+    },
+    {
+     "id": "15.8",
+     "title": "Tools",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "15.8.1",
+       "title": "Hugging Face Transformers"
+      },
+      {
+       "id": "15.8.2",
+       "title": "PEFT"
+      },
+      {
+       "id": "15.8.3",
+       "title": "TRL"
+      },
+      {
+       "id": "15.8.4",
+       "title": "Unsloth"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "16",
+   "title": "Deployment and Inference",
+   "short": "Deployment",
+   "topics": [
+    {
+     "id": "16.1",
+     "title": "Docker",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "16.1.1",
+       "title": "Dockerfiles"
+      },
+      {
+       "id": "16.1.2",
+       "title": "Multi-stage builds"
+      },
+      {
+       "id": "16.1.3",
+       "title": "Docker Compose"
+      },
+      {
+       "id": "16.1.4",
+       "title": "Handling model weights"
+      },
+      {
+       "id": "16.1.5",
+       "title": "Health checks"
+      }
+     ]
+    },
+    {
+     "id": "16.2",
+     "title": "CI/CD",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "16.2.1",
+       "title": "Pipelines"
+      },
+      {
+       "id": "16.2.2",
+       "title": "Eval gates"
+      },
+      {
+       "id": "16.2.3",
+       "title": "Prompt and model versioning"
+      },
+      {
+       "id": "16.2.4",
+       "title": "Canary releases"
+      }
+     ]
+    },
+    {
+     "id": "16.3",
+     "title": "Self-Hosted Inference",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "16.3.1",
+       "title": "vLLM"
+      },
+      {
+       "id": "16.3.2",
+       "title": "Ollama"
+      },
+      {
+       "id": "16.3.3",
+       "title": "Continuous batching"
+      },
+      {
+       "id": "16.3.4",
+       "title": "PagedAttention"
+      }
+     ]
+    },
+    {
+     "id": "16.4",
+     "title": "Quantization",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "16.4.1",
+       "title": "GPTQ"
+      },
+      {
+       "id": "16.4.2",
+       "title": "AWQ"
+      },
+      {
+       "id": "16.4.3",
+       "title": "GGUF"
+      },
+      {
+       "id": "16.4.4",
+       "title": "Quality trade-offs"
+      }
+     ]
+    },
+    {
+     "id": "16.5",
+     "title": "GPU Sizing",
+     "target": "L2",
+     "subtopics": [
+      {
+       "id": "16.5.1",
+       "title": "Weight memory"
+      },
+      {
+       "id": "16.5.2",
+       "title": "KV-cache memory"
+      },
+      {
+       "id": "16.5.3",
+       "title": "Concurrency"
+      }
+     ]
+    },
+    {
+     "id": "16.6",
+     "title": "Kubernetes Basics",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "16.6.1",
+       "title": "Pods, Deployments and Services"
+      },
+      {
+       "id": "16.6.2",
+       "title": "Autoscaling"
+      },
+      {
+       "id": "16.6.3",
+       "title": "Probes"
+      }
+     ]
+    },
+    {
+     "id": "16.7",
+     "title": "Monitoring",
+     "target": "L1",
+     "subtopics": [
+      {
+       "id": "16.7.1",
+       "title": "Latency metrics"
+      },
+      {
+       "id": "16.7.2",
+       "title": "Throughput metrics"
+      },
+      {
+       "id": "16.7.3",
+       "title": "Cost metrics"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

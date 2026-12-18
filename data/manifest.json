@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "modules": {
+    "2": {
+      "learning": "learning/m02.json",
+      "interview": "interview/m02.json"
+    },
+    "8": {
+      "learning": "learning/m08.json",
+      "interview": "interview/m08.json"
+    }
+  }
+}
