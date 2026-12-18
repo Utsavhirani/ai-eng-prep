@@ -4,10 +4,24 @@ How a fresh session writes, reviews and publishes the content for one module. Fo
 
 Typical request: **"Generate Content Modules"**, which means: run `python tools/status.py` and write the module on its `NEXT:` line. The user may also name a module ("Write the content for Module 7").
 
+## Progress log and resume (every session, every step)
+
+A run can be cut off at any moment (usage limit, closed terminal, PC shut down). `tools/progress.py` keeps a log in `progress/` (git-ignored) so the next session continues instead of starting over, and records the time and tokens of every phase and agent so waste is visible.
+
+- **First thing in every session:** `python tools/progress.py show`. If it shows an active run, you are **resuming**: don't run `status.py` to pick a module and don't `start` again. Read the NEXT STEP, the phase checklist, the log and each unfinished agent's file, check what already exists on disk (`data/_draft/`, merged module files, commits), and continue from there. Never redo a finished phase.
+- If it shows **BLOCKED**, stop and tell the user the reason.
+- **New run:** after choosing the module, `python tools/progress.py start <module>`.
+- **Before each step**, `python tools/progress.py next "<what you are about to do>"`. **After it**, `python tools/progress.py log "<what was done, key numbers>"`. Steps are small: one per command or decision (plan written, brief filled, writers launched, merge result, validation result, each reviewer's result, each fix, commit sha, …).
+- **Phases:** `python tools/progress.py phase <name> start` and `... phase <name> done`, using `plan`, `write`, `merge`, `review`, `deps`, `check`, `publish`, `report`.
+- **Subagents:** register each one before launching it: `python tools/progress.py agent-new <id> --role writer|reviewer --phase write|review --task "<topics>" --output <draft file>` (ids `writer-1`, `reviewer-1`, …). Add this to every subagent prompt:
+  > Your progress file is `progress/agents/<id>.md`. Read it first: if its log has entries, a previous launch was cut off, so keep what is already in your output file and carry on from its last NEXT line. Before each step run `python tools/progress.py agent-next <id> "<step>"`, and after it `python tools/progress.py agent-log <id> "<what was done>"`. Steps are one sub-topic's Learning text, one batch of items, one fix. Save your output file after every finished topic so a restart keeps it.
+- **When a subagent finishes,** record the usage it reported (`total_tokens`, `tool_uses`, `duration_ms`): `python tools/progress.py agent-done <id> --tokens N --tools N --ms N` (add `--failed` if it failed). To restart a cut-off or failed agent, run `agent-new` with the same id (it counts as a relaunch) and give it the same prompt.
+- **Unattended runs** (`tools/run_modules.py`, the prompt says so): nobody reads or answers anything. Never ask questions or wait for confirmation. Where this runbook says "tell the user", write it to the log instead. If something really needs a human decision, `python tools/progress.py block "<reason>"` and end the session.
+
 ## 0. Before starting
 
 - Work in this repository's root (the folder holding `index.html`).
-- `git pull` and `git status`: the working tree must be clean. If it isn't, stop and ask.
+- `git pull` and `git status`: the working tree must be clean, **except** when resuming: then `data/_draft/` and this module's uncommitted files (`data/learning/mMM.json`, `data/interview/mMM.json`, `data/manifest.json`, `tools/briefs/DEPENDENCIES.md`) are expected. Anything else uncommitted: stop and ask (unattended: `block`).
 - `python tools/validate.py` must pass before you start.
 - One module per session. A module costs about 0.4–0.8M subagent tokens (see the table at the end); don't start a second module in the same session.
 
@@ -21,7 +35,7 @@ Read, in this order:
 4. `data/manifest.json`, and the module's existing files if it already has content (keep every existing item id).
 5. The "Module notes" row for this module (below), and the matching section of the research guide if it exists on this machine: `..\00 - AI Engineer Interview Guide (Ahmedabad).md` (one folder above the repository; **local only, never copy its text into the repository**). It lists the hard questions and scenarios reported or expected for this role.
 
-Then plan, and tell the user the plan in a few lines before launching agents:
+Then plan, and tell the user the plan in a few lines before launching agents (also write it to the log with `progress.py log`, so a resumed session can reuse it: writer groups, id blocks, practicals, topic notes in short):
 
 - **Split the topics into writer groups** of about 5–12 sub-topics each (usually 2 topics, 1 for a large topic, 3 for small ones). Use at most 5 writers.
 - **Id blocks:** topic N.K uses ids K01–K99 (`q-MM-K01`, `p-MM-K01`).
@@ -32,8 +46,8 @@ Then plan, and tell the user the plan in a few lines before launching agents:
 
 1. Create `data/_draft/`.
 2. Copy `tools/briefs/WRITER_BRIEF_TEMPLATE.md` to `data/_draft/BRIEF.md` and fill every `{PLACEHOLDER}`: module number and title, two-digit `MM`, repository path, the existing-content line (or delete it), and the existing ids follow-ups may use.
-3. Launch one `general-purpose` subagent per writer group **in a single message**, so they run in parallel. Each prompt names: the brief to read (`data/_draft/BRIEF.md`), its topics, its output file `data/_draft/mMM-tA-tB.json`, its id blocks, and its topic notes.
-4. Wait for every writer. Don't write content yourself while they work.
+3. Register each writer with `progress.py agent-new`, then launch one `general-purpose` subagent per writer group **in a single message**, so they run in parallel. Each prompt names: the brief to read (`data/_draft/BRIEF.md`), its topics, its output file `data/_draft/mMM-tA-tB.json`, its id blocks, its topic notes, and the progress-file paragraph from "Progress log and resume".
+4. Wait for every writer and record each one's usage with `agent-done`. Don't write content yourself while they work.
 
 ## 3. Merge and validate
 
@@ -47,8 +61,8 @@ The merge also adds the module to `data/manifest.json`. Fix any validation error
 ## 4. Review (parallel subagents, independent of the writers)
 
 1. Copy `tools/briefs/REVIEW_BRIEF_TEMPLATE.md` to `data/_draft/REVIEW_BRIEF.md` and fill the placeholders.
-2. Launch one fresh `general-purpose` reviewer per draft file, in a single message. Each edits only its own draft. Don't pass on the writers' notes: reviewers must judge the content cold. Ask the reviewer of any draft with a practical to extract and **run** the reference solution.
-3. When all reviewers finish:
+2. Register each reviewer with `progress.py agent-new`, then launch one fresh `general-purpose` reviewer per draft file, in a single message. Each edits only its own draft. Don't pass on the writers' notes: reviewers must judge the content cold. Ask the reviewer of any draft with a practical to extract and **run** the reference solution. Include the progress-file paragraph in each prompt; a reviewer resuming must not re-review topics its log marks done.
+3. When all reviewers finish (record each one's usage with `agent-done`):
    - Resolve the cross-topic duplicates they report: keep the item in its most natural topic and rewrite or remove the other (update `followups` lists).
    - `python tools/merge_drafts.py <module>` and `python tools/validate.py` again.
    - Read 3–4 of the most important answers yourself (the module's must-have questions) as a final spot check. Recompute their numbers.
@@ -68,20 +82,14 @@ python -c "import json;d=json.load(open('data/interview/mMM.json',encoding='utf-
 ## 6. Check in a browser
 
 ```
-python -m http.server 8765        (run in the background)
+python tools/check_render.py N
 ```
 
-Load at least the module's topic list, one question, one MCQ, one practical (if any) and one Learning topic with headless Edge, and check each renders a heading and no error box:
-
-```
-"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu --virtual-time-budget=8000 --dump-dom "http://localhost:8765/#/interview/N.1"
-```
-
-Then stop the server by its process id.
+It serves the site locally, loads every topic's Interview and Learning page plus one item of each type in headless Edge, checks each shows a heading and no error box, and stops its server. Every page must pass; fix the cause and rerun if not.
 
 ## 7. Clean up, commit, push, verify
 
-1. Delete `data/_draft/` (the merged module files are now the only copy).
+1. `python tools/progress.py clean-drafts` (deletes `data/_draft/`; the merged module files are now the only copy).
 2. `python tools/validate.py` one last time.
 3. Commit only the module's files, the manifest and `tools/briefs/DEPENDENCIES.md`:
    ```
@@ -90,16 +98,18 @@ Then stop the server by its process id.
    git push
    ```
    End the commit message with the co-author line the session's instructions give.
-4. Wait for the Pages build (`gh api repos/Utsavhirani/ai-eng-prep/pages/builds/latest --jq .status` until `built`), then load `https://utsavhirani.github.io/ai-eng-prep/#/interview/N.1` with headless Edge and confirm it renders.
+4. `python tools/check_render.py N --live`: waits for the Pages build, then checks the same pages on the live site. Log the commit sha and the result.
 
 ## 8. Report to the user
 
-Keep it short:
+Write the report to the log (`progress.py log`), finish the `report` phase, then run `python tools/progress.py finish --commit <sha>`. That archives the run, adds the module's time and token breakdown to `progress/METRICS.md` and a line to `progress/HISTORY.md`, and resets `progress/` for the next module. Then end the session: one module per session.
+
+Keep the report short:
 
 - Items per topic by level, totals by type, Learning words.
 - How it was checked, and the most important reviewer fixes.
 - Items that link only to unwritten modules, and anything unverified (for example, code that couldn't run against a real model).
-- Tokens used (sum of the subagents' reported usage).
+- Tokens used (sum of the subagents' reported usage; `progress/RUN.md` lists them per agent), and any agent relaunches.
 - The live link to the module.
 
 ---
