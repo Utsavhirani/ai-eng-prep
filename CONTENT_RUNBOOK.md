@@ -2,7 +2,7 @@
 
 How a fresh session writes, reviews and publishes the content for one module. Follow it step by step. The person asking will **not** fact-check the content and will rely on it in real interviews, so never skip the review step and never publish anything that fails validation.
 
-Typical request: *"Write the content for Module 7."*
+Typical request: **"Generate Content Modules"**, which means: run `python tools/status.py` and write the module on its `NEXT:` line. The user may also name a module ("Write the content for Module 7").
 
 ## 0. Before starting
 
@@ -128,7 +128,7 @@ What to emphasise and whether practicals are allowed. "Guide §" is the matching
 
 ## Priority order and estimates
 
-Order is by impact on getting through this role's interviews, with ties broken by how many existing answers depend on the module. Estimates are scaled from the Module 8 pilot, which used about 1M subagent tokens (0.53M writing, 0.44M review) for 131 items and 17,000 Learning words, 1.6× its pre-pilot estimate. Reading time is one careful read at 150 words a minute.
+`tools/status.py` holds this order in its `PRIORITY` list and prints which module is next; if you change the order here, change it there too. Order is by impact on getting through this role's interviews, with ties broken by how many existing answers depend on the module. Estimates are scaled from the Module 8 pilot, which used about 1M subagent tokens (0.53M writing, 0.44M review) for 131 items and 17,000 Learning words, 1.6× its pre-pilot estimate. Reading time is one careful read at 150 words a minute.
 
 | Order | Module | Why now | Est. items | Est. tokens | Reading |
 |---|---|---|---|---|---|
