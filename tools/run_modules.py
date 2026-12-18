@@ -14,12 +14,16 @@ this script again. It waits out usage limits, records the time and tokens of eve
   - every module is complete,
   - the usage limit is hit and --stop-on-limit was given,
   - a session marks the run BLOCKED (needs your decision: see progress/RUN.md),
-  - 3 sessions in a row fail with errors or make no progress,
+  - 3 sessions in a row fail with errors, stall or make no progress,
+A watchdog stops a session whose progress files (progress/state.json, progress/agents/, progress/scratch/,
+data/_draft/) have not changed for --stall-minutes (default 25); the next session resumes from the log.
   - --modules N modules have been finished,
   - the file progress/STOP exists when a module has just finished (create it to stop after the current module).
 Ctrl+C stops it at any time; run it again to continue.
 """
 import argparse
+import json
+import os
 import re
 import shutil
 import subprocess
@@ -73,6 +77,44 @@ def state_stamp():
     return s.stat().st_mtime if s.exists() else None
 
 
+def last_activity():
+    """Newest change to the run's own files. Agents log every step, so silence here means the run is stuck."""
+    paths = [P / "state.json", *P.glob("agents/*"), *P.glob("scratch/**/*"), *(ROOT / "data" / "_draft").glob("*")]
+    return max((f.stat().st_mtime for f in paths if f.exists()), default=0.0)
+
+
+def kill_tree(proc):
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
+    else:
+        proc.kill()
+
+
+def run_session(cmd, out_file, stall_min):
+    """Run one session with a watchdog. Returns "stalled" if the run's files stopped changing, else None."""
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}  # so agents never need env-var prefixes
+    started_at = time.time()
+    with out_file.open("wb") as fh:
+        proc = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=fh, stderr=subprocess.STDOUT, env=env)
+        try:
+            while True:
+                try:
+                    proc.wait(timeout=30)
+                    return None  # ended by itself
+                except subprocess.TimeoutExpired:
+                    pass
+                if (time.time() - max(last_activity(), started_at)) / 60 > stall_min:
+                    kill_tree(proc)
+                    proc.wait()
+                    break
+        except BaseException:
+            kill_tree(proc)
+            raise
+    out_file.write_text(json.dumps({"is_error": True, "subtype": "stalled",
+                                    "result": f"watchdog: no change to progress files for {stall_min:.0f} min"}), encoding="utf-8")
+    return "stalled"
+
+
 def limit_wait_minutes(why, default):
     m = re.search(r"\|(\d{10})", why)  # some limit messages carry the reset time as a Unix timestamp
     if m:
@@ -87,6 +129,7 @@ def main():
     ap.add_argument("--model", default="", help="model for the sessions (default: your Claude Code default)")
     ap.add_argument("--limit-wait", type=float, default=20, help="minutes to wait after a usage limit when no reset time is given")
     ap.add_argument("--stop-on-limit", action="store_true", help="stop (instead of waiting) when the usage limit is hit, so one run uses at most one usage window")
+    ap.add_argument("--stall-minutes", type=float, default=25, help="stop and resume a session whose progress files have not changed for this long")
     a = ap.parse_args()
 
     claude = shutil.which("claude")
@@ -97,6 +140,9 @@ def main():
 
     while True:
         state = py("progress.py", "state")
+        if "stop requested" in state:
+            say("Stopped: progress/STOP exists, so no new module is started. Delete that file to continue next time.")
+            return
         if state.startswith("blocked"):
             say(f"Stopped: run is BLOCKED and needs you. {state}. Read progress/RUN.md, fix it, then "
                 "`python tools/progress.py unblock` and run this script again.")
@@ -114,10 +160,10 @@ def main():
         if a.model:
             cmd += ["--model", a.model]
         started = now()
-        r = subprocess.run(cmd, cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True)
-        ended = now()
         raw = P / "last_session.json"
-        raw.write_bytes(r.stdout or r.stderr or b"")
+        if run_session(cmd, raw, a.stall_minutes):
+            say(f"Watchdog: no progress for {a.stall_minutes:.0f} min, so the session was stopped. The next one resumes.")
+        ended = now()
         rec = py("progress.py", "session-record", str(raw), "--started", started, "--ended", ended)
         outcome = rec.split(" ", 1)[0] if rec else "error"
         say(f"Session ended: {rec}")

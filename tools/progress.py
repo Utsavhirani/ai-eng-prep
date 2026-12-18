@@ -303,13 +303,75 @@ def cmd_finish(a):
     for f in (STATE, RUN):
         f.unlink(missing_ok=True)
     shutil.rmtree(AGENTS, ignore_errors=True)
+    shutil.rmtree(P / "scratch", ignore_errors=True)
     write_metrics()
     print(f"Module {s['module']} archived to progress/archive/{name}; RUN.md, state.json and agents/ reset. See progress/METRICS.md.")
+
+
+PROJECTS = Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(ROOT))
+
+
+def read_jsonl(f):
+    for line in f.open(encoding="utf-8", errors="replace"):
+        try:
+            yield json.loads(line)
+        except ValueError:
+            pass
+
+
+def transcript_usage(f):
+    """Tokens, tool calls, denied calls and cut-off status from one Claude Code transcript file."""
+    msgs, uses, denied, tools, interrupted, prompt = {}, {}, [], 0, False, ""
+    for d in read_jsonl(f):
+        m = d.get("message") or {}
+        if not isinstance(m, dict):
+            continue
+        if d.get("type") == "assistant" and m.get("id") and m.get("usage"):
+            msgs[m["id"]] = m["usage"]  # one message is written once per content block: count it once
+        c = m.get("content")
+        if isinstance(c, str):
+            prompt = prompt or (c if d.get("type") == "user" else "")
+            continue
+        for b in c or []:
+            if not isinstance(b, dict):
+                continue
+            t = b.get("type")
+            if t == "text" and d.get("type") == "user":
+                prompt = prompt or b.get("text", "")
+                interrupted |= "[Request interrupted" in b.get("text", "")
+            elif t == "tool_use":
+                tools += 1
+                inp = b.get("input") or {}
+                uses[b.get("id")] = f"{b.get('name')}: {str(inp.get('command', inp))[:160]}"
+            elif t == "tool_result" and b.get("is_error"):
+                txt = b.get("content")
+                txt = txt if isinstance(txt, str) else json.dumps(txt)
+                if "has been denied" in txt or "requires approval" in txt:
+                    denied.append(uses.get(b.get("tool_use_id"), "?"))
+    tok = {"input": sum(u.get("input_tokens", 0) for u in msgs.values()),
+           "output": sum(u.get("output_tokens", 0) for u in msgs.values()),
+           "cache_read": sum(u.get("cache_read_input_tokens", 0) for u in msgs.values()),
+           "cache_write": sum(u.get("cache_creation_input_tokens", 0) for u in msgs.values())}
+    m = re.search(r"progress/agents/([\w.-]+)\.md", prompt)
+    return {"agent": m.group(1) if m else "", "file": f.stem, "tokens": tok, "tool_calls": tools,
+            "denied": denied, "interrupted": interrupted}
+
+
+def find_transcript(session_id, started):
+    if not PROJECTS.exists():
+        return None
+    if session_id and (PROJECTS / f"{session_id}.jsonl").exists():
+        return PROJECTS / f"{session_id}.jsonl"
+    t0 = parse(started).timestamp() - 5  # no session id (killed or stalled): the transcript created after the start
+    cands = [f for f in PROJECTS.glob("*.jsonl") if f.stat().st_ctime >= t0]
+    return min(cands, key=lambda f: f.stat().st_ctime) if cands else None
 
 
 def classify(r):
     if r is None:
         return "error", ""
+    if r.get("subtype") == "stalled":
+        return "stalled", str(r.get("result", ""))
     text = str(r.get("result", "")) + " " + str(r.get("api_error_status") or "")
     if r.get("is_error") or r.get("subtype") != "success":
         if re.search(r"usage limit|rate limit|hit your limit|limit reached|429|resets", text, re.I):
@@ -327,7 +389,14 @@ def session_summary(r, started, ended):
                          "cache_read": u.get("cacheReadInputTokens", 0), "cache_write": u.get("cacheCreationInputTokens", 0)}
         for k in tok:
             tok[k] += models[model][k]
+    main = find_transcript((r or {}).get("session_id", ""), started)
+    details = []
+    if main:
+        if not models:  # killed or stalled session: no result JSON, so count the main transcript itself
+            tok = transcript_usage(main)["tokens"]
+        details = [transcript_usage(f) for f in sorted((main.parent / main.stem / "subagents").glob("*.jsonl"))]
     return {"started": started, "ended": ended, "minutes": round(mins(started, ended), 1), "outcome": outcome, "why": why,
+            "agents_detail": details, "transcript": main.stem if main else "",
             "session_id": (r or {}).get("session_id", ""), "turns": (r or {}).get("num_turns", 0),
             "cost_usd": round((r or {}).get("total_cost_usd", 0) or 0, 4), "tokens": tok, "models": models,
             "subagents": ((r or {}).get("subagent_stats") or {}).get("spawned", 0),
@@ -421,12 +490,26 @@ def write_metrics():
                 out.append(f"| {x['started'][:16]} | {x['minutes']} | {x['outcome']} | {x['turns']} | {x['subagents']} | "
                            f"{fmt_tok(t['input'])} / {fmt_tok(t['output'])} / {fmt_tok(t['cache_write'])} / {fmt_tok(t['cache_read'])} | "
                            f"${x['cost_usd']:.2f} | {x['why'][:60].replace('|', '/')} |")
-        denials = [d for x in s["sessions"] for d in x["permission_denials"]]
+        details = [(x["started"][11:16], a) for x in s["sessions"] for a in x.get("agents_detail", [])]
+        if details:
+            out += ["", "### Subagent transcripts", "",
+                    "Counted from Claude Code's own transcript of every subagent launch, including launches that were cut off "
+                    "(their tokens are missing from the Agents table above).", "",
+                    "| Session | Agent | In / out / cache-w / cache-r | Tool calls | Denied calls | Cut off |", "|---|---|---|---|---|---|"]
+            for st, a in details:
+                t = a["tokens"]
+                out.append(f"| {st} | {a['agent'] or a['file'][:14]} | {fmt_tok(t['input'])} / {fmt_tok(t['output'])} / "
+                           f"{fmt_tok(t['cache_write'])} / {fmt_tok(t['cache_read'])} | {a['tool_calls']} | {len(a['denied'])} | "
+                           f"{'yes' if a['interrupted'] else ''} |")
+        cut = [a for _, a in details if a["interrupted"]]
+        denials = [d for x in s["sessions"] for d in x["permission_denials"]] + [f"{a['agent']}: {d}" for _, a in details for d in a["denied"]]
         waste = [f"{sum(x['launches'] - 1 for x in s['agents'].values())} agent relaunches",
+                 f"{len(cut)} cut-off subagent launches ({fmt_tok(sum(a['tokens']['output'] for a in cut))} output tokens spent by them; their saved drafts are reused)",
                  f"{sum(1 for x in s['agents'].values() if x['status'] == 'failed')} failed agents",
+                 f"{sum(1 for x in s['sessions'] if x['outcome'] == 'stalled')} sessions stopped by the stall watchdog",
                  f"{sum(1 for x in s['sessions'] if x['outcome'] == 'error')} sessions ended in an error",
                  f"{sum(ph.get('resumes', 0) for ph in s['phases'].values())} phase resumes",
-                 f"{len(denials)} permission denials"]
+                 f"{len(denials)} denied tool calls"]
         out += ["", "### Waste signals", "", "- " + "; ".join(waste) + "."]
         out += [f"- Denied: `{d}`" for d in denials[:20]]
     (P / "METRICS.md").write_text("\n".join(out) + "\n", encoding="utf-8")
