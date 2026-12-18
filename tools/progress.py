@@ -145,6 +145,9 @@ def cmd_show(a):
 
 def cmd_state(a):
     s = load()
+    if not s and (P / "STOP").exists():  # stop requested: honoured between modules, never mid-module
+        print("blocked - stop requested by progress/STOP (delete that file to allow the next module)")
+        return
     print("none" if not s else f"blocked {s['module']} {s['blocked']}" if s.get("blocked") else f"active {s['module']}")
 
 

@@ -15,7 +15,8 @@ this script again. It waits out usage limits, records the time and tokens of eve
   - the usage limit is hit and --stop-on-limit was given,
   - a session marks the run BLOCKED (needs your decision: see progress/RUN.md),
   - 3 sessions in a row fail with errors or make no progress,
-  - --modules N modules have been finished.
+  - --modules N modules have been finished,
+  - the file progress/STOP exists when a module has just finished (create it to stop after the current module).
 Ctrl+C stops it at any time; run it again to continue.
 """
 import argparse
