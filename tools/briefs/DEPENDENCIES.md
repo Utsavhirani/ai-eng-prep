@@ -13,3 +13,12 @@ Interview answers in a written module sometimes link to Learning sections in mod
 | 14.1.2, 14.2.2 (estimation, cost) | Back-of-envelope method; embedding throughput and tokens-per-minute arithmetic; cost per query as a token formula | q-08-523 |
 | 6.2.3, 6.2.4, 13.6.2, 13.6.3, 14.4.2 (rate limits, retries, circuit breakers, fallback) | RPM vs TPM limits; retry only transient errors (429, 5xx, timeouts) with backoff, jitter and `Retry-After`; never retry 4xx other than 429; circuit breaker; fallback provider | q-08-716, p-08-701 |
 | 11.1.1, 11.2.3, 11.2.4, 11.5.2, 11.5.4 (evals) | Error analysis on real traces; judge biases (length, position, self-preference) and calibration against human labels; online evaluation and user feedback; an offline score that rises while users are unhappy (metric rewards caution, eval set unrepresentative) | q-08-814, q-08-420 |
+
+## Consistency with Module 2 (DSA and SQL)
+
+Module 2's answers link only to Module 2 Learning, which states these Python facts in passing. Module 1 should explain them fully and must not contradict them.
+
+| Section | Must explain | Used by |
+|---|---|---|
+| 1.1.x (types, mutability) | Python ints never overflow (arbitrary precision); `/` always returns a float, `//` is floor division; dicts keep insertion order (guaranteed since 3.7); dict keys must be hashable (tuple, not list); `[[0] * c] * r` makes every row the same list; strings are immutable, so `+=` in a loop can be quadratic; adding keys to a dict while iterating over it raises `RuntimeError` | q-02-234, p-02-242, q-02-140 |
+| 1.1.x / 1.2.x (functions, recursion, decorators) | Default recursion limit is 1000 (`RecursionError`), no tail-call optimisation, `sys.setrecursionlimit` and its crash risk; `functools.lru_cache` memoises, needs hashable arguments, and its wrapper adds call depth (memoised recursion can fail well before n = 1000 on some versions) | q-02-109, q-02-145, q-02-146 |

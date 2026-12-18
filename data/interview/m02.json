@@ -2,6 +2,1959 @@
   "module": "2",
   "items": [
     {
+      "id": "p-02-120",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Return the indices of the two numbers in a list that add up to a target.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `two_sum(nums, target)`. Exactly one pair adds up to `target`; you may not use the same element twice. Return the two indices in increasing order. Aim for better than O(n²).\n\n| nums | target | Expected output |\n|---|---|---|\n| `[2, 7, 11, 15]` | 9 | `[0, 1]` |\n| `[3, 2, 4]` | 6 | `[1, 2]` |\n| `[3, 3]` | 6 | `[0, 1]` |\n\nConstraints: 2 ≤ len(nums) ≤ 10⁵; values may be negative.",
+      "answer": "```python\ndef two_sum(nums, target):\n    seen = {}                          # value -> index\n    for i, x in enumerate(nums):\n        need = target - x\n        if need in seen:               # look up before storing x\n            return [seen[need], i]\n        seen[x] = i\n    return []\n```\n\n**Why it works:** for each `x`, the partner it needs is `target - x`. If that value appeared earlier, its index is in `seen` and we have the pair; the earlier index is always smaller, so the order is increasing. Looking up **before** storing `x` stops an element pairing with itself: in `[3, 2, 4]` with target 6, storing 3 first would return `[0, 0]`.\n\n**Duplicates:** in `[3, 3]`, the first 3 is stored, and the second finds it: `[0, 1]`. If a value repeats without forming the answer, overwriting its index is harmless.\n\n**Complexity:** one pass with O(1) average dict operations: **O(n) time, O(n) extra space**. The nested-loop version is O(n²) time, O(1) space.",
+      "checklist": [
+        "Compares with the O(n²) nested-loop brute force",
+        "Stores value → index in a dict",
+        "Looks up the complement before storing the current value",
+        "Handles duplicates such as [3, 3]",
+        "States O(n) time and O(n) space"
+      ],
+      "followups": [
+        "p-02-121"
+      ],
+      "learn": [
+        "2.1.2"
+      ]
+    },
+    {
+      "id": "p-02-121",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Same problem, but the list is sorted and you must use O(1) extra space.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `two_sum_sorted(nums, target)`. `nums` is sorted in ascending order, exactly one pair adds up to `target`, and you may not use the same element twice. Return the two indices in increasing order, using O(1) extra space.\n\n| nums | target | Expected output |\n|---|---|---|\n| `[2, 7, 11, 15]` | 9 | `[0, 1]` |\n| `[1, 2, 3, 4, 6]` | 10 | `[3, 4]` |\n| `[-4, -1, 1, 3, 5]` | 0 | `[1, 2]` |",
+      "answer": "```python\ndef two_sum_sorted(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo < hi:\n        s = nums[lo] + nums[hi]\n        if s == target:\n            return [lo, hi]\n        if s < target:\n            lo += 1                    # sum too small: nums[lo] can't be in any pair\n        else:\n            hi -= 1                    # sum too big: nums[hi] can't be in any pair\n    return []\n```\n\n**Why it works:** if `nums[lo] + nums[hi]` is too small, `nums[lo]` plus anything at or left of `hi` is also too small (the array is sorted), so `nums[lo]` is in no valid pair and `lo` moves right. The mirror argument moves `hi` left when the sum is too big. Every step discards one element, so no pair is missed.\n\n`lo < hi` (not `<=`) keeps the two indices different.\n\n**Complexity:** at most n − 1 steps: **O(n) time, O(1) extra space**. If the input were not sorted, sorting first would cost O(n log n) and lose the original indices, so the hash-map version would be the better choice.",
+      "checklist": [
+        "Starts pointers at both ends",
+        "Moves lo when the sum is too small, hi when too big",
+        "Explains why no pair is skipped",
+        "Uses lo < hi so an element can't pair with itself",
+        "States O(n) time and O(1) space",
+        "Notes that unsorted input would need sorting or a hash map"
+      ],
+      "followups": [
+        "q-02-142"
+      ],
+      "learn": [
+        "2.1.3"
+      ]
+    },
+    {
+      "id": "p-02-122",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Return the first character in a string that does not repeat.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `first_unique_char(s)`: return the first character that appears exactly once in `s`, or `None` if there is none. Characters are case-sensitive.\n\n| s | Expected output |\n|---|---|\n| `\"swiss\"` | `\"w\"` |\n| `\"leetcode\"` | `\"l\"` |\n| `\"aabbcc\"` | `None` |\n| `\"\"` | `None` |",
+      "answer": "```python\nfrom collections import Counter\n\ndef first_unique_char(s):\n    counts = Counter(s)                # pass 1: frequencies\n    for ch in s:                       # pass 2: original order\n        if counts[ch] == 1:\n            return ch\n    return None\n```\n\n**Why two passes:** the first pass counts every character; only then do we know which ones are unique. The second pass walks the **string** (not the counter) so we return the first unique character in the string's order. (A `dict` or `Counter` also keeps insertion order, so iterating over `counts` and returning the first key with count 1 also works.)\n\nWithout `Counter`: `counts[ch] = counts.get(ch, 0) + 1`.\n\n**Complexity:** two O(n) passes: **O(n) time**. Extra space is **O(k)** for k distinct characters, which is bounded by the alphabet size (at most 26 for lowercase English letters).\n\nThe brute force, `s.count(ch)` for each character, is O(n²) because each `count` scans the whole string.",
+      "checklist": [
+        "Counts frequencies in a first pass",
+        "Second pass in the string's original order",
+        "Returns None when nothing is unique, including empty input",
+        "States O(n) time",
+        "Space bounded by distinct characters",
+        "Explains why s.count in a loop is O(n²)"
+      ],
+      "followups": [
+        "q-02-144"
+      ],
+      "learn": [
+        "2.1.2"
+      ]
+    },
+    {
+      "id": "p-02-123",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Check whether a string of brackets is balanced.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `is_valid(s)`. `s` contains only the characters `()[]{}`. It is valid if every opening bracket is closed by the same type of bracket, in the correct order.\n\n| s | Expected output |\n|---|---|\n| `\"()[]{}\"` | `True` |\n| `\"{[]}\"` | `True` |\n| `\"([)]\"` | `False` |\n| `\"(]\"` | `False` |\n| `\"(\"` | `False` |\n| `\"())\"` | `False` |\n| `\"\"` | `True` |",
+      "answer": "```python\ndef is_valid(s):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []\n    for ch in s:\n        if ch in \"([{\":\n            stack.append(ch)\n        elif ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n    return not stack                   # leftover openers mean invalid\n```\n\n**Why a stack:** brackets nest, and a closing bracket must match the **most recent** unmatched opener: last in, first out. `\"([)]\"` fails because `)` arrives while `[` is on top.\n\n**The two bugs this avoids:**\n- A closer with an empty stack (`\"())\"`): `not stack` is checked before `pop()`, so there is no `IndexError`.\n- Openers left at the end (`\"(\"`): the final `return not stack` rejects them.\n\n**Complexity:** **O(n) time**, **O(n) space** in the worst case (all openers).\n\nIf there is only one bracket type, a counter replaces the stack: add 1 for `(`, subtract 1 for `)`, fail if it ever goes negative, and require 0 at the end.",
+      "checklist": [
+        "Uses a stack for openers",
+        "Maps each closer to its opener",
+        "Checks for an empty stack before popping",
+        "Checks the stack is empty at the end",
+        "States O(n) time and space",
+        "Mentions the counter shortcut for one bracket type"
+      ],
+      "followups": [
+        "q-02-111"
+      ],
+      "learn": [
+        "2.1.5"
+      ]
+    },
+    {
+      "id": "p-02-124",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Move all zeros to the end of a list in place, keeping the order of the other elements.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `move_zeros(nums)`, which modifies `nums` in place and returns nothing. Keep the relative order of non-zero elements. Use O(1) extra space.\n\n| nums before | nums after |\n|---|---|\n| `[0, 1, 0, 3, 12]` | `[1, 3, 12, 0, 0]` |\n| `[0]` | `[0]` |\n| `[1, 2]` | `[1, 2]` |\n| `[0, 0, 1]` | `[1, 0, 0]` |",
+      "answer": "```python\ndef move_zeros(nums):\n    write = 0                          # next position for a non-zero value\n    for read in range(len(nums)):\n        if nums[read] != 0:\n            nums[write], nums[read] = nums[read], nums[write]\n            write += 1\n```\n\n**How it works:** `read` visits every element; `write` is where the next non-zero belongs. Every non-zero is swapped down to `write`, so non-zeros keep their order, and everything from `write` onward ends up zero. Trace `[0, 1, 0, 3, 12]`: → `[1, 0, 0, 3, 12]` → `[1, 3, 0, 0, 12]` → `[1, 3, 12, 0, 0]`.\n\n**Why not the obvious ways:** `nums.remove(0)` plus `append(0)` in a loop is O(n²) (each remove shifts the list), and removing while iterating over the same list skips elements. Building a new list breaks the in-place requirement.\n\n**Complexity:** **O(n) time, O(1) extra space**.\n\n**Variant:** copy each non-zero to `nums[write]` in one pass, then fill `nums[write:]` with zeros in a second pass. Same complexity.",
+      "checklist": [
+        "Read and write pointers",
+        "Keeps the order of non-zero elements",
+        "Modifies in place with O(1) extra space",
+        "Avoids removing from the list while iterating",
+        "Traces the sample",
+        "States O(n) time"
+      ],
+      "followups": [
+        "p-02-125"
+      ],
+      "learn": [
+        "2.1.3",
+        "2.1.1"
+      ]
+    },
+    {
+      "id": "p-02-125",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Remove duplicates from a sorted list in place and return the number of unique values.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `remove_duplicates(nums)`. `nums` is sorted in ascending order. Rearrange it in place so that its first k elements are the unique values in order, and return k. What is left after index k − 1 doesn't matter. Use O(1) extra space.\n\n| nums | Return | First k elements |\n|---|---|---|\n| `[1, 1, 2]` | 2 | `[1, 2]` |\n| `[0, 0, 1, 1, 1, 2, 2, 3, 3, 4]` | 5 | `[0, 1, 2, 3, 4]` |\n| `[]` | 0 | `[]` |",
+      "answer": "```python\ndef remove_duplicates(nums):\n    if not nums:\n        return 0\n    write = 1                          # nums[0] is always kept\n    for read in range(1, len(nums)):\n        if nums[read] != nums[write - 1]:\n            nums[write] = nums[read]\n            write += 1\n    return write\n```\n\n**Why it works:** the array is sorted, so equal values are adjacent. The last kept value is `nums[write - 1]`; a new value differs from it, so we copy it to `write`. The return value is the new length.\n\n**Edge cases:** an empty list returns 0 before touching `nums[0]`; a single element returns 1.\n\n**Complexity:** **O(n) time, O(1) extra space**.\n\n**Why not `list(set(nums))`:** it uses O(n) extra space, isn't in place, and a set does not guarantee sorted order.\n\n**If the input were unsorted**, duplicates aren't adjacent, so I'd use a set of seen values (O(n) space) and keep each value the first time it appears.",
+      "checklist": [
+        "Uses the sorted order: duplicates are adjacent",
+        "Compares with the last kept value",
+        "Returns the new length",
+        "Handles the empty list",
+        "O(n) time and O(1) space",
+        "Explains why list(set(nums)) doesn't meet the brief"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.3"
+      ]
+    },
+    {
+      "id": "p-02-126",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Rotate a list to the right by k steps, in place.",
+      "time_limit_min": 15,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "15 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `rotate(nums, k)`, which modifies `nums` in place and returns nothing. Each step moves the last element to the front. k ≥ 0 and may be larger than the length. First give any correct solution, then one with O(1) extra space.\n\n| nums | k | nums after |\n|---|---|---|\n| `[1, 2, 3, 4, 5, 6, 7]` | 3 | `[5, 6, 7, 1, 2, 3, 4]` |\n| `[-1, -100, 3, 99]` | 2 | `[3, 99, -1, -100]` |\n| `[1, 2]` | 5 | `[2, 1]` |\n| `[]` | 4 | `[]` |",
+      "answer": "```python\ndef rotate(nums, k):\n    n = len(nums)\n    if n == 0:\n        return\n    k %= n                             # rotating by n changes nothing\n\n    def reverse(i, j):                 # reverse nums[i..j] in place\n        while i < j:\n            nums[i], nums[j] = nums[j], nums[i]\n            i += 1\n            j -= 1\n\n    reverse(0, n - 1)\n    reverse(0, k - 1)\n    reverse(k, n - 1)\n```\n\n**First solution (O(n) time, O(n) extra space):** `k %= len(nums)`, then `nums[:] = nums[-k:] + nums[:-k]`. Writing `nums[:] =` replaces the contents of the caller's list; plain `nums =` would only rebind a local name. With k = 0 it still works: `nums[-0:]` is the whole list and `nums[:-0]` is empty.\n\n**O(1) extra space (above):** reverse the whole list, then the first k, then the rest. For k = 3: `[7, 6, 5, 4, 3, 2, 1]` → `[5, 6, 7, 4, 3, 2, 1]` → `[5, 6, 7, 1, 2, 3, 4]`. Reversing the whole list puts the last k elements at the front, but backwards; the two partial reversals restore their order.\n\n**Edge cases:** `k %= n` handles k ≥ n (rotating `[1, 2]` by 5 is the same as by 1), and the `n == 0` guard avoids a modulo by zero.\n\n**Complexity:** each element is swapped about twice: **O(n) time, O(1) extra space**. Rotating one step at a time, k times, is O(n·k).",
+      "checklist": [
+        "Reduces k modulo n",
+        "Guards the empty list",
+        "Slicing solution with nums[:] assignment",
+        "Three-reversal solution with O(1) space",
+        "Explains why the reversals work",
+        "States complexity of both"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.1",
+        "2.1.3"
+      ]
+    },
+    {
+      "id": "p-02-127",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Find the maximum sum of any k consecutive elements in a list.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `max_sum_k(nums, k)`. Values may be negative. Raise `ValueError` if k is not between 1 and `len(nums)`.\n\n| nums | k | Expected output |\n|---|---|---|\n| `[2, 1, 5, 1, 3, 2]` | 3 | 9 |\n| `[5]` | 1 | 5 |\n| `[-1, -2, -3]` | 2 | -3 |",
+      "answer": "```python\ndef max_sum_k(nums, k):\n    if k <= 0 or k > len(nums):\n        raise ValueError(\"need 1 <= k <= len(nums)\")\n    window = sum(nums[:k])             # first window\n    best = window\n    for right in range(k, len(nums)):\n        window += nums[right] - nums[right - k]   # add incoming, drop outgoing\n        best = max(best, window)\n    return best\n```\n\n**Why it works:** neighbouring windows share k − 1 elements. Moving the window one step adds `nums[right]` and removes `nums[right - k]`, so each new sum costs O(1) instead of O(k). Window sums for the first sample: 8, 7, 9, 6 → 9.\n\n**Edge cases:** `best` starts from the first window, not 0, so all-negative input returns -3 rather than 0. Invalid k is rejected up front.\n\n**Complexity:** **O(n) time, O(1) extra space** (apart from the one-off `nums[:k]` slice, O(k)). The brute force, `sum(nums[i:i + k])` for every i, is O(n·k).",
+      "checklist": [
+        "Validates k",
+        "Builds the first window once",
+        "Adds the incoming and subtracts the outgoing element",
+        "Initialises best from the first window, not 0",
+        "States O(n) time vs O(n·k) brute force"
+      ],
+      "followups": [
+        "p-02-132",
+        "p-02-133"
+      ],
+      "learn": [
+        "2.1.4"
+      ]
+    },
+    {
+      "id": "p-02-128",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Implement binary search on a sorted list without using `bisect`.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `binary_search(nums, target)`. `nums` is sorted ascending with distinct values. Return the index of `target`, or -1 if it is absent. Must be O(log n).\n\n| nums | target | Expected output |\n|---|---|---|\n| `[-1, 0, 3, 5, 9, 12]` | 9 | 4 |\n| `[-1, 0, 3, 5, 9, 12]` | 2 | -1 |\n| `[5]` | 5 | 0 |\n| `[]` | 3 | -1 |",
+      "answer": "```python\ndef binary_search(nums, target):\n    lo, hi = 0, len(nums) - 1          # closed range [lo, hi]\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n```\n\n**Invariant:** if the target is present, it is inside `[lo, hi]`. Each step compares the middle and discards the half that cannot contain it.\n\n**The off-by-one rules for this closed-range version:** `hi` starts at `len(nums) - 1`; the loop is `while lo <= hi` (a one-element range still needs checking); and both updates move past `mid` (`mid + 1`, `mid - 1`), otherwise the range can stop shrinking and loop forever.\n\n**Edge cases:** an empty list gives `hi = -1`, so the loop never runs and we return -1.\n\n**Complexity:** **O(log n) time, O(1) space**: at most 20 iterations for a million elements. In Python `(lo + hi) // 2` cannot overflow; in Java or C++ write `lo + (hi - lo) / 2`.",
+      "checklist": [
+        "Keeps the closed-range invariant",
+        "while lo <= hi",
+        "Updates to mid + 1 and mid - 1",
+        "Handles empty input and a missing target",
+        "States O(log n) time and O(1) space"
+      ],
+      "followups": [
+        "p-02-130"
+      ],
+      "learn": [
+        "2.1.6"
+      ]
+    },
+    {
+      "id": "p-02-129",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Count the distinct ways to climb n stairs taking 1 or 2 steps at a time.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `climb_stairs(n)` for 1 ≤ n ≤ 1000. Each move climbs 1 or 2 steps. Return the number of distinct ordered sequences of moves that reach exactly step n.\n\n| n | Expected output | Why |\n|---|---|---|\n| 1 | 1 | 1 |\n| 2 | 2 | 1+1, 2 |\n| 3 | 3 | 1+1+1, 1+2, 2+1 |\n| 5 | 8 | |",
+      "answer": "```python\ndef climb_stairs(n):\n    a, b = 1, 1                        # ways to reach step 0 and step 1\n    for _ in range(n - 1):\n        a, b = b, a + b                # ways(i) = ways(i - 1) + ways(i - 2)\n    return b\n```\n\n**Recurrence:** the last move into step n came from step n − 1 (a 1-step) or step n − 2 (a 2-step), so `ways(n) = ways(n - 1) + ways(n - 2)`, with `ways(0) = 1` and `ways(1) = 1`. Values: 1, 1, 2, 3, 5, 8 for n = 0..5.\n\n**Why not plain recursion:** `return climb(n - 1) + climb(n - 2)` recomputes the same values, and the number of calls grows exponentially with n, so it is far too slow long before n = 1000.\n\n**Why a loop here:** memoised recursion is O(n) too, but it recurses n levels deep, and n = 1000 exceeds Python's default recursion limit of 1000 (on some Python versions the cache wrapper adds to the depth, so it fails even earlier). The loop has no depth limit, and since each value needs only the two before it, two variables replace the table.\n\n**Complexity:** **O(n) time, O(1) space**. Python integers don't overflow, so large n is fine (the answer for n = 1000 has over 200 digits).",
+      "checklist": [
+        "States the recurrence and base cases",
+        "Explains the exponential cost of naive recursion",
+        "Bottom-up loop",
+        "Notes the recursion-depth limit for memoised recursion",
+        "Two variables: O(1) space",
+        "States O(n) time"
+      ],
+      "followups": [
+        "q-02-145"
+      ],
+      "learn": [
+        "2.1.8"
+      ]
+    },
+    {
+      "id": "q-02-101",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What is the average time complexity of `x in s` when `s` holds n items, if `s` is a `set` and if `s` is a `list`?",
+      "options": [
+        {
+          "text": "Set O(1), list O(n)",
+          "why": "Correct. A set hashes `x` and jumps to its bucket; a list is scanned element by element."
+        },
+        {
+          "text": "Set O(log n), list O(n)",
+          "why": "Python sets are hash tables, not sorted trees, so there is no log n search."
+        },
+        {
+          "text": "O(1) for both",
+          "why": "A list has no index by value; `in` compares against each element in turn."
+        },
+        {
+          "text": "O(n) for both",
+          "why": "That ignores hashing, which is the whole point of a set."
+        }
+      ],
+      "correct": 0,
+      "answer": "A `set` (like a `dict`) is a hash table: membership is O(1) on average. A `list` has to compare `x` with each element, so `in` is O(n). Inside a loop over n items, that is the difference between O(n) and O(n²) overall.",
+      "followups": [
+        "q-02-110"
+      ],
+      "learn": [
+        "2.1.2",
+        "2.1.1"
+      ]
+    },
+    {
+      "id": "q-02-102",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You write BFS over a graph with a million nodes. Which way of taking the next node from the queue is both correct for BFS and O(1)?",
+      "options": [
+        {
+          "text": "`queue.pop(0)` on a `list`",
+          "why": "Correct order, but each call shifts all remaining elements: O(n) per pop, O(n²) overall."
+        },
+        {
+          "text": "`queue.popleft()` on a `collections.deque`",
+          "why": "Correct. FIFO order and O(1) removal from the front."
+        },
+        {
+          "text": "`queue.pop()` on a `list`",
+          "why": "O(1), but it removes the newest item (LIFO), which turns the search into a DFS."
+        },
+        {
+          "text": "`heapq.heappop(queue)`",
+          "why": "O(log n) and returns the smallest item, not the oldest, so it is not FIFO."
+        }
+      ],
+      "correct": 1,
+      "answer": "BFS needs a FIFO queue. `deque.popleft()` removes from the front in O(1). `list.pop(0)` gives the right order but costs O(n) because every element shifts left, so the BFS becomes quadratic.",
+      "followups": [
+        "q-02-111"
+      ],
+      "learn": [
+        "2.1.5",
+        "2.1.9"
+      ]
+    },
+    {
+      "id": "q-02-103",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Given an array of non-negative integers and a target S, find the length of the shortest contiguous subarray whose sum is at least S. Which approach gives an O(n) solution?",
+      "options": [
+        {
+          "text": "A variable-size sliding window",
+          "why": "Correct. Grow the right edge until the sum reaches S, then shrink from the left while it stays at least S. Non-negative values make shrinking safe."
+        },
+        {
+          "text": "Sort the array, then use two pointers from both ends",
+          "why": "Sorting destroys the order, so the answer would no longer be a contiguous subarray of the input."
+        },
+        {
+          "text": "BFS over all subarrays",
+          "why": "There are about n²/2 subarrays; exploring them is at least O(n²)."
+        },
+        {
+          "text": "A stack of indices, as in bracket matching",
+          "why": "A stack tracks nesting or the most recent unmatched item; nothing here nests."
+        }
+      ],
+      "correct": 0,
+      "answer": "\"Contiguous\" plus a condition on the sum signals a sliding window. Because every value is non-negative, adding an element never lowers the sum and removing one never raises it, so each pointer only moves forward and the total work is O(n).",
+      "followups": [
+        "q-02-141"
+      ],
+      "learn": [
+        "2.1.4"
+      ]
+    },
+    {
+      "id": "q-02-104",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What does this print?\n\n```python\nfrom bisect import bisect_left, bisect_right\na = [1, 2, 2, 2, 5]\nprint(bisect_left(a, 2), bisect_right(a, 2), bisect_left(a, 3))\n```",
+      "options": [
+        {
+          "text": "`1 3 3`",
+          "why": "`bisect_right` returns the index after the last 2 (4), not the index of the last 2 (3)."
+        },
+        {
+          "text": "`1 4 -1`",
+          "why": "`bisect` never returns -1. For a missing value it returns the insertion point."
+        },
+        {
+          "text": "`1 4 4`",
+          "why": "Correct. First 2 is at index 1; the first element greater than 2 is at index 4; 3 would be inserted at index 4."
+        },
+        {
+          "text": "`0 3 4`",
+          "why": "Index 0 holds 1, which is less than 2, so the lower bound for 2 is 1."
+        }
+      ],
+      "correct": 2,
+      "answer": "`bisect_left(a, x)` is the first index with `a[i] >= x` (the lower bound, which is the first occurrence when x is present). `bisect_right(a, x)` is the first index with `a[i] > x`. For a missing value both return where it would be inserted. The count of 2s is `4 - 1 = 3`.",
+      "followups": [
+        "p-02-130"
+      ],
+      "learn": [
+        "2.1.6"
+      ]
+    },
+    {
+      "id": "q-02-105",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In a grid maze where every move (up, down, left, right) costs the same, which algorithm finds the fewest moves from start to exit?",
+      "options": [
+        {
+          "text": "DFS",
+          "why": "DFS returns the first path it finds, which can be much longer than the shortest one."
+        },
+        {
+          "text": "BFS",
+          "why": "Correct. BFS reaches cells in order of distance, so the first time it reaches the exit is along a shortest path."
+        },
+        {
+          "text": "DP filling the grid row by row from the top-left",
+          "why": "Only works if you may move only right and down; a maze path may need to go up or left."
+        },
+        {
+          "text": "Binary search on the path length",
+          "why": "There is no sorted structure or monotonic check to search here without running a search anyway."
+        }
+      ],
+      "correct": 1,
+      "answer": "With equal edge costs, BFS explores all cells at distance d before any at distance d + 1, so the first time it reaches the exit is a shortest path. O(rows × cols) time.",
+      "followups": [
+        "p-02-137"
+      ],
+      "learn": [
+        "2.1.9"
+      ]
+    },
+    {
+      "id": "q-02-106",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A sorted array has 1,000,000 elements. In the worst case, about how many loop iterations does binary search need?",
+      "options": [
+        {
+          "text": "10",
+          "why": "2¹⁰ is only 1,024, far fewer than a million."
+        },
+        {
+          "text": "20",
+          "why": "Correct. 2¹⁹ = 524,288 < 1,000,000 ≤ 2²⁰ = 1,048,576, so 20 halvings are enough."
+        },
+        {
+          "text": "1,000",
+          "why": "That is roughly √n, not log n."
+        },
+        {
+          "text": "500,000",
+          "why": "That is n/2, the average for a linear scan."
+        }
+      ],
+      "correct": 1,
+      "answer": "Each iteration halves the remaining range, so the worst case is about log₂ n. Since 2²⁰ = 1,048,576 is the first power of two above a million, binary search needs at most 20 iterations.",
+      "followups": [
+        "p-02-128"
+      ],
+      "learn": [
+        "2.1.6"
+      ]
+    },
+    {
+      "id": "q-02-107",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What does this print?\n\n```python\ndef max_subarray(nums):\n    cur = best = 0\n    for x in nums:\n        cur = max(x, cur + x)\n        best = max(best, cur)\n    return best\n\nprint(max_subarray([-3, -1, -2]))\n```",
+      "options": [
+        {
+          "text": "`-1`",
+          "why": "That is the correct maximum subarray sum, but this code never lets `best` drop below its starting value of 0."
+        },
+        {
+          "text": "`0`",
+          "why": "Correct. `best` starts at 0 and every `cur` is negative, so 0 is returned, which is not the sum of any non-empty subarray."
+        },
+        {
+          "text": "`-6`",
+          "why": "That is the sum of the whole array, which is not the maximum."
+        },
+        {
+          "text": "`-3`",
+          "why": "That is only the first element."
+        }
+      ],
+      "correct": 1,
+      "answer": "The update `cur = max(x, cur + x)` is right, but `best` is initialised to 0. For an all-negative array every `cur` is negative, so `best` stays 0. Initialise `cur` and `best` to `nums[0]` and loop from the second element; then the function returns -1.",
+      "followups": [
+        "p-02-132"
+      ],
+      "learn": [
+        "2.1.8"
+      ]
+    },
+    {
+      "id": "q-02-108",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What does this print?\n\n```python\npeople = [(\"Asha\", 30), (\"Ravi\", 25), (\"Meera\", 30), (\"Dev\", 25)]\nprint([name for name, age in sorted(people, key=lambda p: p[1])])\n```",
+      "options": [
+        {
+          "text": "`['Ravi', 'Dev', 'Asha', 'Meera']`",
+          "why": "Correct. Sorted by age; Python's sort is stable, so equal ages keep their original order."
+        },
+        {
+          "text": "`['Dev', 'Ravi', 'Asha', 'Meera']`",
+          "why": "The key is only the age; names are never compared, so ties are not sorted by name."
+        },
+        {
+          "text": "`['Asha', 'Meera', 'Ravi', 'Dev']`",
+          "why": "That is descending by age; it would need `reverse=True`."
+        },
+        {
+          "text": "The order of tied ages is not defined",
+          "why": "Python's sort is guaranteed stable, so the order of ties is defined."
+        }
+      ],
+      "correct": 0,
+      "answer": "`sorted` with `key=lambda p: p[1]` orders by age only. Python's sort is stable: Ravi came before Dev and Asha before Meera in the input, so they stay that way. To break ties by name, use `key=lambda p: (p[1], p[0])`.",
+      "followups": [
+        "p-02-134"
+      ],
+      "learn": [
+        "2.1.6"
+      ]
+    },
+    {
+      "id": "q-02-109",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In CPython with default settings, a recursive DFS on a large grid goes 5,000 calls deep. What happens?",
+      "options": [
+        {
+          "text": "It raises `RecursionError`",
+          "why": "Correct. The default recursion limit is 1000, so the call chain is stopped with `RecursionError: maximum recursion depth exceeded`."
+        },
+        {
+          "text": "It runs normally; Python grows the call stack as needed",
+          "why": "CPython enforces a recursion limit; the stack does not grow without bound."
+        },
+        {
+          "text": "Python turns the recursion into a loop automatically",
+          "why": "CPython does not do tail-call optimisation."
+        },
+        {
+          "text": "The deepest calls silently return `None`",
+          "why": "Python does not drop calls silently; exceeding the limit is an exception."
+        }
+      ],
+      "correct": 0,
+      "answer": "CPython's default recursion limit is 1000 (`sys.getrecursionlimit()`). A DFS whose depth grows with the input, such as one cell per call on a large all-land grid, exceeds it and raises `RecursionError`. The fix is BFS or an iterative DFS with an explicit stack.",
+      "followups": [
+        "q-02-146"
+      ],
+      "learn": [
+        "2.1.7",
+        "2.1.9"
+      ]
+    },
+    {
+      "id": "q-02-110",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Why is the nested-loop solution to two-sum O(n²), and how does a hash map make it O(n)?",
+      "answer": "The nested loop checks every pair: n − 1 pairs for the first element, n − 2 for the next, and so on, which is **n(n − 1)/2 pairs**. That grows like n², so doubling the input roughly quadruples the time; at n = 100,000 it is about 5 × 10⁹ checks.\n\nWith a **hash map** I make one pass. For each element x, I ask \"have I already seen `target - x`?\" A dict lookup is **O(1) on average**, so the pass is O(n). If not found, I store x with its index and move on. The cost is **O(n) extra space** for the dict, so I'm trading memory for time.",
+      "checklist": [
+        "n(n − 1)/2 pairs in the nested loop",
+        "Growth like n²",
+        "One pass with a complement lookup",
+        "Average O(1) dict lookup",
+        "O(n) extra space as the trade-off"
+      ],
+      "followups": [
+        "q-02-140"
+      ],
+      "learn": [
+        "2.1.2"
+      ]
+    },
+    {
+      "id": "q-02-111",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is the difference between a stack and a queue, and how do you implement each in Python?",
+      "answer": "A **stack** is last-in, first-out: the most recently added item comes out first. I use a plain `list`: `append` to push, `pop()` to pop, `st[-1]` to peek, all O(1) (amortised for `append`). Typical uses are bracket matching, undo and iterative DFS.\n\nA **queue** is first-in, first-out: items leave in arrival order. I use `collections.deque`: `append` to add, `popleft()` to remove, both O(1). Typical use is BFS.\n\nI never use `list.pop(0)` as a queue: removing the first element shifts every other element, so it is O(n) per pop.",
+      "checklist": [
+        "Stack is LIFO, queue is FIFO",
+        "list with append/pop for a stack",
+        "deque with append/popleft for a queue",
+        "list.pop(0) is O(n)",
+        "Example use of each"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.5"
+      ]
+    },
+    {
+      "id": "q-02-112",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Before you submit a solution in a coding round, which cases do you test?",
+      "answer": "First I trace the given sample by hand through my code. Then I test the cases that usually break solutions:\n\n- **Empty input**: `[]`, `\"\"`, an empty grid.\n- **One element**, and two elements.\n- **Duplicates**, and all elements equal.\n- **Negatives and zeros**, especially in sum problems: an all-negative array breaks code that starts a maximum at 0.\n- **Boundaries**: target at the first or last index, k = 0, k = n, k larger than n.\n- **Sorted and reverse-sorted input.**\n- **No answer exists**: check I return what the brief asks for (−1, `None`, empty list).\n\nFinally I check the **largest input size** against my complexity: with n = 100,000, an O(n²) solution is about 10¹⁰ operations and will time out, so I need O(n log n) or better.",
+      "checklist": [
+        "Hand-traces the sample",
+        "Empty and single-element input",
+        "Duplicates and all-equal values",
+        "Negatives and zeros",
+        "Boundary indices and k values",
+        "No-answer case",
+        "Checks complexity against the maximum input size"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.1",
+        "2.1.2",
+        "2.1.4"
+      ]
+    },
+    {
+      "id": "q-02-113",
+      "topic": "2.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "When can you use binary search?",
+      "answer": "When the data is **sorted**, or more generally when there is a **monotonic yes/no question**: once the answer turns from \"no\" to \"yes\" it stays \"yes\". Each step looks at the middle and throws away half of the remaining range, so it takes **O(log n)** steps: about 20 for a million elements.\n\nOn unsorted data I'd have to sort first, which is O(n log n). That only pays off if I search many times; for a single lookup a linear scan, O(n), is cheaper.\n\nThe monotonic version shows up as \"find the smallest capacity, speed or size that works\": if capacity c works, every bigger c works too, so I binary search over c.",
+      "checklist": [
+        "Sorted data or a monotonic condition",
+        "Halves the range each step: O(log n)",
+        "Sorting first costs O(n log n)",
+        "Worth sorting only for repeated searches",
+        "Binary search on the answer"
+      ],
+      "followups": [
+        "p-02-128"
+      ],
+      "learn": [
+        "2.1.6"
+      ]
+    },
+    {
+      "id": "p-02-130",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "In a sorted list with duplicates, find the index of the first occurrence of a target in O(log n).",
+      "time_limit_min": 15,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "15 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `first_occurrence(nums, target)`. `nums` is sorted ascending and may contain duplicates. Return the index of the first occurrence of `target`, or -1. Must be O(log n), without `bisect`. Then explain how you would find the last occurrence and the count.\n\n| nums | target | Expected output |\n|---|---|---|\n| `[5, 7, 7, 8, 8, 10]` | 8 | 3 |\n| `[5, 7, 7, 8, 8, 10]` | 6 | -1 |\n| `[2, 2, 2]` | 2 | 0 |\n| `[1, 2, 3]` | 4 | -1 |\n| `[]` | 1 | -1 |",
+      "answer": "```python\ndef first_occurrence(nums, target):\n    lo, hi = 0, len(nums)              # half-open range [lo, hi)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid                   # mid may be the first occurrence; keep it\n    if lo < len(nums) and nums[lo] == target:\n        return lo\n    return -1\n```\n\n**What the loop computes:** the **lower bound**, the first index whose value is `>= target`. Everything left of `lo` is known to be `< target`; everything from `hi` on is known to be `>= target`. When they meet, `lo` is the boundary.\n\n**Off-by-one choices, and why:**\n- `hi = len(nums)`, not `len(nums) - 1`: the boundary may be past the end (target larger than everything).\n- `while lo < hi` with `hi = mid`: `mid` could be the answer, so it stays in range. With this half-open range the loop always shrinks, because `mid < hi`.\n- `lo = mid + 1` when `nums[mid] < target`: `mid` is definitely too small.\n\n**The final check matters:** the lower bound is where the target *would* go. For target 6 it is 3 (`nums[3]` is 8), and for target 4 in `[1, 2, 3]` it is 3, which is out of range; both return -1.\n\nA plain binary search that returns as soon as it hits a match could return index 4 for target 8; continuing left after a match is what makes this \"first\".\n\n**Last occurrence and count:** change the condition to `nums[mid] <= target` to get the first index with a value `> target` (the upper bound); the last occurrence is that minus 1 (if it holds the target), and **count = upper bound − lower bound**. The standard library equivalents are `bisect.bisect_left` and `bisect.bisect_right`.\n\n**Complexity:** **O(log n) time, O(1) space**, even when the whole array is the target value; a linear scan left from any match would be O(n) there.",
+      "checklist": [
+        "Computes the lower bound",
+        "hi starts at len(nums)",
+        "hi = mid keeps a possible answer",
+        "Checks lo is in range and nums[lo] == target",
+        "Upper bound via <= for the last occurrence",
+        "Count as upper bound minus lower bound",
+        "Stays O(log n) with many duplicates"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.6"
+      ]
+    },
+    {
+      "id": "p-02-131",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Find the length of the longest substring without repeating characters.",
+      "time_limit_min": 20,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "20 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `longest_unique(s)`. Return the length of the longest substring (contiguous) in which no character repeats. Aim for O(n).\n\n| s | Expected output | Substring |\n|---|---|---|\n| `\"abcabcbb\"` | 3 | `\"abc\"` |\n| `\"bbbbb\"` | 1 | `\"b\"` |\n| `\"pwwkew\"` | 3 | `\"wke\"` (`\"pwke\"` is a subsequence, not a substring) |\n| `\"abba\"` | 2 | `\"ab\"` or `\"ba\"` |\n| `\"\"` | 0 | |",
+      "answer": "```python\ndef longest_unique(s):\n    last = {}                          # char -> index of its latest occurrence\n    left = best = 0\n    for right, ch in enumerate(s):\n        if ch in last and last[ch] >= left:   # repeat inside the current window\n            left = last[ch] + 1\n        last[ch] = right\n        best = max(best, right - left + 1)\n    return best\n```\n\n**Pattern:** \"longest contiguous substring with a property\" is a variable-size sliding window. The window `[left, right]` always holds distinct characters; `right` grows it one character at a time.\n\n**How the window stays valid:** `last` records where each character was seen most recently. If `ch` was seen **inside** the window, the window must now start just after that earlier position. Then the window length `right - left + 1` is a candidate answer.\n\n**The `last[ch] >= left` check:** in `\"abba\"`, when the final `a` arrives, `left` is already 2 (after the second `b`). The earlier `a` at index 0 is outside the window; without the check, `left` would jump back to 1 and the answer would be 3, which is wrong.\n\n**Complexity:** each character is processed once with O(1) average dict work: **O(n) time**. Space is **O(k)** for k distinct characters, bounded by the alphabet.\n\n**Brute force for comparison:** from every start index, extend while a set says the characters are new: O(n²) in the worst case (O(n³) if each substring is rechecked from scratch). Too slow for long strings.",
+      "checklist": [
+        "Identifies a variable-size sliding window",
+        "Stores each character's last index",
+        "Moves left past the repeat",
+        "Ignores repeats outside the window (abba case)",
+        "Window length right - left + 1",
+        "Handles the empty string",
+        "States O(n) time and O(k) space"
+      ],
+      "followups": [
+        "q-02-143"
+      ],
+      "learn": [
+        "2.1.4",
+        "2.1.2"
+      ]
+    },
+    {
+      "id": "p-02-132",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Find the largest sum of any contiguous subarray (window size not fixed). Values can be negative.",
+      "time_limit_min": 20,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "20 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `max_subarray(nums)` for a non-empty list of integers, possibly negative. Return the largest sum of any non-empty contiguous subarray, in O(n). Be ready to return the subarray's start and end indices too.\n\n| nums | Expected output | Subarray |\n|---|---|---|\n| `[-2, 1, -3, 4, -1, 2, 1, -5, 4]` | 6 | `[4, -1, 2, 1]` |\n| `[1]` | 1 | `[1]` |\n| `[5, 4, -1, 7, 8]` | 23 | whole list |\n| `[-3, -1, -2]` | -1 | `[-1]` |",
+      "answer": "```python\ndef max_subarray(nums):\n    cur = best = nums[0]               # not 0: all-negative input must work\n    for x in nums[1:]:\n        cur = max(x, cur + x)          # extend the previous run or start fresh at x\n        best = max(best, cur)\n    return best\n```\n\nThis is **Kadane's algorithm**, a small dynamic programme. `cur` is the best sum of a subarray that **ends at** the current element. A subarray ending at `x` either extends the best one ending just before (`cur + x`) or starts fresh at `x`, whichever is bigger. If the running sum has gone negative, it can only drag `x` down, so we drop it. `best` is the maximum `cur` seen.\n\n**Why a sliding window doesn't work:** with negative numbers, adding an element can lower the sum, so there is no rule for when to shrink the window.\n\n**Edge case:** start from `nums[0]`, not 0. An all-negative list must return its largest element (-1), not 0.\n\n**Complexity:** **O(n) time, O(1) extra space** (the `nums[1:]` slice copies the list once; loop over indices to avoid it). The brute force over all subarrays is O(n²) with running sums.\n\n**Returning the indices:** track where the current run started and copy it when `best` improves:\n\n```python\ndef max_subarray_with_bounds(nums):\n    cur = best = nums[0]\n    start = best_l = best_r = 0\n    for i in range(1, len(nums)):\n        if nums[i] > cur + nums[i]:\n            cur, start = nums[i], i    # starting fresh at i\n        else:\n            cur += nums[i]\n        if cur > best:\n            best, best_l, best_r = cur, start, i\n    return best, best_l, best_r\n```\n\nFor the first sample this returns `(6, 3, 6)`.",
+      "checklist": [
+        "Defines the best sum ending at each index",
+        "cur = max(x, cur + x)",
+        "Tracks the overall best",
+        "Initialises from nums[0] for all-negative input",
+        "Explains why a sliding window fails with negatives",
+        "States O(n) time and O(1) space",
+        "Can return start and end indices"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.8",
+        "2.1.4"
+      ]
+    },
+    {
+      "id": "p-02-133",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Count the contiguous subarrays whose sum equals k. Values can be negative.",
+      "time_limit_min": 20,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "20 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `count_subarrays_with_sum(nums, k)`. Return how many non-empty contiguous subarrays sum to exactly `k`. Values may be negative or zero. Aim for O(n).\n\n| nums | k | Expected output |\n|---|---|---|\n| `[1, 1, 1]` | 2 | 2 |\n| `[1, 2, 3]` | 3 | 2 |\n| `[1, -1, 0]` | 0 | 3 |\n| `[3, 4, 7, 2, -3, 1, 4, 2]` | 7 | 4 |",
+      "answer": "```python\ndef count_subarrays_with_sum(nums, k):\n    freq = {0: 1}                      # prefix sum -> how many times seen; empty prefix = 0\n    running = count = 0\n    for x in nums:\n        running += x\n        count += freq.get(running - k, 0)   # earlier prefixes that leave exactly k\n        freq[running] = freq.get(running, 0) + 1\n    return count\n```\n\n**Idea:** the sum of `nums[i..j]` is `prefix(j) - prefix(i - 1)`. So a subarray ending at the current index sums to k exactly when some **earlier prefix sum equals `running - k`**. A dict counts how often each prefix sum has occurred, so each step adds all such subarrays in O(1).\n\n**`{0: 1}` at the start** stands for the empty prefix, so subarrays that start at index 0 are counted: in `[1, 2, 3]` with k = 3, the subarray `[1, 2]` is found because `running - k = 0`.\n\n**Order matters:** look up before recording the current prefix, otherwise with k = 0 every position would count the empty subarray ending there.\n\n**Why not a sliding window:** with negatives and zeros, the sum doesn't grow monotonically as the window grows, so there is no safe rule for moving `left`. In `[1, -1, 0]`, the three answers are `[1, -1]`, `[0]` and `[1, -1, 0]`.\n\n**Complexity:** **O(n) time, O(n) space** for the dict. The brute force with a running sum from every start is O(n²).",
+      "checklist": [
+        "Uses prefix sums",
+        "Looks up running - k in a dict of prefix counts",
+        "Initialises the dict with {0: 1}",
+        "Looks up before recording the current prefix",
+        "Explains why a sliding window fails with negatives",
+        "States O(n) time and O(n) space"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.2",
+        "2.1.1",
+        "2.1.4"
+      ]
+    },
+    {
+      "id": "p-02-134",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Merge all overlapping intervals.",
+      "time_limit_min": 20,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "20 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `merge_intervals(intervals)`. Each interval is `[start, end]` with start ≤ end; the input is not sorted. Merge all intervals that overlap and return the result sorted by start. Intervals that touch (`[1, 4]` and `[4, 5]`) count as overlapping. Don't modify the input.\n\n| intervals | Expected output |\n|---|---|\n| `[[1, 3], [2, 6], [8, 10], [15, 18]]` | `[[1, 6], [8, 10], [15, 18]]` |\n| `[[1, 4], [4, 5]]` | `[[1, 5]]` |\n| `[[1, 10], [2, 3]]` | `[[1, 10]]` |\n| `[[8, 10], [1, 3], [2, 6]]` | `[[1, 6], [8, 10]]` |\n| `[]` | `[]` |",
+      "answer": "```python\ndef merge_intervals(intervals):\n    merged = []\n    for start, end in sorted(intervals, key=lambda iv: iv[0]):\n        if merged and start <= merged[-1][1]:          # overlaps or touches the last one\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n    return merged\n```\n\n**Why sort first:** after sorting by start, any interval that overlaps the merged result must overlap the **last** merged interval, so a single left-to-right pass is enough. Without sorting, `[8, 10]` would be compared before `[1, 3]` and `[2, 6]` are merged.\n\n**The merge rule:** if the next start is `<=` the last end, they overlap (`<=` because touching counts in this brief; use `<` if it doesn't, and ask). Extend with `max(last_end, end)`, not `end`: in `[[1, 10], [2, 3]]`, the second interval is inside the first, and using `end` would shrink it to `[1, 3]`.\n\n**Not modifying the input:** `sorted()` returns a new list, and the merged result holds new `[start, end]` lists, so the caller's intervals are untouched. `intervals.sort()` would reorder the caller's list.\n\n**Complexity:** **O(n log n) time** for the sort plus O(n) for the scan; **O(n) space** for the output and the sorted copy.",
+      "checklist": [
+        "Sorts by start time",
+        "Compares with the last merged interval only",
+        "Uses max for the new end (contained intervals)",
+        "Asks or states how touching intervals are treated",
+        "Leaves the input unmodified",
+        "States O(n log n) time"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.6"
+      ]
+    },
+    {
+      "id": "p-02-135",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Find the minimum number of coins that make up an amount.",
+      "time_limit_min": 20,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "20 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `min_coins(coins, amount)`. You have unlimited coins of each value in `coins` (positive integers). Return the fewest coins whose values add up to exactly `amount`, or -1 if it can't be done. 0 ≤ amount ≤ 10⁴.\n\n| coins | amount | Expected output |\n|---|---|---|\n| `[1, 2, 5]` | 11 | 3 (5 + 5 + 1) |\n| `[2]` | 3 | -1 |\n| `[1]` | 0 | 0 |\n| `[1, 3, 4]` | 6 | 2 (3 + 3) |",
+      "answer": "```python\ndef min_coins(coins, amount):\n    INF = float(\"inf\")\n    dp = [0] + [INF] * amount          # dp[a] = fewest coins that make a\n    for a in range(1, amount + 1):\n        for c in coins:\n            if c <= a and dp[a - c] + 1 < dp[a]:\n                dp[a] = dp[a - c] + 1\n    return dp[amount] if dp[amount] != INF else -1\n```\n\n**State:** `dp[a]` is the fewest coins that make amount `a`. **Recurrence:** the last coin used is some `c`, leaving `a - c`, so `dp[a] = min(dp[a - c] + 1)` over coins with `c <= a`. **Base:** `dp[0] = 0`. Amounts that can't be made stay at infinity, which is why the table starts at `INF` and not 0: a 0 would look like a free way to make the amount.\n\nFilling `a` from 1 upward guarantees every `dp[a - c]` is final before it is used.\n\n**Greedy is wrong here:** for `[1, 3, 4]` and 6, largest-coin-first gives 4 + 1 + 1 (3 coins); DP finds 3 + 3 (2 coins).\n\n**Complexity:** **O(amount × len(coins)) time, O(amount) space**. For amount = 10⁴ and a handful of coins that is well under a million steps.\n\nA top-down version with `lru_cache` works too, but recursion depth can reach `amount` (with a coin of 1), which is above the default limit of 1000, so the loop is safer in Python.",
+      "checklist": [
+        "Defines dp[a] in words",
+        "Recurrence over every coin as the last coin",
+        "dp[0] = 0 and infinity for unreachable",
+        "Returns -1 when unreachable",
+        "Explains why greedy fails",
+        "States O(amount × coins) time and O(amount) space"
+      ],
+      "followups": [
+        "q-02-149"
+      ],
+      "learn": [
+        "2.1.8"
+      ]
+    },
+    {
+      "id": "p-02-136",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Count the islands in a grid of land and water.",
+      "time_limit_min": 25,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "25 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `num_islands(grid)`. `grid` is a list of lists of the strings `\"1\"` (land) and `\"0\"` (water). An island is a group of land cells connected horizontally or vertically (not diagonally). Return the number of islands. The grid can be up to 300 × 300.\n\n```text\ngrid 1                    grid 2\n1 1 1 1 0                 1 1 0 0 0\n1 1 0 1 0                 1 1 0 0 0\n1 1 0 0 0                 0 0 1 0 0\n0 0 0 0 0                 0 0 0 1 1\n```\n\nExpected output: grid 1 → 1, grid 2 → 3, empty grid `[]` → 0.",
+      "answer": "```python\nfrom collections import deque\n\ndef num_islands(grid):\n    if not grid or not grid[0]:\n        return 0\n    rows, cols = len(grid), len(grid[0])\n    seen = set()\n    islands = 0\n    for r in range(rows):\n        for c in range(cols):\n            if grid[r][c] != \"1\" or (r, c) in seen:\n                continue\n            islands += 1                       # new island: flood it with BFS\n            seen.add((r, c))\n            q = deque([(r, c)])\n            while q:\n                cr, cc = q.popleft()\n                for nr, nc in ((cr + 1, cc), (cr - 1, cc), (cr, cc + 1), (cr, cc - 1)):\n                    if (0 <= nr < rows and 0 <= nc < cols\n                            and grid[nr][nc] == \"1\" and (nr, nc) not in seen):\n                        seen.add((nr, nc))     # mark when enqueuing\n                        q.append((nr, nc))\n    return islands\n```\n\n**Idea:** treat the grid as a graph whose nodes are land cells and whose edges join up/down/left/right neighbours. Each island is a connected component. Scan every cell; an unvisited land cell starts a new island, and a BFS from it marks the whole island visited so it is never counted again.\n\n**Details that matter:**\n- **Bounds first:** `0 <= nr < rows` is checked before `grid[nr]`. In Python a negative index doesn't fail; it wraps to the other side and would join unrelated cells.\n- **Mark when enqueuing**, so a cell is never queued twice.\n- **`deque.popleft()`**, not `list.pop(0)`, keeps each dequeue O(1).\n- **BFS rather than recursive DFS:** one island can have up to 300 × 300 = 90,000 cells, and a recursive DFS on it can go far deeper than Python's default recursion limit of 1000.\n- **Input preserved:** I keep a `seen` set. Overwriting land with `\"0\"` saves the set's memory but destroys the caller's grid, so I'd ask first.\n\n**Complexity:** every cell is visited once and checks 4 neighbours: **O(rows × cols) time**, and **O(rows × cols) space** for `seen` and the queue in the worst case.",
+      "checklist": [
+        "Models the grid as a graph of land cells",
+        "Counts a new island at each unvisited land cell",
+        "Flood-fills the island with BFS or DFS",
+        "Bounds checked before indexing",
+        "Marks visited when enqueuing",
+        "Avoids deep recursion on large islands",
+        "States O(rows × cols) time and space"
+      ],
+      "followups": [
+        "q-02-146",
+        "p-02-137"
+      ],
+      "learn": [
+        "2.1.9",
+        "2.1.5"
+      ]
+    },
+    {
+      "id": "p-02-137",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Find the fewest steps from the top-left to the bottom-right of a grid with walls.",
+      "time_limit_min": 25,
+      "meta": {
+        "Round": "DSA coding screen",
+        "Time limit": "25 minutes",
+        "Allowed": "Shared editor or online judge, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `shortest_path(grid)`. `grid` is a list of lists of integers: 0 is open, 1 is a wall. From an open cell you can step up, down, left or right onto another open cell. Return the minimum number of steps from `(0, 0)` to `(rows - 1, cols - 1)`, or -1 if it can't be reached.\n\n| grid | Expected output |\n|---|---|\n| `[[0, 0, 0], [1, 1, 0], [0, 0, 0]]` | 4 |\n| `[[0, 1], [1, 0]]` | -1 |\n| `[[0]]` | 0 |\n| `[[1, 0], [0, 0]]` | -1 (start is a wall) |",
+      "answer": "```python\nfrom collections import deque\n\ndef shortest_path(grid):\n    if not grid or not grid[0]:\n        return -1\n    rows, cols = len(grid), len(grid[0])\n    if grid[0][0] == 1 or grid[rows - 1][cols - 1] == 1:\n        return -1\n    dist = {(0, 0): 0}                         # cell -> steps from the start; doubles as visited\n    q = deque([(0, 0)])\n    while q:\n        r, c = q.popleft()\n        if (r, c) == (rows - 1, cols - 1):\n            return dist[(r, c)]\n        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):\n            if (0 <= nr < rows and 0 <= nc < cols\n                    and grid[nr][nc] == 0 and (nr, nc) not in dist):\n                dist[(nr, nc)] = dist[(r, c)] + 1\n                q.append((nr, nc))\n    return -1\n```\n\n**Why BFS:** every step costs the same, so this is a shortest path in an unweighted graph. BFS dequeues cells in order of distance, so the first time it reaches the target, `dist` holds the fewest steps. DFS would find *a* path, not necessarily the shortest.\n\nIn the first sample the path is (0,0) → (0,1) → (0,2) → (1,2) → (2,2): 4 steps.\n\n**Details:**\n- `dist` stores each cell's distance and also serves as the visited set; a cell's distance is set once, when it is first enqueued, which is when the shortest distance is known.\n- Early return when the target is dequeued; -1 if the queue empties first.\n- Start or target on a wall returns -1 immediately; a 1 × 1 open grid returns 0.\n- `deque.popleft()` keeps the BFS linear.\n\n**Complexity:** **O(rows × cols) time and space**.\n\n**Follow-ups to expect:** printing the path (store each cell's parent in a dict and walk back from the target); 8-directional moves (add the four diagonal offsets); different costs per cell (Dijkstra with `heapq` instead of BFS).",
+      "checklist": [
+        "Chooses BFS because steps have equal cost",
+        "Uses a deque",
+        "Records distance when enqueuing; visited set",
+        "Returns on reaching the target",
+        "Handles blocked start or target and the 1 × 1 grid",
+        "States O(rows × cols) time and space",
+        "Knows how to reconstruct the path"
+      ],
+      "followups": [
+        "q-02-147"
+      ],
+      "learn": [
+        "2.1.9",
+        "2.1.5"
+      ]
+    },
+    {
+      "id": "q-02-140",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Walk me through the time complexity of the Python operations you use most in coding rounds.",
+      "answer": "| Operation | Cost |\n|---|---|\n| `a[i]`, `len(a)` | O(1) |\n| `a.append(x)`, `a.pop()` | O(1) amortised |\n| `a.insert(0, x)`, `a.pop(0)` | O(n): everything shifts |\n| `x in a` (list) | O(n): linear scan |\n| `x in s`, `d[k]`, `s.add(x)` (set/dict) | O(1) average |\n| `a[i:j]` | O(j − i): it copies |\n| `sorted(a)`, `a.sort()` | O(n log n) |\n| `deque.append`, `deque.popleft` | O(1) |\n\nWhy it matters:\n\n- A **list is a dynamic array**, so work at the end is cheap and work at the front shifts every element.\n- **Sets and dicts are hash tables**, so membership is O(1) on average (O(n) worst case with many collisions).\n- **Hidden loops add up:** `x in some_list` or `a.pop(0)` inside a loop over n makes the whole thing O(n²).\n- **Strings are immutable:** building one with `+=` in a loop can be O(n²) overall; I collect pieces and `\"\".join` them once.\n- **Slices copy:** slicing in a loop or in each recursive call adds O(n) per step.",
+      "checklist": [
+        "list as a dynamic array: cheap at the end, O(n) at the front",
+        "list membership O(n), set/dict O(1) average",
+        "Sorting O(n log n)",
+        "deque for O(1) pops from the front",
+        "Hidden O(n) operations inside a loop make O(n²)",
+        "String building with join, not +=",
+        "Slices copy"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.1",
+        "2.1.2",
+        "2.1.5",
+        "2.1.6"
+      ]
+    },
+    {
+      "id": "q-02-141",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How do you decide which pattern to use when you first read a coding problem?",
+      "answer": "I look at the **constraints** first, then for **signal words**.\n\n**Constraints set the target complexity.** If n can be 100,000, an O(n²) solution is about 10¹⁰ operations, so I need O(n) or O(n log n). If n is 20, even 2ⁿ (about a million) is fine.\n\n**Signals:**\n\n| The problem says | I reach for |\n|---|---|\n| \"pair/complement\", \"seen before\", \"count frequencies\" | Hash map or set |\n| Sorted input, pair with a sum, in-place with O(1) space | Two pointers |\n| Contiguous subarray or substring, longest/shortest/max over windows | Sliding window |\n| Nesting, matching, \"most recent unmatched\" | Stack |\n| Sorted data, \"first position where\", \"smallest value that works\" | Binary search |\n| Overlapping ranges, \"merge\", \"schedule\" | Sort first |\n| \"Number of ways\", \"minimum cost\" with choices at each step | Dynamic programming |\n| Grid or network, connected regions, fewest steps | BFS/DFS (BFS for shortest path) |\n\nThen I say the **brute force** out loud with its complexity, name what it repeats, and pick the pattern that removes that repetition. That shows the interviewer my reasoning even before the optimal code is written.",
+      "checklist": [
+        "Uses input size to set the target complexity",
+        "Maps signal words to patterns",
+        "Contiguous → sliding window; sorted → two pointers or binary search",
+        "Nesting → stack; fewest steps → BFS",
+        "Ways/minimum cost → DP",
+        "States the brute force first, then optimises"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.2",
+        "2.1.3",
+        "2.1.4",
+        "2.1.6",
+        "2.1.8"
+      ]
+    },
+    {
+      "id": "q-02-142",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "You've solved two-sum with a hash map and with sorting plus two pointers. When would you choose each?",
+      "answer": "| | Hash map | Sort + two pointers |\n|---|---|---|\n| Time | O(n) | O(n log n) for the sort, then O(n) |\n| Extra space | O(n) for the dict | O(1) if already sorted; sorting a copy costs O(n) |\n| Original indices | Kept naturally | Lost by sorting; keep `(value, index)` pairs |\n\n- **Unsorted input, indices wanted:** the hash map. It is faster and keeps indices.\n- **Input already sorted:** two pointers. O(n) time and O(1) space, which beats the hash map on memory.\n- **Memory is tight and I may reorder the input:** sort in place and use two pointers.\n\nFor **all unique pairs** instead of one, two pointers on sorted data is cleaner: after a match I move both pointers and skip equal values on each side so the same pair isn't reported twice. With a hash map I'd need care with duplicates: for a pair like 3 + 3 = 6, I must count the value 3 twice, not just check that 3 is present.",
+      "checklist": [
+        "Compares time: O(n) vs O(n log n)",
+        "Compares space: O(n) vs O(1)",
+        "Sorting loses original indices",
+        "Already-sorted input favours two pointers",
+        "Skips duplicates for all unique pairs",
+        "Handles a pair of equal values"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.2",
+        "2.1.3",
+        "2.1.6"
+      ]
+    },
+    {
+      "id": "q-02-143",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "A set-based version of longest-substring-without-repeats has a `while` loop inside the `for` loop. Why is it still O(n), not O(n²)?",
+      "answer": "```python\ndef longest_unique(s):\n    window = set()\n    left = best = 0\n    for right, ch in enumerate(s):\n        while ch in window:\n            window.remove(s[left])\n            left += 1\n        window.add(ch)\n        best = max(best, right - left + 1)\n    return best\n```\n\nI count total work rather than the worst single iteration. `right` moves forward n times. `left` also only moves forward and never past `right`, so across the **whole run** the inner `while` executes at most n times in total, no matter how those moves are spread across iterations. Each set operation is O(1) on average. Total: at most 2n pointer moves, so **O(n)** time. This is an **amortised** argument.\n\nSpace is O(k), where k is the number of distinct characters the window can hold (bounded by the alphabet size).\n\nThe dict version, which stores each character's last index and jumps `left` straight past the repeat, has the same O(n) bound but no inner loop.",
+      "checklist": [
+        "Counts total work across the run",
+        "Each pointer only moves forward",
+        "Inner loop runs at most n times in total",
+        "Amortised O(n) time",
+        "Space bounded by distinct characters",
+        "Mentions the last-index dict alternative"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.4"
+      ]
+    },
+    {
+      "id": "q-02-144",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Now the characters arrive as a stream too large to store. At any moment, report the first character that has appeared exactly once so far.",
+      "answer": "I can't keep the stream, but I only need two small structures: a **count per character** and a **queue of candidates** in arrival order.\n\n```python\nfrom collections import deque\n\nclass FirstUnique:\n    def __init__(self):\n        self.count = {}\n        self.queue = deque()\n\n    def add(self, ch):\n        self.count[ch] = self.count.get(ch, 0) + 1\n        if self.count[ch] == 1:\n            self.queue.append(ch)       # new candidate\n\n    def first(self):\n        while self.queue and self.count[self.queue[0]] > 1:\n            self.queue.popleft()        # no longer unique; never will be again\n        return self.queue[0] if self.queue else None\n```\n\nFor the stream `a, b, a, c, b`, `first()` returns `a`, `a`, `b`, `b`, `c` after each character.\n\n**Why it is cheap:** each character enters the queue at most once and leaves at most once, so the cleanup in `first()` is **amortised O(1)**, and `add` is O(1) average. **Memory is O(k)** for k distinct characters, independent of the stream length: for ASCII text that is at most 128 entries.\n\nA dropped candidate never comes back, because counts only go up.",
+      "checklist": [
+        "Count per character in a dict",
+        "Queue of candidates in arrival order",
+        "Pops stale candidates from the front",
+        "Amortised O(1) per character",
+        "Memory O(distinct characters), not stream length"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.2",
+        "2.1.5"
+      ]
+    },
+    {
+      "id": "q-02-145",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Compare memoisation and tabulation using climbing stairs. Which would you use here, and can you reduce the space?",
+      "answer": "Both avoid the naive recursion, which recomputes the same subproblems and makes about 2ⁿ calls.\n\n**Memoisation (top-down)** keeps the recursion `ways(n) = ways(n - 1) + ways(n - 2)` and caches each result, for example with `functools.lru_cache(maxsize=None)`. It is quick to write from the recurrence and computes only the states it reaches. But it recurses n levels deep, so once n gets near 1000 (sooner on some Python versions, where the cache wrapper adds to the depth) it hits Python's default recursion limit of 1000 and raises `RecursionError`.\n\n**Tabulation (bottom-up)** fills the answers from the base cases upward in a loop: `ways(0) = 1`, `ways(1) = 1`, then each value from the two before it. No recursion, so no depth limit.\n\nBoth are **O(n) time**. Here I'd use tabulation, and because each value needs only the previous two, I keep **two variables instead of a table: O(1) space**.\n\nI'd pick memoisation when the state space is large but only a few states are reachable, or when the bottom-up order is awkward to work out.",
+      "checklist": [
+        "Naive recursion is about 2ⁿ calls",
+        "Memoisation: recursion plus cache",
+        "Memo recursion depth vs the 1000 limit",
+        "Tabulation: loop from base cases",
+        "Both O(n) time",
+        "Two variables: O(1) space",
+        "When memoisation is the better choice"
+      ],
+      "followups": [
+        "p-02-135"
+      ],
+      "learn": [
+        "2.1.8",
+        "2.1.7"
+      ]
+    },
+    {
+      "id": "q-02-146",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Your recursive DFS for number of islands passes the samples but crashes on a 1,000 × 1,000 grid that is all land. Why, and how do you fix it?",
+      "answer": "The grid is one island of a million cells, and a recursive DFS goes one call deeper each time it steps to an unvisited neighbour, so the depth can grow towards the number of cells: hundreds of thousands of levels. CPython's default recursion limit is 1000, so it raises **`RecursionError`**. The algorithm isn't wrong; the **call stack** is too small for this input.\n\n**Fixes, in the order I'd choose:**\n\n1. **BFS with a `deque`.** The queue lives on the heap, so there is no depth limit. Same O(rows × cols) time.\n2. **Iterative DFS** with my own stack: a list, `append` neighbours and `pop()`. Same complexity.\n3. `sys.setrecursionlimit()` is a quick patch, but the limit protects the interpreter's own stack; depending on the Python version and platform, a very high limit can crash the process instead of raising a clean error. I wouldn't rely on it for input of this size.\n\nIn both iterative versions I mark a cell as visited when I push it, so no cell is added twice and memory stays O(rows × cols).",
+      "checklist": [
+        "Depth grows with island size",
+        "Default recursion limit 1000 → RecursionError",
+        "Switch to BFS with deque",
+        "Or iterative DFS with an explicit stack",
+        "setrecursionlimit is risky",
+        "Same O(rows × cols) time",
+        "Mark visited when pushing"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.7",
+        "2.1.9"
+      ]
+    },
+    {
+      "id": "q-02-147",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Why does BFS give the shortest path in an unweighted graph, and what changes if edges have different weights?",
+      "answer": "BFS explores in **layers**. It starts with the source at distance 0, puts all its neighbours (distance 1) in the FIFO queue, and only after all of those are processed does it reach nodes at distance 2. So the queue always holds nodes in non-decreasing order of distance. When BFS **first** reaches a node, it is through a node one layer closer, along a path with the fewest possible edges. I record `dist[nxt] = dist[node] + 1` and mark the node visited at that moment, so a later, longer path can't overwrite it.\n\nThis relies on **every edge costing the same**. With weights, the fewest edges is not the lowest cost: a path of three cheap edges can beat one expensive edge. Then I use **Dijkstra's algorithm**, which always expands the node with the smallest known distance using a priority queue (`heapq`), and needs non-negative weights.\n\nDFS doesn't give shortest paths in either case: it returns whichever path it explores first.",
+      "checklist": [
+        "Explores layer by layer",
+        "FIFO queue keeps distances in order",
+        "First visit is via the fewest edges",
+        "Set distance and visited when enqueuing",
+        "Requires equal edge costs",
+        "Dijkstra with a priority queue for weights",
+        "DFS does not find shortest paths"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.9",
+        "2.1.5"
+      ]
+    },
+    {
+      "id": "q-02-149",
+      "topic": "2.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Why not just take the largest coin first in coin change?",
+      "answer": "Greedy is optimal for some coin systems but not for all, and the problem gives arbitrary coins.\n\nCounter-example: coins `[1, 3, 4]`, amount 6. Greedy takes 4, then 1, then 1: **3 coins**. The optimum is 3 + 3: **2 coins**. Taking the 4 looked best locally but left a remainder (2) that only 1s can make.\n\nDP avoids this because `dp[a] = min(dp[a - c] + 1)` tries **every coin as the last coin** and reuses the optimal answer for each remainder. It costs O(amount × number of coins) instead of greedy's near-instant result, but it is always correct.\n\nIf an interviewer insists on greedy, I'd ask whether the coin system is fixed and known to be greedy-safe; otherwise I'd show the counter-example and use DP.",
+      "checklist": [
+        "Greedy works only for some coin systems",
+        "Counter-example [1, 3, 4] with amount 6",
+        "DP tries every last coin",
+        "O(amount × coins) cost",
+        "Ask whether the coin set is fixed"
+      ],
+      "followups": [],
+      "learn": [
+        "2.1.8"
+      ]
+    },
+    {
+      "id": "p-02-204",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Write a function `is_prime(n)` that returns whether an integer is prime.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "Coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online test, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `is_prime(n: int) -> bool`. It must handle any integer, including 0, 1 and negative numbers, and be fast enough for n up to 10¹². Don't use a library that checks primality. Tell me the time complexity when you're done.\n\nSample calls:\n\n```python\nfor n in [-7, 0, 1, 2, 9, 17, 25, 97, 1_000_000_007]:\n    print(n, is_prime(n))\n```\n\nExpected output:\n\n```text\n-7 False\n0 False\n1 False\n2 True\n9 False\n17 True\n25 False\n97 True\n1000000007 True\n```",
+      "answer": "```python\ndef is_prime(n: int) -> bool:\n    if n < 2:\n        return False          # 0, 1 and negatives are not prime\n    if n < 4:\n        return True           # 2 and 3\n    if n % 2 == 0:\n        return False          # other even numbers\n    i = 3\n    while i * i <= n:         # a divisor pair always has one side <= sqrt(n)\n        if n % i == 0:\n            return False\n        i += 2                # odd divisors only\n    return True\n```\n\nPrimes are greater than 1, so anything below 2 is rejected first. 2 and 3 are prime, and the loop would never run for them, so they're handled before it. After ruling out even numbers, I try odd divisors 3, 5, 7, … while `i * i <= n`: if n had a factor bigger than √n, its partner would be smaller than √n, so stopping there is safe. The condition includes √n itself, which is what catches 9 and 25.\n\n**Complexity:** O(√n) time, O(1) space. For 1,000,000,007 that's about 16,000 odd divisors, since √n ≈ 31,623.",
+      "checklist": [
+        "Returns False for n < 2",
+        "Handles 2, 3 and even numbers before the loop",
+        "Loops only while i * i <= n",
+        "Includes √n itself, so 9 and 25 are composite",
+        "Tests only odd divisors",
+        "States O(√n) time and O(1) space"
+      ],
+      "followups": [
+        "q-02-202",
+        "p-02-205"
+      ],
+      "learn": [
+        "2.2.1"
+      ]
+    },
+    {
+      "id": "p-02-205",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Now return every prime up to n, where n can be as large as 10⁶.",
+      "time_limit_min": 15,
+      "meta": {
+        "Round": "Coding screen",
+        "Time limit": "15 minutes",
+        "Allowed": "Shared editor or online test, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `primes_up_to(n: int) -> list[int]` that returns all primes less than or equal to n, in ascending order. n can be up to 1,000,000, and the function should finish in about a second. Return an empty list if there are none. Tell me the time and space complexity.\n\nSample calls:\n\n```python\nprint(primes_up_to(30))\nprint(primes_up_to(1))\nprint(len(primes_up_to(10**6)))\n```\n\nExpected output:\n\n```text\n[2, 3, 5, 7, 11, 13, 17, 19, 23, 29]\n[]\n78498\n```",
+      "answer": "```python\nimport math\n\ndef primes_up_to(n: int) -> list[int]:\n    if n < 2:\n        return []\n    is_p = [True] * (n + 1)\n    is_p[0] = is_p[1] = False\n    for p in range(2, math.isqrt(n) + 1):\n        if is_p[p]:\n            for multiple in range(p * p, n + 1, p):\n                is_p[multiple] = False\n    return [i for i, prime in enumerate(is_p) if prime]\n```\n\nCalling `is_prime` on every number would cost O(n√n). Instead I use the **Sieve of Eratosthenes**: one flag per number, and for each prime p, cross out its multiples. Crossing out starts at p × p, because every smaller multiple k × p with k < p has a smaller prime factor and is already crossed out. The outer loop stops at √n: once p > √n, p × p > n and there's nothing left to cross out.\n\n**Complexity:** O(n log log n) time, because prime p crosses out about n/p numbers and the sum of 1/p over the primes grows like log log n. O(n) space for the flags. For 10⁶ that's a million-entry list, which is fine; for much larger n I'd use a `bytearray` to cut memory to one byte per number.",
+      "checklist": [
+        "Uses the Sieve of Eratosthenes",
+        "Marks 0 and 1 as not prime; returns [] for n < 2",
+        "Starts crossing out at p * p",
+        "Outer loop stops at √n",
+        "States O(n log log n) time and O(n) space",
+        "Explains why per-number trial division (O(n√n)) is slower"
+      ],
+      "followups": [
+        "q-02-206",
+        "q-02-207",
+        "q-02-203"
+      ],
+      "learn": [
+        "2.2.1"
+      ]
+    },
+    {
+      "id": "p-02-211",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Write functions that return the HCF and LCM of two integers, without using `math.gcd` or `math.lcm`.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "Coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online test, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `hcf(a: int, b: int) -> int` and `lcm(a: int, b: int) -> int`. They must work for any integers, including 0 and negative numbers, and return non-negative results. Don't import `math`. Tell me the time complexity.\n\nSample calls:\n\n```python\nfor a, b in [(12, 18), (7, 13), (0, 5), (-4, 6)]:\n    print(a, b, hcf(a, b), lcm(a, b))\n```\n\nExpected output:\n\n```text\n12 18 6 36\n7 13 1 91\n0 5 5 0\n-4 6 2 12\n```",
+      "answer": "```python\ndef hcf(a: int, b: int) -> int:\n    a, b = abs(a), abs(b)\n    while b:\n        a, b = b, a % b\n    return a\n\n\ndef lcm(a: int, b: int) -> int:\n    if a == 0 or b == 0:\n        return 0\n    return abs(a // hcf(a, b) * b)\n```\n\nThe HCF uses **Euclid's algorithm**: gcd(a, b) = gcd(b, a mod b), and gcd(a, 0) = a. For 12 and 18: (12, 18) → (18, 12) → (12, 6) → (6, 0), so the HCF is 6. The recursive form is one line, `return abs(a) if b == 0 else hcf(b, a % b)`, and its recursion depth is only O(log min(a, b)).\n\nThe LCM comes from a × b = HCF × LCM. I divide before multiplying, `a // hcf * b`, so the intermediate value stays small, and I use `//` so the result stays an integer (`/` would return `36.0`). A zero input gives an LCM of 0; negative inputs are made positive with `abs`.\n\n**Complexity:** O(log min(a, b)) time and O(1) space for the iterative version, compared with O(min(a, b)) for trying every candidate. In production I'd just call `math.gcd`, and `math.lcm` from Python 3.9.",
+      "checklist": [
+        "Euclid's algorithm: (a, b) → (b, a % b) until b is 0",
+        "LCM as a // hcf(a, b) * b",
+        "Integer division //, not /",
+        "Handles 0: hcf(0, n) = n, LCM with 0 is 0",
+        "Takes absolute values for negative inputs",
+        "States O(log min(a, b)) time",
+        "Mentions math.gcd and math.lcm"
+      ],
+      "followups": [
+        "q-02-212",
+        "q-02-214",
+        "p-02-213"
+      ],
+      "learn": [
+        "2.2.2"
+      ]
+    },
+    {
+      "id": "p-02-213",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Now return the HCF and LCM of a whole list of integers.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "Coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online test, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `hcf_list(nums: list[int]) -> int` and `lcm_list(nums: list[int]) -> int`. You may reuse the two-number `hcf` and `lcm` you just wrote. Raise `ValueError` for an empty list.\n\nSample calls:\n\n```python\nfor nums in [[12, 18, 24], [2, 3, 4, 5], [7]]:\n    print(nums, hcf_list(nums), lcm_list(nums))\n```\n\nExpected output:\n\n```text\n[12, 18, 24] 6 72\n[2, 3, 4, 5] 1 60\n[7] 7 7\n```",
+      "answer": "```python\ndef hcf(a: int, b: int) -> int:\n    a, b = abs(a), abs(b)\n    while b:\n        a, b = b, a % b\n    return a\n\n\ndef lcm(a: int, b: int) -> int:\n    if a == 0 or b == 0:\n        return 0\n    return abs(a // hcf(a, b) * b)\n\n\ndef hcf_list(nums: list[int]) -> int:\n    if not nums:\n        raise ValueError(\"empty list\")\n    result = nums[0]\n    for x in nums[1:]:\n        result = hcf(result, x)\n        if result == 1:\n            break              # can't get smaller than 1\n    return abs(result)\n\n\ndef lcm_list(nums: list[int]) -> int:\n    if not nums:\n        raise ValueError(\"empty list\")\n    result = abs(nums[0])\n    for x in nums[1:]:\n        result = lcm(result, x)\n    return result\n```\n\nHCF and LCM are associative: gcd(a, b, c) = gcd(gcd(a, b), c), and the same for LCM. So I fold the two-number function over the list, which is what `functools.reduce(hcf, nums)` does in one line. The HCF can stop early once it reaches 1. A one-element list returns that element, and the empty list is rejected explicitly, because `reduce` on an empty list would raise a less helpful `TypeError`.\n\n**Complexity:** m − 1 calls of the two-number function for m numbers, each O(log) of the values involved. The running LCM can grow much larger than any input, but Python integers don't overflow. Since Python 3.9, `math.gcd(*nums)` and `math.lcm(*nums)` do this directly.",
+      "checklist": [
+        "Folds the two-number function over the list (loop or reduce)",
+        "Relies on gcd and lcm being associative",
+        "Handles the empty list explicitly",
+        "A single-element list returns that element",
+        "Early exit when the running HCF reaches 1",
+        "Mentions math.gcd(*nums) and math.lcm(*nums) in Python 3.9+"
+      ],
+      "followups": [],
+      "learn": [
+        "2.2.2"
+      ]
+    },
+    {
+      "id": "p-02-220",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Write a function that checks whether a string is a palindrome, ignoring case and any character that isn't a letter or digit.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "Coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online test, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `is_palindrome(s: str) -> bool`. Ignore case, spaces and punctuation; letters and digits count. Once it works: can you do it with O(1) extra space?\n\nSample calls:\n\n```python\nfor s in [\"A man, a plan, a canal: Panama\", \"race a car\", \"No 'x' in Nixon\", \"\", \".,!\", \"0P\"]:\n    print(repr(s), is_palindrome(s))\n```\n\nExpected output:\n\n```text\n'A man, a plan, a canal: Panama' True\n'race a car' False\n\"No 'x' in Nixon\" True\n'' True\n'.,!' True\n'0P' False\n```",
+      "answer": "```python\ndef is_palindrome(s: str) -> bool:\n    i, j = 0, len(s) - 1\n    while i < j:\n        if not s[i].isalnum():\n            i += 1\n        elif not s[j].isalnum():\n            j -= 1\n        elif s[i].lower() != s[j].lower():\n            return False\n        else:\n            i += 1\n            j -= 1\n    return True\n```\n\nThe simplest correct version builds a cleaned copy and compares it with its reverse: `t = [c.lower() for c in s if c.isalnum()]` then `t == t[::-1]`. That's O(n) time but O(n) extra space.\n\nThe version above uses **two pointers**, one at each end. Each pointer skips characters that aren't letters or digits; otherwise the two characters are compared case-insensitively and both pointers move inwards. It returns `False` at the first mismatch. An empty string, or one with only punctuation, has nothing to contradict it, so it returns `True`, which is the usual convention.\n\n**Complexity:** O(n) time, because every step moves at least one pointer, and O(1) extra space.",
+      "checklist": [
+        "Ignores non-alphanumeric characters",
+        "Compares case-insensitively",
+        "Two pointers moving inwards",
+        "O(n) time, O(1) extra space",
+        "Returns True for empty or punctuation-only input",
+        "Mentions the cleaned-and-reversed version and its O(n) space"
+      ],
+      "followups": [
+        "q-02-222",
+        "p-02-223"
+      ],
+      "learn": [
+        "2.2.3"
+      ]
+    },
+    {
+      "id": "p-02-223",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Check whether an integer is a palindrome without converting it to a string.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "Coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online test, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `is_palindrome_number(n: int) -> bool`. Don't use `str()`, f-strings or any other conversion to text. Negative numbers are not palindromes.\n\nSample calls:\n\n```python\nfor n in [121, -121, 10, 0, 7, 12321, 123]:\n    print(n, is_palindrome_number(n))\n```\n\nExpected output:\n\n```text\n121 True\n-121 False\n10 False\n0 True\n7 True\n12321 True\n123 False\n```",
+      "answer": "```python\ndef is_palindrome_number(n: int) -> bool:\n    if n < 0:\n        return False                         # \"-121\" reversed is \"121-\"\n    original, reversed_n = n, 0\n    while n > 0:\n        reversed_n = reversed_n * 10 + n % 10   # append the last digit\n        n //= 10                                 # drop the last digit\n    return reversed_n == original\n```\n\n`n % 10` gives the last digit and `n // 10` removes it, so the loop builds the number with its digits reversed. For 121, `reversed_n` goes 1, 12, 121 while n goes 12, 1, 0, and 121 equals the original.\n\nEdge cases: negatives fail because of the minus sign; 10 reverses to 1, so trailing zeros are handled without special code; 0 skips the loop and compares 0 with 0.\n\n**Complexity:** O(d) time, where d is the number of digits (about log₁₀ n), and O(1) space. Python integers never overflow, so reversing the whole number is safe. In Java or C++ it could overflow, and one known fix is to reverse only half the digits.",
+      "checklist": [
+        "Builds the reversed number with % 10 and // 10",
+        "Keeps a copy of the original to compare against",
+        "Returns False for negatives",
+        "Handles 0 and trailing zeros (10 is False)",
+        "O(number of digits) time, O(1) space",
+        "Notes overflow isn't a concern in Python but is in fixed-width languages"
+      ],
+      "followups": [],
+      "learn": [
+        "2.2.3"
+      ]
+    },
+    {
+      "id": "p-02-232",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Print the first n terms of the Fibonacci series.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "Coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online test, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `fib_series(n: int) -> list[int]` that returns the first n Fibonacci numbers, starting from 0, 1. Tell me its complexity.\n\nSample calls:\n\n```python\nfor n in [0, 1, 2, 10]:\n    print(n, fib_series(n))\n```\n\nExpected output:\n\n```text\n0 []\n1 [0]\n2 [0, 1]\n10 [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]\n```",
+      "answer": "```python\ndef fib_series(n: int) -> list[int]:\n    terms = []\n    a, b = 0, 1\n    for _ in range(n):\n        terms.append(a)\n        a, b = b, a + b\n    return terms\n```\n\nI first confirm the series starts 0, 1, because some people start at 1, 1. Then I keep only the last two values: `a` is the current term and `b` the next. The tuple assignment `a, b = b, a + b` evaluates the right side first, so no temporary variable is needed. n = 0 returns an empty list and n = 1 returns `[0]` without special cases, because the loop simply runs zero or one time.\n\n**Complexity:** O(n) time, and O(1) extra space apart from the output list. I wouldn't call a recursive `fib(i)` for each term: the naive recursion is exponential, so the whole series would be too.",
+      "checklist": [
+        "Iterative, keeping the last two values",
+        "Tuple assignment a, b = b, a + b",
+        "n = 0 returns [], n = 1 returns [0]",
+        "Confirms the starting convention (0, 1)",
+        "O(n) time, O(1) extra space besides the output",
+        "Avoids calling a recursive fib(i) for each term"
+      ],
+      "followups": [
+        "q-02-233",
+        "p-02-235"
+      ],
+      "learn": [
+        "2.2.4"
+      ]
+    },
+    {
+      "id": "p-02-235",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Print every Fibonacci number that is less than or equal to a given limit.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "Coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online test, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `fib_up_to(limit: int) -> list[int]` that returns every Fibonacci number ≤ limit, starting from 0, 1.\n\nSample calls:\n\n```python\nfor limit in [100, 1, 0, -5]:\n    print(limit, fib_up_to(limit))\n```\n\nExpected output:\n\n```text\n100 [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89]\n1 [0, 1, 1]\n0 [0]\n-5 []\n```",
+      "answer": "```python\ndef fib_up_to(limit: int) -> list[int]:\n    terms = []\n    a, b = 0, 1\n    while a <= limit:\n        terms.append(a)\n        a, b = b, a + b\n    return terms\n```\n\nThe number of terms isn't known in advance, so the loop is a `while` on the value, not a `for` over a count. I check `a <= limit` before appending, so nothing above the limit gets in. A limit of 1 returns both 1s, and a negative limit returns an empty list because 0 already fails the check.\n\n**Complexity:** the terms grow exponentially, so the number of terms up to the limit is O(log limit). Time is O(log limit), and so is the size of the output.",
+      "checklist": [
+        "A while loop on the value, not a fixed count",
+        "Checks a <= limit before appending",
+        "Includes both 1s for a limit of 1",
+        "Returns [] for a negative limit",
+        "Number of terms is O(log limit)"
+      ],
+      "followups": [],
+      "learn": [
+        "2.2.4"
+      ]
+    },
+    {
+      "id": "p-02-240",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Check whether two strings are anagrams of each other, ignoring case and spaces.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "Coding screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor or online test, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `is_anagram(a: str, b: str) -> bool`. Treat upper and lower case as the same and ignore spaces. When it works: what's the complexity, and can you write it without `collections.Counter`?\n\nSample calls:\n\n```python\nfor a, b in [(\"listen\", \"silent\"), (\"Dormitory\", \"Dirty room\"), (\"aab\", \"abb\"), (\"rat\", \"car\")]:\n    print(a, \"|\", b, is_anagram(a, b))\n```\n\nExpected output:\n\n```text\nlisten | silent True\nDormitory | Dirty room True\naab | abb False\nrat | car False\n```",
+      "answer": "```python\nfrom collections import Counter\n\ndef is_anagram(a: str, b: str) -> bool:\n    a = a.replace(\" \", \"\").lower()\n    b = b.replace(\" \", \"\").lower()\n    if len(a) != len(b):\n        return False\n    return Counter(a) == Counter(b)\n```\n\nI normalise both strings first, then compare character counts. The length check is a cheap early exit. **Complexity:** O(n) time and O(k) space, where k is the number of distinct characters.\n\nWithout `Counter`, I count with a dictionary: add one for each character of the first string, subtract one for each character of the second, and fail as soon as a count would go below zero.\n\n```python\ndef is_anagram(a: str, b: str) -> bool:\n    a = a.replace(\" \", \"\").lower()\n    b = b.replace(\" \", \"\").lower()\n    if len(a) != len(b):\n        return False\n    counts = {}\n    for ch in a:\n        counts[ch] = counts.get(ch, 0) + 1\n    for ch in b:\n        if counts.get(ch, 0) == 0:\n            return False\n        counts[ch] -= 1\n    return True\n```\n\nWith equal lengths, no count going negative means every count ends at zero. I avoid `set(a) == set(b)`: sets ignore counts, so it would call \"aab\" and \"abb\" anagrams.",
+      "checklist": [
+        "Normalises case and removes spaces",
+        "Length check as an early exit",
+        "Counts characters with Counter or a dict",
+        "O(n) time, O(k) space",
+        "Can write it without Counter",
+        "Avoids comparing sets"
+      ],
+      "followups": [
+        "q-02-241",
+        "p-02-242"
+      ],
+      "learn": [
+        "2.2.5"
+      ]
+    },
+    {
+      "id": "p-02-242",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Given a list of words, group the anagrams together.",
+      "time_limit_min": 15,
+      "meta": {
+        "Round": "Coding screen",
+        "Time limit": "15 minutes",
+        "Allowed": "Shared editor or online test, no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Write `group_anagrams(words: list[str]) -> list[list[str]]`. Groups appear in the order their first word appears in the input, and words keep their input order inside a group. Tell me the complexity.\n\nSample calls:\n\n```python\nprint(group_anagrams([\"eat\", \"tea\", \"tan\", \"ate\", \"nat\", \"bat\"]))\nprint(group_anagrams([]))\n```\n\nExpected output:\n\n```text\n[['eat', 'tea', 'ate'], ['tan', 'nat'], ['bat']]\n[]\n```",
+      "answer": "```python\nfrom collections import defaultdict\n\ndef group_anagrams(words: list[str]) -> list[list[str]]:\n    groups = defaultdict(list)\n    for word in words:\n        key = \"\".join(sorted(word))   # \"tea\" -> \"aet\"\n        groups[key].append(word)\n    return list(groups.values())\n```\n\nEvery word gets a **key** that is identical for all its anagrams: its letters in sorted order. A dictionary maps each key to the list of words that share it. The key has to be hashable, so it's a string (or a tuple), never a list. Dictionaries keep insertion order, so the groups come out in order of first appearance, as the brief asks.\n\n**Complexity:** for m words of length up to k, O(m · k log k) time for one sort per word, and O(m · k) space. For lowercase English words, a tuple of 26 letter counts works as the key too and costs O(k) per word, giving O(m · k) overall.",
+      "checklist": [
+        "A key per word that is the same for all its anagrams (sorted letters)",
+        "A dictionary from key to list of words",
+        "Key is hashable: a string or tuple, not a list",
+        "O(m · k log k) time",
+        "Mentions the 26-count tuple key for O(m · k)",
+        "Group order follows first appearance"
+      ],
+      "followups": [],
+      "learn": [
+        "2.2.5"
+      ]
+    },
+    {
+      "id": "q-02-201",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A candidate wrote the prime check below. What does `is_prime(9)` return?",
+      "context": "```python\ndef is_prime(n):\n    for i in range(2, int(n ** 0.5)):\n        if n % i == 0:\n            return False\n    return n > 1\n```",
+      "options": [
+        {
+          "text": "`False`, because 3 divides 9",
+          "why": "Right mathematically, but the loop never tries 3: `int(9 ** 0.5)` is 3 and `range(2, 3)` yields only 2."
+        },
+        {
+          "text": "`True`",
+          "why": "Correct. Only 2 is tested, 9 % 2 is 1, so the loop ends and `return n > 1` gives `True`."
+        },
+        {
+          "text": "It raises `TypeError`, because `n ** 0.5` is a float",
+          "why": "`int()` converts the float, so `range` receives integers."
+        },
+        {
+          "text": "`None`",
+          "why": "Every path ends in a `return` of a bool, so it never returns `None`."
+        }
+      ],
+      "correct": 1,
+      "answer": "`range` excludes its end, so the loop stops one short of √n and never tests √n itself. Any composite whose smallest factor is exactly `int(√n)` slips through: below 100 that is 4, 6, 8, 9, 15, 25, 35 and 49, including every square of a prime. The fix is `range(2, math.isqrt(n) + 1)`, or a `while i * i <= n` loop.",
+      "followups": [
+        "q-02-202"
+      ],
+      "learn": [
+        "2.2.1"
+      ]
+    },
+    {
+      "id": "q-02-202",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Why is it enough to test divisors only up to √n when checking whether n is prime?",
+      "answer": "If n is composite, I can write it as a × b with a ≤ b. Both factors can't be bigger than √n, because then a × b would be bigger than n. So the smaller factor is at most √n, and if nothing from 2 to √n divides n, n has no divisor other than 1 and itself.\n\nThat turns an O(n) loop into O(√n). For n around 10¹² it's about a million checks instead of a trillion, or about 500,000 if I test 2 once and then only odd divisors. I write the condition as `i * i <= n`, which includes √n itself, so 9 and 25 are caught, and avoids floating-point square roots.",
+      "checklist": [
+        "Divisors come in pairs a × b with a ≤ b",
+        "The smaller factor is at most √n",
+        "O(n) becomes O(√n)",
+        "The loop includes √n itself",
+        "Integer condition i * i <= n instead of a float square root"
+      ],
+      "followups": [],
+      "learn": [
+        "2.2.1"
+      ]
+    },
+    {
+      "id": "q-02-203",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You must answer 100,000 queries of the form \"is x prime?\", with every x between 1 and 10⁶. What is the best approach?",
+      "options": [
+        {
+          "text": "Trial division up to √x for each query",
+          "why": "Works, but each query can cost up to about 1,000 divisions (√10⁶ = 1,000), repeated 100,000 times, rediscovering the same facts."
+        },
+        {
+          "text": "Run the Sieve of Eratosthenes up to 10⁶ once, then look up each x",
+          "why": "Correct. One O(n log log n) pass, then each query is an O(1) list lookup."
+        },
+        {
+          "text": "Trial division, caching each answer in a dictionary",
+          "why": "Only helps when the same x repeats; every new x still pays for full trial division."
+        },
+        {
+          "text": "Sieve up to 1,000 only, since √10⁶ = 1,000",
+          "why": "That lists primes up to 1,000 only. You'd still need a division loop for every query."
+        }
+      ],
+      "correct": 1,
+      "answer": "When the range of values is known and small enough to hold in memory, precompute. The sieve marks every number up to 10⁶ in a fraction of a second, and the flag list has a million entries, which fits easily. Each query is then `is_p[x]`. Trial division is the right tool for one or a few checks, or when x is too large to sieve up to.",
+      "followups": [],
+      "learn": [
+        "2.2.1"
+      ]
+    },
+    {
+      "id": "q-02-206",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What is the tight time complexity of the Sieve of Eratosthenes for finding all primes up to n?",
+      "options": [
+        {
+          "text": "O(n√n)",
+          "why": "That's trial division applied to each number separately."
+        },
+        {
+          "text": "O(n log log n)",
+          "why": "Correct. Prime p crosses out about n/p numbers, and the sum of 1/p over the primes grows like log log n."
+        },
+        {
+          "text": "O(n log n)",
+          "why": "A valid but loose bound: summing n/k over every k gives n log n. The sieve only crosses out for primes, which gives the tighter log log n."
+        },
+        {
+          "text": "O(n)",
+          "why": "The classic sieve does slightly more than linear work, because some numbers are crossed out more than once (30 by 2, 3 and 5)."
+        }
+      ],
+      "correct": 1,
+      "answer": "The work is n/2 + n/3 + n/5 + n/7 + … over the primes up to √n, which is n times the sum of the reciprocals of the primes. That sum grows like log log n, which is almost constant in practice. Space is O(n) for the flag list.",
+      "followups": [],
+      "learn": [
+        "2.2.1"
+      ]
+    },
+    {
+      "id": "q-02-207",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In the Sieve of Eratosthenes, why does crossing out the multiples of p start at p × p instead of 2 × p?",
+      "options": [
+        {
+          "text": "Every smaller multiple k × p (with k < p) has a smaller prime factor, so it was already crossed out",
+          "why": "Correct. Starting at p × p only skips work that has already been done."
+        },
+        {
+          "text": "The numbers 2 × p up to (p − 1) × p are prime",
+          "why": "They are all composite. They're skipped because they're already marked, not because they're prime."
+        },
+        {
+          "text": "Starting at 2 × p would mark some primes as composite",
+          "why": "It gives exactly the same result, with redundant work."
+        },
+        {
+          "text": "It reduces the memory the sieve needs",
+          "why": "The flag list has n + 1 entries either way."
+        }
+      ],
+      "correct": 0,
+      "answer": "Take p = 5: 10, 15 and 20 have the prime factors 2 or 3, so they were crossed out when p was 2 or 3. The first multiple of 5 not yet handled is 25. The same argument explains why the outer loop can stop at √n: once p > √n, p × p > n, so there is nothing left to cross out.",
+      "followups": [],
+      "learn": [
+        "2.2.1"
+      ]
+    },
+    {
+      "id": "q-02-210",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What does `math.gcd(0, 12)` return?",
+      "options": [
+        {
+          "text": "0",
+          "why": "`math.gcd(0, 0)` is 0, but here 12 divides both 0 and 12."
+        },
+        {
+          "text": "12",
+          "why": "Correct. Every integer divides 0, so the common divisors of 0 and 12 are the divisors of 12, and the largest is 12."
+        },
+        {
+          "text": "1",
+          "why": "1 is a common divisor, but not the greatest."
+        },
+        {
+          "text": "It raises `ValueError`",
+          "why": "gcd with 0 is well defined. Even `math.gcd(0, 0)` returns 0 rather than raising."
+        }
+      ],
+      "correct": 1,
+      "answer": "gcd(n, 0) = |n|. It is also the stopping case of Euclid's algorithm: when the second number reaches 0, the first one is the answer. The only special case is gcd(0, 0), which is 0 by convention and in `math.gcd`. The matching LCM fact: the LCM of any number and 0 is 0, and `math.lcm(0, 5)` returns 0.",
+      "followups": [
+        "p-02-211"
+      ],
+      "learn": [
+        "2.2.2"
+      ]
+    },
+    {
+      "id": "q-02-212",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Why does Euclid's algorithm give the HCF, and how many steps does it take?",
+      "answer": "It relies on gcd(a, b) = gcd(b, a mod b). Write a = q × b + r. Any d that divides a and b also divides a − q × b, which is r. Any d that divides b and r also divides q × b + r, which is a. So the two pairs have exactly the same common divisors, and therefore the same greatest one. The second number shrinks every step, so it reaches 0, and gcd(a, 0) = a. For 48 and 18: (48, 18) → (18, 12) → (12, 6) → (6, 0), so the HCF is 6.\n\nIt takes O(log min(a, b)) steps, because the numbers at least halve every two steps; the worst case is two consecutive Fibonacci numbers. Trying every candidate down from min(a, b) is O(min(a, b)).",
+      "checklist": [
+        "gcd(a, b) = gcd(b, a mod b)",
+        "Same common divisors for (a, b) and (b, r)",
+        "Stops when the remainder is 0; gcd(a, 0) = a",
+        "A worked example",
+        "O(log min(a, b)) steps",
+        "Compared with the O(min(a, b)) brute force"
+      ],
+      "followups": [],
+      "learn": [
+        "2.2.2"
+      ]
+    },
+    {
+      "id": "q-02-214",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What does this code print?",
+      "context": "```python\nimport math\nprint(12 * 18 / math.gcd(12, 18))\n```",
+      "options": [
+        {
+          "text": "`36`",
+          "why": "In Python 3, `/` always returns a float, even when the division is exact."
+        },
+        {
+          "text": "`36.0`",
+          "why": "Correct. 12 × 18 = 216, and 216 / 6 = 36.0."
+        },
+        {
+          "text": "`216`",
+          "why": "That's 12 × 18 without dividing by the gcd, which is 6."
+        },
+        {
+          "text": "`6.0`",
+          "why": "6 is the gcd, not the LCM."
+        }
+      ],
+      "correct": 1,
+      "answer": "`/` is true division and always returns a float. For an LCM, write `12 // math.gcd(12, 18) * 18`: it stays an integer and keeps the intermediate value small. With large numbers the float version can be wrong, not just ugly, because a float can't represent every integer above 2⁵³.",
+      "followups": [],
+      "learn": [
+        "2.2.2"
+      ]
+    },
+    {
+      "id": "q-02-221",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What does `print(\"Madam\" == \"Madam\"[::-1])` print?",
+      "options": [
+        {
+          "text": "`True`",
+          "why": "\"Madam\" reversed is \"madaM\", and string comparison is case-sensitive."
+        },
+        {
+          "text": "`False`",
+          "why": "Correct. \"Madam\" != \"madaM\"."
+        },
+        {
+          "text": "`madaM`",
+          "why": "The expression is a comparison, so it prints a bool, not the reversed string."
+        },
+        {
+          "text": "An error, because strings can't be sliced with a negative step",
+          "why": "A step of −1 is valid on strings and builds a reversed copy."
+        }
+      ],
+      "correct": 1,
+      "answer": "Slicing reverses the characters exactly, so case matters: the reverse of \"Madam\" is \"madaM\". To ignore case, compare lower-cased text, `s.lower() == s.lower()[::-1]`. Before coding, ask whether case, spaces and punctuation should be ignored.",
+      "followups": [
+        "p-02-220"
+      ],
+      "learn": [
+        "2.2.3"
+      ]
+    },
+    {
+      "id": "q-02-222",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Compare checking a palindrome with `s == s[::-1]` against the two-pointer approach.",
+      "answer": "Both are O(n) time. The slice builds a reversed copy, so it needs O(n) extra space, and it builds the whole copy before comparing anything. Two pointers compare characters from both ends in place, so they need O(1) extra space and stop at the first mismatch.\n\nThe slice is one line, and in CPython the slicing and comparison run in C, so for a plain string I'd happily use it. When the rules say ignore case and punctuation, the slice version first needs a cleaned copy, another O(n); two pointers just skip those characters. If the interviewer asks for O(1) extra space, two pointers is the answer.",
+      "checklist": [
+        "Both O(n) time",
+        "Slice: O(n) extra space for the copy",
+        "Two pointers: O(1) extra space",
+        "Two pointers stop at the first mismatch",
+        "Slice is shorter and runs in C",
+        "Two pointers skip ignored characters without a cleaned copy"
+      ],
+      "followups": [],
+      "learn": [
+        "2.2.3"
+      ]
+    },
+    {
+      "id": "q-02-230",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What is the time complexity of this recursive Fibonacci function?",
+      "context": "```python\ndef fib(n):\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n```",
+      "options": [
+        {
+          "text": "O(n)",
+          "why": "That's the memoised or iterative version. This one recomputes the same subproblems many times."
+        },
+        {
+          "text": "O(n²)",
+          "why": "The number of calls grows faster than any polynomial in n."
+        },
+        {
+          "text": "O(2ⁿ)",
+          "why": "Correct. Each call branches into two. The tight bound is Θ(φⁿ) with φ ≈ 1.618; O(2ⁿ) is the usual answer."
+        },
+        {
+          "text": "O(log n)",
+          "why": "Only special methods such as fast doubling or matrix exponentiation reach O(log n)."
+        }
+      ],
+      "correct": 2,
+      "answer": "`fib(n)` makes 2 × F(n + 1) − 1 calls, which grows by a factor of about 1.618 for each increase of n by one. That's exponential. The stack depth is only n, so space is O(n).",
+      "followups": [
+        "q-02-233"
+      ],
+      "learn": [
+        "2.2.4"
+      ]
+    },
+    {
+      "id": "q-02-231",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "With F(0) = 0 and F(1) = 1, what is F(10)?",
+      "options": [
+        {
+          "text": "34",
+          "why": "That's F(9): an off-by-one error."
+        },
+        {
+          "text": "55",
+          "why": "Correct. 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55 are F(0) to F(10)."
+        },
+        {
+          "text": "89",
+          "why": "That's F(11). You get it if you start the sequence at 1, 1 and still count from index 0."
+        },
+        {
+          "text": "144",
+          "why": "That's F(12)."
+        }
+      ],
+      "correct": 1,
+      "answer": "Counting from F(0): 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, so F(10) = 55. Some people start the sequence at 1, 1, which shifts every index, so confirm the convention before coding.",
+      "followups": [
+        "p-02-232"
+      ],
+      "learn": [
+        "2.2.4"
+      ]
+    },
+    {
+      "id": "q-02-233",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Your recursive Fibonacci returns instantly for n = 20 but takes ages for n = 40. Why?",
+      "answer": "`fib(n)` calls `fib(n − 1)` and `fib(n − 2)`, and both branches recompute the same smaller values again and again; `fib(5)` already computes `fib(2)` three times. The total number of calls is 2 × F(n + 1) − 1: 21,891 calls for n = 20, but 331,160,281 for n = 40, about 15,000 times more work.\n\nThe call count grows by a factor of about 1.618, the golden ratio φ, for each step in n, so it's exponential: Θ(φⁿ) tightly, usually quoted as O(2ⁿ). The fix is to compute each value once: memoise the recursion, or loop with two variables, both O(n).",
+      "checklist": [
+        "The same subproblems are recomputed",
+        "Exponential growth: O(2ⁿ), tightly Θ(φⁿ)",
+        "A concrete count for n = 40 (about 331 million calls)",
+        "Fix: memoisation or iteration, O(n)"
+      ],
+      "followups": [
+        "q-02-234"
+      ],
+      "learn": [
+        "2.2.4"
+      ]
+    },
+    {
+      "id": "q-02-234",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Your loop-based Fibonacci works. What happens for large n, in Python and in a language with 64-bit integers? And why not use the closed-form formula instead?",
+      "answer": "In Python nothing breaks: integers have arbitrary precision, so the loop returns F(100) = 354224848179261915075 exactly. The numbers just get longer, which is no problem at screening sizes.\n\nWith 64-bit signed integers, F(92) is the last term that fits. F(93) overflows, and a Java `long` silently wraps to a negative number, so I'd need a big-integer type, or arithmetic modulo some number if the problem asks for that.\n\nThe closed-form Binet formula, round(φⁿ / √5), looks O(1), but it uses floats and the rounding error in φⁿ grows with n: with 64-bit floats a straightforward version is already wrong at n = 71. So I'd keep the exact integer loop. If O(log n) were really needed, I'd mention fast doubling or matrix exponentiation, which stay in exact integers.",
+      "checklist": [
+        "Python integers have arbitrary precision: F(100) is exact",
+        "64-bit: F(92) is the last term that fits, F(93) overflows",
+        "Overflow wraps silently in Java",
+        "Binet uses floats and goes wrong around n = 71",
+        "Keeps the exact integer loop",
+        "Names fast doubling or matrix exponentiation for O(log n)"
+      ],
+      "followups": [],
+      "learn": [
+        "2.2.4"
+      ]
+    },
+    {
+      "id": "q-02-241",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Compare the sorting and counting approaches to checking whether two strings are anagrams.",
+      "answer": "Sorting both strings works because anagrams sort to the same sequence. It's one line, `sorted(a) == sorted(b)`, and costs O(n log n) time and O(n) extra space, because `sorted` returns new lists.\n\nCounting builds a character-to-count map for each string, with `Counter` or a dict, and compares them. That's O(n) time and O(k) space for k distinct characters; for lowercase English letters k is at most 26, so the space is effectively constant.\n\nFor short strings both are fast, and I'd pick whichever reads more clearly. For long strings, or if the interviewer asks for linear time, I'd count. Either way I check lengths first, because strings of different lengths can't be anagrams.",
+      "checklist": [
+        "Sorting: O(n log n) time, O(n) space",
+        "Counting: O(n) time, O(k) space",
+        "k bounded by the alphabet (26 for lowercase English)",
+        "Length check first",
+        "A choice, and when each fits"
+      ],
+      "followups": [],
+      "learn": [
+        "2.2.5"
+      ]
+    },
+    {
+      "id": "q-02-243",
+      "topic": "2.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which anagram check gives the wrong answer for `a = \"aab\"` and `b = \"abb\"`?",
+      "options": [
+        {
+          "text": "`sorted(a) == sorted(b)`",
+          "why": "Compares ['a', 'a', 'b'] with ['a', 'b', 'b'] and correctly returns `False`."
+        },
+        {
+          "text": "`Counter(a) == Counter(b)`",
+          "why": "The count of 'a' is 2 in one and 1 in the other, so it correctly returns `False`."
+        },
+        {
+          "text": "`set(a) == set(b)`",
+          "why": "Correct: this one is wrong. Both sets are {'a', 'b'}, so it returns `True`; sets ignore how many times each character appears."
+        },
+        {
+          "text": "`len(a) == len(b) and all(a.count(c) == b.count(c) for c in set(a))`",
+          "why": "Slow (each `count` is O(n)) but correct: equal lengths plus equal counts for every character of a leave no room for other characters in b."
+        }
+      ],
+      "correct": 2,
+      "answer": "Anagrams need the same characters with the same counts. A set keeps only which characters appear, so any two strings over the same letters look equal. Sorting or counting compares the counts as well.",
+      "followups": [
+        "p-02-240"
+      ],
+      "learn": [
+        "2.2.5"
+      ]
+    },
+    {
+      "id": "p-02-301",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Find the customers who have never placed an order.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "SQL screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor, no AI tools",
+        "Dialect": "PostgreSQL"
+      },
+      "brief": "Return the `id` and `name` of every customer with no orders, ordered by `id`. Some orders are guest checkouts with no customer.\n\nTable `customers`:\n\n| id | name |\n|---|---|\n| 1 | Asha |\n| 2 | Ben |\n| 3 | Chen |\n| 4 | Divya |\n\nTable `orders`:\n\n| order_id | customer_id | amount |\n|---|---|---|\n| 101 | 1 | 500 |\n| 102 | 1 | 300 |\n| 103 | 2 | 700 |\n| 104 | NULL | 250 |\n\nExpected output:\n\n| id | name |\n|---|---|\n| 3 | Chen |\n| 4 | Divya |",
+      "answer": "```sql\nSELECT c.id, c.name\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1 FROM orders o WHERE o.customer_id = c.id\n)\nORDER BY c.id;\n```\n\n`NOT EXISTS` asks, for each customer, whether any order points at them, and keeps the customer if none does. On the sample it returns Chen (3) and Divya (4). An equivalent form is the left anti-join:\n\n```sql\nSELECT c.id, c.name\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.order_id IS NULL\nORDER BY c.id;\n```\n\nIn the left-join form I test `o.order_id IS NULL`, the right table's primary key, which can only be NULL when there was no match. PostgreSQL usually plans both forms the same way, as an anti-join. An index on `orders(customer_id)` makes the lookup cheap on a large table.\n\nI would not write `WHERE c.id NOT IN (SELECT customer_id FROM orders)`: order 104 has a NULL `customer_id`, and that makes `NOT IN` return no rows at all.",
+      "checklist": [
+        "NOT EXISTS or LEFT JOIN ... IS NULL",
+        "Tests the right table's key column for NULL",
+        "Returns Chen and Divya, ordered by id",
+        "Avoids NOT IN because of the NULL customer_id",
+        "Index on orders(customer_id) for scale"
+      ],
+      "followups": [
+        "q-02-310"
+      ],
+      "learn": [
+        "2.3.2",
+        "2.3.4"
+      ]
+    },
+    {
+      "id": "p-02-304",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Write a query that returns the second-highest salary.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "SQL screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor, no AI tools",
+        "Dialect": "PostgreSQL"
+      },
+      "brief": "Return a single column `second_highest`: the second-highest **distinct** salary. If there is no second-highest salary, return one row containing NULL. `salary` is never NULL.\n\nTable `employee`:\n\n| id | salary |\n|---|---|\n| 1 | 85000 |\n| 2 | 92000 |\n| 3 | 92000 |\n| 4 | 78000 |\n\nExpected output:\n\n| second_highest |\n|---|\n| 85000 |",
+      "answer": "```sql\nSELECT MAX(salary) AS second_highest\nFROM employee\nWHERE salary < (SELECT MAX(salary) FROM employee);\n```\n\nThe inner query finds the highest salary (92000); the outer query takes the largest salary below it (85000). Because two people share the top salary, \"second row\" would be wrong: this approach compares values, so duplicates at the top don't matter. If the table has one salary or all salaries are equal, no row passes the `WHERE`, and `MAX` over zero rows returns NULL, which is exactly what the brief asks.\n\nAn alternative that extends to the Nth value:\n\n```sql\nSELECT (\n  SELECT DISTINCT salary\n  FROM employee\n  ORDER BY salary DESC\n  LIMIT 1 OFFSET 1\n) AS second_highest;\n```\n\n`DISTINCT` is essential (without it, `OFFSET 1` lands on the second 92000), and wrapping the query as a scalar subquery turns \"no rows\" into one row with NULL.\n\nEdge cases I'd check: one row → NULL; all salaries equal → NULL; empty table → NULL.",
+      "checklist": [
+        "Returns the second distinct value (85000), not the duplicate top",
+        "Returns NULL when there is no second value",
+        "MAX below MAX, or DISTINCT with LIMIT/OFFSET",
+        "Explains the scalar-subquery wrapper",
+        "Checks edge cases: one row, all equal, empty"
+      ],
+      "followups": [
+        "q-02-322",
+        "q-02-323"
+      ],
+      "learn": [
+        "2.3.6"
+      ]
+    },
+    {
+      "id": "p-02-306",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Find the duplicate email addresses in the users table.",
+      "time_limit_min": 5,
+      "meta": {
+        "Round": "SQL screen",
+        "Time limit": "5 minutes",
+        "Allowed": "Shared editor, no AI tools",
+        "Dialect": "PostgreSQL"
+      },
+      "brief": "Return each email that appears more than once, with how many times it appears, ordered by email. Treat emails as duplicates only when they match exactly. Then say what you'd change if differences in case and surrounding spaces should be ignored.\n\nTable `users`:\n\n| id | email | name |\n|---|---|---|\n| 1 | asha@example.com | Asha |\n| 2 | ben@example.com | Ben |\n| 3 | asha@example.com | Asha K |\n| 4 | chen@example.com | Chen |\n| 5 | ben@example.com | Ben R |\n| 6 | asha@example.com | Asha |\n| 7 | Chen@Example.com␠ | Chen |\n\n(␠ marks a trailing space.)\n\nExpected output:\n\n| email | copies |\n|---|---|\n| asha@example.com | 3 |\n| ben@example.com | 2 |",
+      "answer": "```sql\nSELECT email, COUNT(*) AS copies\nFROM users\nGROUP BY email\nHAVING COUNT(*) > 1\nORDER BY email;\n```\n\n`GROUP BY email` makes one group per address, and `HAVING COUNT(*) > 1` keeps groups with more than one row. The count condition must be in `HAVING`, because `WHERE` runs before the groups exist.\n\nTo see the full duplicate rows rather than just the addresses, count with a window function so every row is kept:\n\n```sql\nSELECT id, email, name\nFROM (\n  SELECT u.*, COUNT(*) OVER (PARTITION BY email) AS copies\n  FROM users u\n) t\nWHERE copies > 1\nORDER BY email, id;\n```\n\nTo ignore case and surrounding spaces, group by the normalised value: `GROUP BY LOWER(TRIM(email))`. On this data that adds `chen@example.com` with 2 copies, because row 7 differs from row 4 only in case and a trailing space.",
+      "checklist": [
+        "GROUP BY email with HAVING COUNT(*) > 1",
+        "Count condition in HAVING, not WHERE",
+        "Shows full duplicate rows with COUNT(*) OVER",
+        "Normalises with LOWER(TRIM(email)) when asked"
+      ],
+      "followups": [
+        "p-02-307"
+      ],
+      "learn": [
+        "2.3.7",
+        "2.3.3"
+      ]
+    },
+    {
       "id": "q-02-001",
       "topic": "2.3",
       "level": "L1",
@@ -35,6 +1988,357 @@
       ]
     },
     {
+      "id": "q-02-301",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "This query fails in PostgreSQL: `SELECT name, salary * 12 AS annual FROM employees WHERE annual > 1000000;` Why?",
+      "options": [
+        {
+          "text": "`WHERE` is evaluated before `SELECT`, so the alias `annual` doesn't exist yet",
+          "why": "Correct. Logically `FROM` and `WHERE` run before `SELECT` computes output columns and their aliases."
+        },
+        {
+          "text": "An alias can't be given to an arithmetic expression",
+          "why": "Aliasing an expression is normal; `SELECT salary * 12 AS annual FROM employees` works on its own."
+        },
+        {
+          "text": "The alias must be quoted: `AS \"annual\"`",
+          "why": "Quoting only matters for mixed case or reserved words. It doesn't make the alias visible in `WHERE`."
+        },
+        {
+          "text": "Conditions on computed values must go in `HAVING`",
+          "why": "`HAVING` filters groups after `GROUP BY`; there is no grouping here, and PostgreSQL doesn't accept output aliases in `HAVING` either."
+        }
+      ],
+      "correct": 0,
+      "answer": "In the logical order of a query, `FROM` and `WHERE` come before `SELECT`, so `annual` isn't defined when `WHERE` is checked. Repeat the expression (`WHERE salary * 12 > 1000000`) or compute it in a subquery or CTE and filter outside. `ORDER BY annual` would work, because `ORDER BY` comes after `SELECT`.",
+      "followups": [
+        "q-02-302"
+      ],
+      "learn": [
+        "2.3.1"
+      ]
+    },
+    {
+      "id": "q-02-303",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "`orders` has 4 rows; one of them has `customer_id` NULL. What does `SELECT COUNT(*) FROM orders WHERE customer_id = NULL;` return?",
+      "options": [
+        {
+          "text": "0",
+          "why": "Correct. `customer_id = NULL` is unknown for every row, even the NULL one, and `WHERE` keeps only rows where the condition is true."
+        },
+        {
+          "text": "1",
+          "why": "That is what `WHERE customer_id IS NULL` returns."
+        },
+        {
+          "text": "3",
+          "why": "That is `COUNT(customer_id)` with no filter: the non-NULL values."
+        },
+        {
+          "text": "An error, because you can't compare with NULL",
+          "why": "It is valid SQL. It just never matches anything."
+        }
+      ],
+      "correct": 0,
+      "answer": "Comparing anything with NULL using `=` gives unknown, not true, so no row passes the filter and the count is 0. To find missing values, use `IS NULL` (which returns 1 here) or `IS NOT NULL`.",
+      "followups": [
+        "q-02-304"
+      ],
+      "learn": [
+        "2.3.1"
+      ]
+    },
+    {
+      "id": "q-02-305",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "In PostgreSQL, `ORDER BY last_login DESC` puts users who have never logged in at the top. Why, and how do you fix it?",
+      "answer": "Users who never logged in have `last_login` NULL. PostgreSQL sorts NULL as if it were larger than any value, so NULLs come last in ascending order and **first in descending order**. The fix is `ORDER BY last_login DESC NULLS LAST`.\n\nMySQL does the opposite: it treats NULL as smaller than any value, so NULLs come first in ascending order and last in descending order. If the same query must behave identically on both, `ORDER BY last_login IS NULL, last_login DESC` works, because false sorts before true.",
+      "checklist": [
+        "NULL last_login for users who never logged in",
+        "PostgreSQL sorts NULL as larger: first in DESC",
+        "NULLS LAST fix",
+        "MySQL sorts NULL as smaller"
+      ],
+      "followups": [],
+      "learn": [
+        "2.3.1"
+      ]
+    },
+    {
+      "id": "q-02-307",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Explain the different types of join.",
+      "answer": "A join combines rows from two tables where a condition holds.\n\n- **INNER JOIN** returns only matching pairs.\n- **LEFT JOIN** returns every row from the left table, with NULLs in the right table's columns where nothing matches. **RIGHT JOIN** is the mirror image.\n- **FULL JOIN** returns every row from both sides, matched where possible.\n- **CROSS JOIN** returns every combination: 4 rows × 4 rows = 16.\n- A **self join** joins a table to itself under two aliases, for example employees to their managers in the same table.\n\nEach match produces a row, so a customer with three orders appears three times after the join. NULL keys never match anything, not even another NULL.",
+      "checklist": [
+        "INNER: matching pairs only",
+        "LEFT/RIGHT keep unmatched rows with NULLs",
+        "FULL keeps both sides",
+        "CROSS: every combination",
+        "Self join with two aliases",
+        "One output row per match"
+      ],
+      "followups": [
+        "q-02-309"
+      ],
+      "learn": [
+        "2.3.2"
+      ]
+    },
+    {
+      "id": "q-02-308",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "`customers` has 4 rows. Customer 1 has 2 orders, customer 2 has 1, customers 3 and 4 have none, and one more order has `customer_id` NULL. How many rows does `customers c LEFT JOIN orders o ON o.customer_id = c.id` return?",
+      "options": [
+        {
+          "text": "3",
+          "why": "That is the inner join: only the matching pairs."
+        },
+        {
+          "text": "4",
+          "why": "A left join keeps every customer, but customer 1 matches two orders, so it appears twice."
+        },
+        {
+          "text": "5",
+          "why": "Correct. 2 rows for customer 1, 1 for customer 2, and one NULL-filled row each for customers 3 and 4."
+        },
+        {
+          "text": "6",
+          "why": "That is the full join, which also keeps the order with no customer."
+        }
+      ],
+      "correct": 2,
+      "answer": "A left join keeps every left row at least once and repeats it once per match: 2 + 1 + 1 + 1 = 5. The order with a NULL `customer_id` matches no customer, and because it is on the right side, the left join leaves it out.",
+      "followups": [],
+      "learn": [
+        "2.3.2"
+      ]
+    },
+    {
+      "id": "q-02-312",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A `commission` column holds 100, NULL, 100, 200, NULL. What do `COUNT(*)`, `COUNT(commission)` and `COUNT(DISTINCT commission)` return?",
+      "options": [
+        {
+          "text": "5, 5, 3",
+          "why": "`COUNT(commission)` skips NULLs, and `COUNT(DISTINCT ...)` doesn't count NULL as a value."
+        },
+        {
+          "text": "5, 3, 2",
+          "why": "Correct. Rows; non-NULL values; distinct non-NULL values (100 and 200)."
+        },
+        {
+          "text": "3, 3, 2",
+          "why": "`COUNT(*)` counts every row, including rows where columns are NULL."
+        },
+        {
+          "text": "5, 3, 3",
+          "why": "This counts NULL as a third distinct value; `COUNT(DISTINCT ...)` ignores NULLs."
+        }
+      ],
+      "correct": 1,
+      "answer": "`COUNT(*)` counts rows (5). `COUNT(commission)` counts non-NULL values (3). `COUNT(DISTINCT commission)` counts distinct non-NULL values, 100 and 200 (2). The same rule makes `AVG(commission)` 400 / 3 ≈ 133.33, not 400 / 5 = 80.",
+      "followups": [],
+      "learn": [
+        "2.3.3",
+        "2.3.1"
+      ]
+    },
+    {
+      "id": "q-02-313",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What's the difference between WHERE and HAVING?",
+      "answer": "`WHERE` filters individual rows before they are grouped; `HAVING` filters groups after `GROUP BY` has aggregated them. So a condition on an aggregate, like `COUNT(*) > 5`, can only go in `HAVING`: counts don't exist yet when `WHERE` runs.\n\nDepartments with more than 5 employees earning over 50,000:\n\n```sql\nSELECT dept, COUNT(*) AS headcount\nFROM employees\nWHERE salary > 50000\nGROUP BY dept\nHAVING COUNT(*) > 5;\n```\n\nA condition on a grouped column could technically go in `HAVING`, but I put row conditions in `WHERE`: it states the intent, and rows are discarded before the grouping work.",
+      "checklist": [
+        "WHERE filters rows before grouping",
+        "HAVING filters groups after aggregation",
+        "Aggregate conditions only in HAVING",
+        "Example using both",
+        "Row conditions belong in WHERE"
+      ],
+      "followups": [
+        "q-02-315"
+      ],
+      "learn": [
+        "2.3.3",
+        "2.3.1"
+      ]
+    },
+    {
+      "id": "q-02-316",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is a CTE, and why would you use one instead of a subquery?",
+      "answer": "A CTE, or common table expression, is a named subquery defined with `WITH` at the top of a statement. The main query then uses it like a table.\n\nI use CTEs for readability: a multi-step query, such as \"total per day, then compare with the previous day\", reads top to bottom instead of inside out. A CTE can also be referenced more than once in the same query, and `WITH RECURSIVE` can walk hierarchies, which a plain subquery can't.\n\nPerformance is usually the same. Since PostgreSQL 12, a non-recursive CTE referenced once is inlined like a subquery; `MATERIALIZED` forces it to be computed once and stored. A CTE exists only for its one statement; for reuse across queries I'd create a view.",
+      "checklist": [
+        "Named subquery defined with WITH",
+        "Readability for multi-step logic",
+        "Can be referenced more than once",
+        "WITH RECURSIVE for hierarchies",
+        "Inlined in PostgreSQL 12+, MATERIALIZED to force",
+        "Scope is one statement"
+      ],
+      "followups": [
+        "q-02-318"
+      ],
+      "learn": [
+        "2.3.4"
+      ]
+    },
+    {
+      "id": "q-02-319",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Table `a` has `city` values Pune, Surat, Surat. Table `b` has Surat, Rajkot. How many rows do `SELECT city FROM a UNION SELECT city FROM b` and the same query with `UNION ALL` return?",
+      "options": [
+        {
+          "text": "UNION 4, UNION ALL 5",
+          "why": "`UNION` removes duplicates within each side as well as across them, so the two Surats in `a` collapse too."
+        },
+        {
+          "text": "UNION 3, UNION ALL 5",
+          "why": "Correct. `UNION ALL` keeps all 3 + 2 rows; `UNION` leaves Pune, Surat, Rajkot."
+        },
+        {
+          "text": "UNION 3, UNION ALL 4",
+          "why": "`UNION ALL` keeps every row from both sides: 3 + 2 = 5."
+        },
+        {
+          "text": "UNION 1, UNION ALL 5",
+          "why": "One row (Surat) is what `INTERSECT` returns: rows present in both."
+        }
+      ],
+      "correct": 1,
+      "answer": "`UNION ALL` appends the results: 3 + 2 = 5 rows. `UNION` removes every duplicate row from the combined result, leaving Pune, Surat and Rajkot: 3 rows. Removing duplicates means sorting or hashing all the rows, so use `UNION ALL` when duplicates are impossible or wanted.",
+      "followups": [],
+      "learn": [
+        "2.3.4"
+      ]
+    },
+    {
+      "id": "q-02-320",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What's the difference between a window function and GROUP BY?",
+      "answer": "`GROUP BY` collapses each group into one output row. A window function computes a value over a set of related rows but keeps every row. `SELECT dept, AVG(salary) FROM employees GROUP BY dept` gives one row per department; `AVG(salary) OVER (PARTITION BY dept)` gives every employee with their department's average beside them, so I can compare each salary with it.\n\n`PARTITION BY` plays the role of the grouping, and `ORDER BY` inside `OVER` adds an order, which enables ranking (`ROW_NUMBER`, `RANK`, `DENSE_RANK`), `LAG`/`LEAD`, and running totals. Window functions are computed after `WHERE`, `GROUP BY` and `HAVING`, so to filter on one I wrap the query and filter outside.",
+      "checklist": [
+        "GROUP BY collapses rows, a window keeps them",
+        "Example: department average beside each row",
+        "PARTITION BY and ORDER BY inside OVER",
+        "Ranking, LAG/LEAD and running totals",
+        "Filter window results in an outer query"
+      ],
+      "followups": [
+        "q-02-321"
+      ],
+      "learn": [
+        "2.3.5",
+        "2.3.3"
+      ]
+    },
+    {
+      "id": "q-02-322",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Salaries are 92000, 92000, 85000, 78000. What does `SELECT salary FROM employee ORDER BY salary DESC LIMIT 1 OFFSET 1;` return?",
+      "options": [
+        {
+          "text": "85000",
+          "why": "That needs `SELECT DISTINCT salary`; without it, the second row is the duplicate 92000."
+        },
+        {
+          "text": "92000",
+          "why": "Correct. `OFFSET 1` skips one row, and the second row is the other 92000."
+        },
+        {
+          "text": "NULL",
+          "why": "There are 4 rows, so `OFFSET 1` finds one. (A query that finds no row returns an empty result, not NULL, unless wrapped in a scalar subquery.)"
+        },
+        {
+          "text": "78000",
+          "why": "That would be the third-highest distinct salary, `OFFSET 2` with `DISTINCT`."
+        }
+      ],
+      "correct": 1,
+      "answer": "`LIMIT` and `OFFSET` count rows, not values. Sorted descending, the rows are 92000, 92000, 85000, 78000, so the row at offset 1 is 92000. For the second-highest distinct salary, select `DISTINCT salary` before applying `LIMIT 1 OFFSET 1`, and wrap it in a scalar subquery so an empty result becomes NULL.",
+      "followups": [],
+      "learn": [
+        "2.3.6",
+        "2.3.1"
+      ]
+    },
+    {
+      "id": "q-02-326",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is an index, and why not index every column?",
+      "answer": "An index is a separate data structure that lets the database find rows without reading the whole table. The default in PostgreSQL and MySQL is a B-tree, which keeps the indexed values sorted, so it serves equality lookups, ranges and `ORDER BY`. Finding a row takes O(log n) steps instead of scanning all n rows.\n\nI don't index everything because each index has a cost: every `INSERT`, `UPDATE` and `DELETE` must also update the indexes, and each index takes disk space. So I index the columns that frequent queries filter, join and sort on, including foreign key columns, which PostgreSQL doesn't index automatically, and check with `EXPLAIN` that the index is used.",
+      "checklist": [
+        "Separate structure to find rows without a full scan",
+        "B-tree keeps values sorted: equality, range, ORDER BY",
+        "O(log n) lookup",
+        "Slower writes and extra storage",
+        "Index what frequent queries filter, join and sort on",
+        "Foreign keys not indexed automatically in PostgreSQL"
+      ],
+      "followups": [
+        "q-02-328"
+      ],
+      "learn": [
+        "2.3.8"
+      ]
+    },
+    {
+      "id": "q-02-327",
+      "topic": "2.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which single index best serves `SELECT * FROM orders WHERE customer_id = 42 AND created_at >= '2026-12-01';` on a large table?",
+      "options": [
+        {
+          "text": "`(created_at)`",
+          "why": "Finds recent orders for every customer, then checks `customer_id` on each one."
+        },
+        {
+          "text": "`(customer_id, created_at)`",
+          "why": "Correct. Equality column first, then the range: customer 42's recent orders sit in one contiguous slice of the index."
+        },
+        {
+          "text": "`(created_at, customer_id)`",
+          "why": "The range is on the leading column, so the scan walks every customer's recent entries and checks `customer_id` within them."
+        },
+        {
+          "text": "Separate indexes on `customer_id` and `created_at`",
+          "why": "PostgreSQL can combine two indexes with a bitmap AND, but that is more work than one composite index that matches the query."
+        }
+      ],
+      "correct": 1,
+      "answer": "A composite B-tree is sorted by its first column, then by the second within each value of the first. With `(customer_id, created_at)`, all of customer 42's rows are together and ordered by date, so the database jumps to customer 42 at 2026-12-01 and reads forward. Rule of thumb: equality columns first, then the range or sort column.",
+      "followups": [],
+      "learn": [
+        "2.3.8"
+      ]
+    },
+    {
       "id": "p-02-007",
       "topic": "2.3",
       "level": "L2",
@@ -48,14 +2352,14 @@
         "Dialect": "PostgreSQL"
       },
       "brief": "You have an `orders` table. Return one row per customer: their latest order by `created_at`. If two orders share the same timestamp, return the one with the higher `order_id`. Explain your approach as you write it.\n\nTable `orders` (sample rows; the real table has 50 million):\n\n| order_id | customer_id | amount | created_at |\n|---|---|---|---|\n| 101 | 7 | 1250.00 | 2026-11-02 10:15 |\n| 102 | 9 | 480.00 | 2026-11-03 18:40 |\n| 103 | 7 | 3900.00 | 2026-12-01 09:05 |\n| 104 | 9 | 75.00 | 2026-12-01 09:05 |\n| 105 | 9 | 220.00 | 2026-12-01 09:05 |\n\nExpected output:\n\n| order_id | customer_id | amount | created_at |\n|---|---|---|---|\n| 103 | 7 | 3900.00 | 2026-12-01 09:05 |\n| 105 | 9 | 220.00 | 2026-12-01 09:05 |",
-      "answer": "```sql\nSELECT order_id, customer_id, amount, created_at\nFROM (\n  SELECT o.*,\n         ROW_NUMBER() OVER (\n           PARTITION BY customer_id\n           ORDER BY created_at DESC, order_id DESC\n         ) AS rn\n  FROM orders o\n) t\nWHERE rn = 1;\n```\n\n`ROW_NUMBER()` numbers each customer's orders from newest to oldest, and the outer query keeps row 1. Adding `order_id DESC` to the ordering breaks timestamp ties the way the brief asks. `RANK()` would be wrong here: it gives tied rows the same number and returns both.",
+      "answer": "```sql\nSELECT order_id, customer_id, amount, created_at\nFROM (\n  SELECT o.*,\n         ROW_NUMBER() OVER (\n           PARTITION BY customer_id\n           ORDER BY created_at DESC, order_id DESC\n         ) AS rn\n  FROM orders o\n) t\nWHERE rn = 1\nORDER BY customer_id;\n```\n\nMy approach: number each customer's orders from newest to oldest with `ROW_NUMBER()`, then keep row 1 in the outer query (the filter has to be outside, because window functions are computed after `WHERE`). Adding `order_id DESC` to the window's ordering breaks timestamp ties the way the brief asks: customer 9 has two orders at 09:05, and 105 wins. `RANK()` would be wrong here: it gives tied rows the same number and would return both 104 and 105.\n\nOn the real 50-million-row table, an index on `(customer_id, created_at DESC, order_id DESC)` matches the window's order, so the database can read each customer's orders already sorted instead of sorting the whole table.",
       "checklist": [
-        "Uses a window function partitioned by customer",
+        "Window function partitioned by customer",
         "Orders by created_at DESC inside the window",
         "Breaks ties with order_id DESC",
         "Explains why ROW_NUMBER, not RANK",
-        "Mentions an index on (customer_id, created_at)",
-        "Talks through the approach before writing"
+        "Index on (customer_id, created_at DESC, order_id DESC)",
+        "Explains the approach: number per customer, keep row 1 outside"
       ],
       "followups": [
         "q-02-008",
@@ -69,12 +2373,162 @@
       ]
     },
     {
+      "id": "p-02-009",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Now return each customer's top 3 orders by amount.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "SQL screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor, no AI tools",
+        "Dialect": "PostgreSQL"
+      },
+      "brief": "Same `orders` table. For each customer, return their 3 largest orders by `amount`, ordered by customer and then by amount, largest first. Say what you do when two orders have the same amount at the cut-off.\n\nSample rows:\n\n| order_id | customer_id | amount |\n|---|---|---|\n| 201 | 7 | 500.00 |\n| 202 | 7 | 1200.00 |\n| 203 | 7 | 800.00 |\n| 204 | 7 | 500.00 |\n| 205 | 7 | 300.00 |\n| 206 | 9 | 450.00 |\n| 207 | 9 | 90.00 |\n\nExpected output (ties broken by the lower `order_id`):\n\n| order_id | customer_id | amount |\n|---|---|---|\n| 202 | 7 | 1200.00 |\n| 203 | 7 | 800.00 |\n| 201 | 7 | 500.00 |\n| 206 | 9 | 450.00 |\n| 207 | 9 | 90.00 |",
+      "answer": "```sql\nSELECT order_id, customer_id, amount\nFROM (\n  SELECT o.*,\n         ROW_NUMBER() OVER (\n           PARTITION BY customer_id\n           ORDER BY amount DESC, order_id\n         ) AS rn\n  FROM orders o\n) t\nWHERE rn <= 3\nORDER BY customer_id, rn;\n```\n\nThe window numbers each customer's orders by amount, and the outer query keeps `rn <= 3` (it can't be filtered in `WHERE` of the same query). `ROW_NUMBER` returns exactly 3 rows per customer, using `order_id` to break ties: orders 201 and 204 are both 500.00 at third place, and 201 wins. Customer 9 has only 2 orders, so both come back. If the business wants every order tied at third place, use `RANK()` (or `DENSE_RANK()`) without the tie-breaker; then customer 7 returns 4 rows, including 204, so a customer can get more than 3 rows.",
+      "checklist": [
+        "Partitions by customer, orders by amount DESC",
+        "Filters rn <= 3 outside the window",
+        "Adds a tie-breaker",
+        "Explains ROW_NUMBER vs RANK for ties at the cut-off",
+        "Handles customers with fewer than 3 orders"
+      ],
+      "followups": [],
+      "learn": [
+        "2.3.5"
+      ]
+    },
+    {
+      "id": "p-02-302",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Find the employees who earn more than their manager.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "SQL screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor, no AI tools",
+        "Dialect": "PostgreSQL"
+      },
+      "brief": "Each employee's manager is another row in the same table (`manager_id` points at their `id`; top managers have NULL). Return the employee's name and salary with their manager's name and salary, ordered by employee `id`. \"More than\" means strictly more.\n\nTable `employees`:\n\n| id | name | dept | salary | manager_id |\n|---|---|---|---|---|\n| 1 | Asha | Eng | 90000 | NULL |\n| 2 | Ben | Eng | 120000 | 1 |\n| 3 | Chen | Eng | 90000 | 1 |\n| 4 | Divya | Sales | 70000 | NULL |\n| 5 | Esha | Sales | 75000 | 4 |\n| 6 | Farid | Sales | 75000 | 4 |\n| 7 | Gita | HR | 65000 | NULL |\n| 8 | Hari | Eng | 50000 | 2 |\n\nExpected output:\n\n| employee | salary | manager | manager_salary |\n|---|---|---|---|\n| Ben | 120000 | Asha | 90000 |\n| Esha | 75000 | Divya | 70000 |\n| Farid | 75000 | Divya | 70000 |",
+      "answer": "```sql\nSELECT e.name AS employee, e.salary,\n       m.name AS manager, m.salary AS manager_salary\nFROM employees e\nJOIN employees m ON m.id = e.manager_id\nWHERE e.salary > m.salary\nORDER BY e.id;\n```\n\nThis is a self join: the same table appears twice, as `e` for the employee and `m` for the manager, joined on `m.id = e.manager_id`. An inner join is right here: employees with no manager (Asha, Divya, Gita) have nothing to compare against, so they drop out. Chen earns the same as Asha, so the strict `>` excludes him.\n\nIf the interviewer also wanted employees without a manager listed, I'd switch to `LEFT JOIN` and move the salary comparison into the select list, because a `WHERE` on `m.salary` would remove the NULL rows again. On a large table, an index on `manager_id` helps the join.",
+      "checklist": [
+        "Self join with two aliases on m.id = e.manager_id",
+        "Compares e.salary > m.salary (strictly)",
+        "Explains why the inner join drops top managers",
+        "Correct column aliases for both names",
+        "Knows a WHERE on the manager side would undo a LEFT JOIN"
+      ],
+      "followups": [
+        "q-02-318"
+      ],
+      "learn": [
+        "2.3.2"
+      ]
+    },
+    {
+      "id": "p-02-303",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Show daily revenue and its change from the previous day.",
+      "time_limit_min": 15,
+      "meta": {
+        "Round": "SQL screen",
+        "Time limit": "15 minutes",
+        "Allowed": "Shared editor, no AI tools",
+        "Dialect": "PostgreSQL"
+      },
+      "brief": "Table `sales` has one row per sale. Return one row per date with the total revenue, the change from the previous date in rupees, and the percentage change rounded to 1 decimal place. The first date has no previous value. Order by date.\n\nTable `sales`:\n\n| sale_id | sale_date | amount |\n|---|---|---|\n| 1 | 2026-12-01 | 400 |\n| 2 | 2026-12-01 | 600 |\n| 3 | 2026-12-02 | 1200 |\n| 4 | 2026-12-03 | 500 |\n| 5 | 2026-12-03 | 400 |\n| 6 | 2026-12-04 | 900 |\n| 7 | 2026-12-05 | 1350 |\n\nExpected output:\n\n| sale_date | revenue | change | pct_change |\n|---|---|---|---|\n| 2026-12-01 | 1000 | NULL | NULL |\n| 2026-12-02 | 1200 | 200 | 20.0 |\n| 2026-12-03 | 900 | -300 | -25.0 |\n| 2026-12-04 | 900 | 0 | 0.0 |\n| 2026-12-05 | 1350 | 450 | 50.0 |",
+      "answer": "```sql\nWITH daily AS (\n  SELECT sale_date, SUM(amount) AS revenue\n  FROM sales\n  GROUP BY sale_date\n)\nSELECT sale_date,\n       revenue,\n       revenue - LAG(revenue) OVER (ORDER BY sale_date) AS change,\n       ROUND(\n         100.0 * (revenue - LAG(revenue) OVER (ORDER BY sale_date))\n         / NULLIF(LAG(revenue) OVER (ORDER BY sale_date), 0),\n         1\n       ) AS pct_change\nFROM daily\nORDER BY sale_date;\n```\n\n**Step 1:** the CTE totals sales per day, because `LAG` must compare one row per day, not individual sales. **Step 2:** `LAG(revenue) OVER (ORDER BY sale_date)` reads the previous day's total. The first day has no previous row, so `LAG` returns NULL and so do its change and percentage.\n\nTwo details: `100.0` makes the division decimal, because integer division truncates in PostgreSQL; and `NULLIF(..., 0)` turns a zero previous revenue into NULL, so the percentage is NULL instead of a division-by-zero error.\n\n`LAG` compares with the previous **row**, not the previous calendar day. If a day had no sales, it would have no row, and the next day would be compared with two days before. If true day-over-day is required, I'd first join the totals to a full list of dates (`generate_series` in PostgreSQL) with missing days as 0.",
+      "checklist": [
+        "Aggregates to one row per day first",
+        "LAG ordered by date",
+        "First day gives NULL",
+        "Avoids integer division in the percentage",
+        "Guards division by zero with NULLIF",
+        "Notes LAG compares rows, not calendar days"
+      ],
+      "followups": [
+        "q-02-321"
+      ],
+      "learn": [
+        "2.3.5",
+        "2.3.3",
+        "2.3.4"
+      ]
+    },
+    {
+      "id": "p-02-305",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Find the highest-paid employee in each department.",
+      "time_limit_min": 10,
+      "meta": {
+        "Round": "SQL screen",
+        "Time limit": "10 minutes",
+        "Allowed": "Shared editor, no AI tools",
+        "Dialect": "PostgreSQL"
+      },
+      "brief": "Return `dept`, `name` and `salary` for the top earner in each department. If several people share a department's top salary, return all of them. Order by `dept`, then `name`. `salary` is never NULL.\n\nTable `employees`:\n\n| id | name | dept | salary |\n|---|---|---|---|\n| 1 | Asha | Eng | 90000 |\n| 2 | Ben | Eng | 120000 |\n| 3 | Chen | Eng | 90000 |\n| 4 | Divya | Sales | 70000 |\n| 5 | Esha | Sales | 75000 |\n| 6 | Farid | Sales | 75000 |\n| 7 | Gita | HR | 65000 |\n| 8 | Hari | Eng | 50000 |\n\nExpected output:\n\n| dept | name | salary |\n|---|---|---|\n| Eng | Ben | 120000 |\n| HR | Gita | 65000 |\n| Sales | Esha | 75000 |\n| Sales | Farid | 75000 |",
+      "answer": "```sql\nSELECT dept, name, salary\nFROM (\n  SELECT e.*,\n         RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS rnk\n  FROM employees e\n) t\nWHERE rnk = 1\nORDER BY dept, name;\n```\n\n`RANK()` restarts for each department (`PARTITION BY dept`) and gives tied salaries the same rank, so Esha and Farid both get rank 1. `ROW_NUMBER()` would be wrong here: it would keep only one of them. The filter on `rnk` has to sit outside the subquery, because window functions are computed after `WHERE`.\n\nWithout window functions, join each employee to their department's maximum:\n\n```sql\nSELECT e.dept, e.name, e.salary\nFROM employees e\nJOIN (\n  SELECT dept, MAX(salary) AS max_salary\n  FROM employees\n  GROUP BY dept\n) m ON m.dept = e.dept AND e.salary = m.max_salary\nORDER BY e.dept, e.name;\n```\n\nBoth return ties. On a large table, an index on `(dept, salary)` lets the database read each department's salaries in order instead of sorting.",
+      "checklist": [
+        "Ranks within each department (PARTITION BY dept)",
+        "Returns all tied top earners (RANK, not ROW_NUMBER)",
+        "Filters the rank in an outer query",
+        "Join-to-MAX alternative",
+        "Index on (dept, salary) for large tables"
+      ],
+      "followups": [
+        "q-02-324"
+      ],
+      "learn": [
+        "2.3.5",
+        "2.3.3",
+        "2.3.6"
+      ]
+    },
+    {
+      "id": "p-02-307",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Delete the duplicate users, keeping the row with the lowest id for each email.",
+      "time_limit_min": 15,
+      "meta": {
+        "Round": "SQL screen",
+        "Time limit": "15 minutes",
+        "Allowed": "Shared editor, no AI tools",
+        "Dialect": "PostgreSQL"
+      },
+      "brief": "Same `users` table. Delete rows so that each exact email value appears once, keeping the row with the lowest `id`. Explain how you'd run it safely on production data.\n\nTable `users`:\n\n| id | email | name |\n|---|---|---|\n| 1 | asha@example.com | Asha |\n| 2 | ben@example.com | Ben |\n| 3 | asha@example.com | Asha K |\n| 4 | chen@example.com | Chen |\n| 5 | ben@example.com | Ben R |\n| 6 | asha@example.com | Asha |\n| 7 | Chen@Example.com␠ | Chen |\n\n(␠ marks a trailing space.)\n\nExpected table afterwards:\n\n| id | email | name |\n|---|---|---|\n| 1 | asha@example.com | Asha |\n| 2 | ben@example.com | Ben |\n| 4 | chen@example.com | Chen |\n| 7 | Chen@Example.com␠ | Chen |",
+      "answer": "```sql\nDELETE FROM users\nWHERE id IN (\n  SELECT id\n  FROM (\n    SELECT id,\n           ROW_NUMBER() OVER (PARTITION BY email ORDER BY id) AS rn\n    FROM users\n  ) t\n  WHERE rn > 1\n);\n```\n\n`ROW_NUMBER()` numbers the rows of each email from the lowest `id` up, so the row to keep gets 1 and every extra copy gets 2 or more. The `DELETE` removes those copies: ids 3, 5 and 6. Run again, it deletes nothing, because no email has a second row left.\n\nA shorter equivalent: `DELETE FROM users WHERE id NOT IN (SELECT MIN(id) FROM users GROUP BY email);`. In PostgreSQL, `DELETE FROM users a USING users b WHERE a.email = b.email AND a.id > b.id;` does the same with a self join.\n\n**Running it safely:**\n\n1. Run the inner `SELECT` first and check the ids it would delete.\n2. Do it in a transaction: `BEGIN;`, the `DELETE`, check the row count, then `COMMIT;` or `ROLLBACK;`. Back up the table first.\n3. If other tables reference these users, re-point those rows to the kept id before deleting.\n4. Afterwards, add `UNIQUE (email)` so duplicates can't come back.\n\nOn MySQL, a `DELETE` whose subquery reads the same table, like the `NOT IN` form, fails with error 1093, so there I'd use the multi-table form: `DELETE a FROM users a JOIN users b ON a.email = b.email AND a.id > b.id;`.",
+      "checklist": [
+        "ROW_NUMBER partitioned by email, ordered by id",
+        "Deletes rows numbered above 1",
+        "Re-running deletes nothing",
+        "Previews with SELECT and runs in a transaction",
+        "Knows MySQL's same-table subquery restriction",
+        "Adds a unique constraint afterwards"
+      ],
+      "followups": [
+        "q-02-325"
+      ],
+      "learn": [
+        "2.3.7",
+        "2.3.5"
+      ]
+    },
+    {
       "id": "q-02-008",
       "topic": "2.3",
-      "level": "L3",
+      "level": "L2",
       "type": "question",
-      "prompt": "The orders table has 50 million rows and your latest-order query takes 40 seconds. Make it fast.",
-      "answer": "First run `EXPLAIN ANALYZE` to see where the time goes. It's almost always a full scan plus a big sort to compute the window.\n\n1. **Add an index that matches the window's order:** `CREATE INDEX ON orders (customer_id, created_at DESC, order_id DESC);` The database can then read each customer's rows already sorted instead of sorting 50 million rows.\n2. **In PostgreSQL, `DISTINCT ON` is a simpler form** that can use the same index:\n\n```sql\nSELECT DISTINCT ON (customer_id) order_id, customer_id, amount, created_at\nFROM orders\nORDER BY customer_id, created_at DESC, order_id DESC;\n```\n\n3. **If there are few customers and many orders each**, a lateral join does one short index lookup per customer instead of reading every order:\n\n```sql\nSELECT o.*\nFROM customers c\nCROSS JOIN LATERAL (\n  SELECT * FROM orders\n  WHERE customer_id = c.id\n  ORDER BY created_at DESC, order_id DESC\n  LIMIT 1\n) o;\n```\n\n4. **If this runs constantly**, keep a `latest_order` table updated on insert, or a materialized view refreshed on a schedule.\n\nThen re-run `EXPLAIN ANALYZE` to confirm the plan changed.",
+      "prompt": "The `orders` table has 50 million rows and your latest-order-per-customer query is slow. How would you speed it up?",
+      "answer": "First I'd run `EXPLAIN ANALYZE` to see where the time goes rather than guess. For this query it is usually a scan of all 50 million rows plus a large sort to compute the window.\n\n1. **An index matching the window's order:** `CREATE INDEX ON orders (customer_id, created_at DESC, order_id DESC);` The database can then read each customer's rows already sorted instead of sorting the whole table. On a live table I'd build it with `CREATE INDEX CONCURRENTLY` so writes aren't blocked. The planner may still choose a full scan when it has to read every row anyway, so I check the new plan.\n2. **`DISTINCT ON` in PostgreSQL** says the same thing more simply and can use the same index:\n\n```sql\nSELECT DISTINCT ON (customer_id) order_id, customer_id, amount, created_at\nFROM orders\nORDER BY customer_id, created_at DESC, order_id DESC;\n```\n\n3. **Read one row per customer instead of all 50 million.** If there are far fewer customers than orders, a lateral join does one short index lookup per customer:\n\n```sql\nSELECT o.*\nFROM customers c\nCROSS JOIN LATERAL (\n  SELECT * FROM orders\n  WHERE customer_id = c.id\n  ORDER BY created_at DESC, order_id DESC\n  LIMIT 1\n) o;\n```\n\n4. **If the query runs constantly**, precompute it: a `latest_order` table updated on each insert, or a materialized view refreshed on a schedule.\n\nThen I re-run `EXPLAIN ANALYZE` to confirm the plan and the time actually improved.",
       "checklist": [
         "Starts with EXPLAIN ANALYZE, not guessing",
         "Composite index matching the window's order",
@@ -84,35 +2538,11 @@
         "Precomputing for very frequent queries",
         "Verifies the new plan"
       ],
-      "followups": [],
+      "followups": [
+        "q-02-329"
+      ],
       "learn": [
         "2.3.8",
-        "2.3.5"
-      ]
-    },
-    {
-      "id": "p-02-009",
-      "topic": "2.3",
-      "level": "L2",
-      "type": "practical",
-      "prompt": "Now return each customer's top 3 orders by amount.",
-      "time_limit_min": 10,
-      "meta": {
-        "Round": "SQL screen (follow-up)",
-        "Time limit": "10 minutes",
-        "Allowed": "Shared editor, no AI tools",
-        "Dialect": "PostgreSQL"
-      },
-      "brief": "Same `orders` table. For each customer, return their 3 largest orders by `amount`. Say what you do when two orders have the same amount at the cut-off.",
-      "answer": "```sql\nSELECT order_id, customer_id, amount\nFROM (\n  SELECT o.*,\n         ROW_NUMBER() OVER (\n           PARTITION BY customer_id\n           ORDER BY amount DESC, order_id\n         ) AS rn\n  FROM orders o\n) t\nWHERE rn <= 3\nORDER BY customer_id, rn;\n```\n\n`ROW_NUMBER` returns exactly 3 rows per customer, using `order_id` to break ties. If the business wants every order tied at third place, use `RANK()` or `DENSE_RANK()` instead and say that a customer can then get more than 3 rows.",
-      "checklist": [
-        "Partitions by customer, orders by amount DESC",
-        "Filters rn <= 3 outside the window",
-        "Adds a tie-breaker",
-        "Explains ROW_NUMBER vs RANK for ties at the cut-off"
-      ],
-      "followups": [],
-      "learn": [
         "2.3.5"
       ]
     },
@@ -122,7 +2552,7 @@
       "level": "L2",
       "type": "question",
       "prompt": "Write the latest-order-per-customer query without a window function. What changes?",
-      "answer": "One way is to join each order to its customer's latest timestamp:\n\n```sql\nSELECT o.*\nFROM orders o\nJOIN (\n  SELECT customer_id, MAX(created_at) AS latest\n  FROM orders\n  GROUP BY customer_id\n) m ON m.customer_id = o.customer_id AND o.created_at = m.latest;\n```\n\nThe catch is ties: if two orders share the latest timestamp, both come back, so it doesn't meet the \"higher order_id wins\" rule without another step. In PostgreSQL, `DISTINCT ON (customer_id) ... ORDER BY customer_id, created_at DESC, order_id DESC` handles the tie-break in one pass. Which is fastest depends on the indexes and data, so I'd compare plans with `EXPLAIN ANALYZE` rather than guess.",
+      "answer": "One way is to join each order to its customer's latest timestamp:\n\n```sql\nSELECT o.*\nFROM orders o\nJOIN (\n  SELECT customer_id, MAX(created_at) AS latest\n  FROM orders\n  GROUP BY customer_id\n) m ON m.customer_id = o.customer_id AND o.created_at = m.latest;\n```\n\nA correlated subquery does the same: `WHERE o.created_at = (SELECT MAX(created_at) FROM orders o2 WHERE o2.customer_id = o.customer_id)`.\n\nThe catch is ties: if two orders share the latest timestamp, both come back. On the sample data customer 9 returns orders 104 and 105, so it doesn't meet the \"higher order_id wins\" rule without another step. In PostgreSQL, `DISTINCT ON (customer_id) ... ORDER BY customer_id, created_at DESC, order_id DESC` handles the tie-break in one pass. Which form is fastest depends on the indexes and the data, so I'd compare plans with `EXPLAIN ANALYZE` rather than guess.",
       "checklist": [
         "Writes a working join to MAX per group (or a correlated subquery)",
         "Spots that ties return more than one row",
@@ -133,6 +2563,355 @@
       "learn": [
         "2.3.4",
         "2.3.3",
+        "2.3.5",
+        "2.3.8"
+      ]
+    },
+    {
+      "id": "q-02-302",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Walk me through the order in which SQL logically evaluates a query. What does it mean for aliases, aggregates and window functions?",
+      "answer": "The logical order is: `FROM` and joins build the input rows, `WHERE` filters rows, `GROUP BY` forms groups, `HAVING` filters groups, `SELECT` computes the output columns, window functions are computed over the rows left, then `DISTINCT`, `ORDER BY`, and finally `LIMIT`/`OFFSET`.\n\nConsequences I run into all the time:\n\n- **Aliases**: an alias defined in `SELECT` can't be used in `WHERE`, because `WHERE` runs first. PostgreSQL accepts it in `ORDER BY` and `GROUP BY`, but not in `WHERE` or `HAVING`.\n- **Aggregates**: `WHERE COUNT(*) > 1` is invalid because the groups don't exist yet when `WHERE` runs; that condition belongs in `HAVING`.\n- **Window functions**: I can't write `WHERE ROW_NUMBER() OVER (...) = 1`. I compute the row number in a subquery or CTE and filter outside it.\n\nThis order defines what the query *means*, not how it physically runs. The planner can use an index to read rows already sorted, or push a filter down into a join, as long as the result is the same. So for performance I look at `EXPLAIN`, not at the clause order.",
+      "checklist": [
+        "Clause order from FROM to LIMIT",
+        "SELECT alias not visible in WHERE",
+        "Alias allowed in ORDER BY",
+        "Aggregate conditions go in HAVING",
+        "Window results filtered in an outer query",
+        "Logical order vs physical plan"
+      ],
+      "followups": [],
+      "learn": [
+        "2.3.1",
+        "2.3.3",
+        "2.3.5"
+      ]
+    },
+    {
+      "id": "q-02-304",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "A report counts orders with `WHERE coupon_code <> 'FREE100'`, and the count is far lower than the number of orders that didn't use FREE100. What's going on?",
+      "answer": "Most orders have no coupon, so their `coupon_code` is NULL. `NULL <> 'FREE100'` isn't true, it's unknown, and `WHERE` keeps only rows where the condition is true. So every order without a coupon is silently dropped.\n\nI'd confirm it by comparing `COUNT(*)` with `COUNT(coupon_code)` on the table: the gap is the NULL rows.\n\nFixes, depending on what the report means:\n\n- `WHERE coupon_code IS DISTINCT FROM 'FREE100'` treats NULL as an ordinary value that differs from 'FREE100', so those rows are kept.\n- `WHERE coupon_code <> 'FREE100' OR coupon_code IS NULL` says the same thing explicitly.\n- `WHERE COALESCE(coupon_code, '') <> 'FREE100'` also works, but wrapping a column in a function can stop an index on it from being used.\n\nThe same three-valued logic is behind the `NOT IN` trap: if the subquery returns a NULL, `NOT IN` matches nothing. While I'm in the report I'd check the other NULL behaviours too: `AVG` ignores NULLs, and `SUM` over no rows is NULL, not 0.",
+      "checklist": [
+        "Comparison with NULL gives unknown, not true",
+        "WHERE keeps only true rows",
+        "Confirms with COUNT(*) vs COUNT(col)",
+        "IS DISTINCT FROM or an explicit OR IS NULL",
+        "COALESCE on the column can block an index",
+        "Links it to the NOT IN trap"
+      ],
+      "followups": [
+        "q-02-310"
+      ],
+      "learn": [
+        "2.3.1",
+        "2.3.3",
+        "2.3.8"
+      ]
+    },
+    {
+      "id": "q-02-306",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Our API pages through 5 million orders with `ORDER BY created_at DESC LIMIT 20 OFFSET n`. The first pages are fast, page 10,000 takes seconds. Why, and how do you fix it?",
+      "answer": "`OFFSET` doesn't jump: the database still produces every skipped row and throws it away. Page 10,000 at 20 rows per page reads about 200,000 rows to return 20, so the cost grows with the page number.\n\nI'd switch to **keyset pagination** (also called cursor pagination). The client sends back the sort key of the last row it saw, and the query asks for rows after it:\n\n```sql\nSELECT order_id, created_at\nFROM orders\nWHERE (created_at, order_id) < (:last_created_at, :last_order_id)\nORDER BY created_at DESC, order_id DESC\nLIMIT 20;\n```\n\nTwo details matter:\n\n- **A unique order.** `created_at` alone can tie, and ties at a page boundary cause skipped or repeated rows, so I add `order_id` as a tie-breaker.\n- **A matching index** on `(created_at, order_id)`. Each page is then a short index read from the cursor position, the same cost on page 1 and page 10,000.\n\nThe trade-off: clients can move to the next page but can't jump straight to page 500. For an infinite-scroll feed or an export job that's fine. Keyset paging also stays stable when new orders arrive, whereas with `OFFSET` every insert shifts the later pages.",
+      "checklist": [
+        "OFFSET reads and discards skipped rows",
+        "Cost grows with the page number",
+        "Keyset pagination from the last-seen key",
+        "Tie-breaker for a unique order",
+        "Index matching the sort order",
+        "Trade-off: no jumping to arbitrary pages"
+      ],
+      "followups": [],
+      "learn": [
+        "2.3.1",
+        "2.3.8"
+      ]
+    },
+    {
+      "id": "q-02-309",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "A query meant to list every customer with their paid orders, `... FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.status = 'paid'`, is missing customers who have no paid orders. Why?",
+      "answer": "The `WHERE` clause undoes the `LEFT JOIN`. For a customer with no orders, the join produces one row with every `o` column NULL. `WHERE o.status = 'paid'` is unknown for that NULL, so the row is dropped. Customers whose only orders are refunded are dropped too. The result is the same as an inner join.\n\nThe fix is to move the condition on the right-hand table into `ON`:\n\n```sql\nSELECT c.name, o.order_id, o.status\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid';\n```\n\nNow the condition decides which orders *match*, and every customer still appears, with NULLs when nothing matches. The rule I use: in an outer join, conditions on the outer-joined table go in `ON`; `WHERE` filters the final result. A condition on the left table, such as `c.city = 'Surat'`, is fine in `WHERE`.\n\nThe deliberate exception is `WHERE o.order_id IS NULL`, the anti-join pattern for customers with no matching order.",
+      "checklist": [
+        "WHERE on the right table removes the NULL-extended rows",
+        "LEFT JOIN effectively becomes an inner join",
+        "Moves the condition into ON",
+        "ON decides matching, WHERE filters the result",
+        "Left-table conditions can stay in WHERE",
+        "IS NULL anti-join as the exception"
+      ],
+      "followups": [
+        "q-02-311"
+      ],
+      "learn": [
+        "2.3.2",
+        "2.3.1"
+      ]
+    },
+    {
+      "id": "q-02-310",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "`SELECT * FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)` returns no rows, although some customers have never ordered. Why?",
+      "answer": "The subquery returns a NULL: some orders have no `customer_id`, such as guest checkouts. `id NOT IN (1, 2, NULL)` expands to `id <> 1 AND id <> 2 AND id <> NULL`. The last comparison is unknown for every id, so the whole condition is never true and `WHERE` drops every row. No error, just an empty result.\n\nThe fix I default to:\n\n```sql\nSELECT c.*\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1 FROM orders o WHERE o.customer_id = c.id\n);\n```\n\n`NOT EXISTS` only asks whether a matching row exists. A NULL `customer_id` never matches, so it can't poison the result. Alternatively, keep `NOT IN` but add `WHERE customer_id IS NOT NULL` inside the subquery.\n\nI use `NOT EXISTS` (or `LEFT JOIN ... WHERE o.order_id IS NULL`) for anti-joins because it is correct whatever the data looks like. `NOT IN` with a literal list that can't contain NULL is fine. Plain `IN` doesn't have this problem: a NULL in the list simply never matches, and the other values still do.",
+      "checklist": [
+        "The subquery returns a NULL",
+        "NOT IN expands to ANDed <> comparisons",
+        "A comparison with NULL is unknown, so no row passes",
+        "NOT EXISTS as the fix",
+        "Alternative: filter IS NOT NULL in the subquery",
+        "Plain IN is unaffected"
+      ],
+      "followups": [],
+      "learn": [
+        "2.3.2",
+        "2.3.1",
+        "2.3.4"
+      ]
+    },
+    {
+      "id": "q-02-311",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "After a developer joined `orders` to `payments` to show paid amounts, the dashboard's total order value went up by 40%. Nothing else changed. What happened?",
+      "answer": "That is **fan-out**. An order paid in instalments has several payment rows, so the join returns the order once per payment, and `SUM(o.amount)` counts its amount once per payment. An order of 1000 paid as 600 + 400 contributes 2000 to the total.\n\nTo confirm, I'd compare the row count of `orders` with the row count of the join, or list orders with more than one payment: `SELECT order_id FROM payments GROUP BY order_id HAVING COUNT(*) > 1`.\n\nThe fix is to bring the \"many\" side down to one row per order before joining:\n\n```sql\nWITH paid AS (\n  SELECT order_id, SUM(paid) AS paid\n  FROM payments\n  GROUP BY order_id\n)\nSELECT SUM(o.amount) AS order_total, SUM(p.paid) AS paid_total\nFROM orders o\nLEFT JOIN paid p ON p.order_id = o.order_id;\n```\n\nI use `LEFT JOIN` so unpaid orders still count in the order total. `SUM(DISTINCT o.amount)` is not a fix: two different orders with the same amount would be counted once. The general rule: know the grain of each side (one row per what?) before joining, and aggregate each one-to-many side separately.",
+      "checklist": [
+        "Identifies fan-out from a one-to-many join",
+        "Amount counted once per matching payment",
+        "Confirms with row counts or duplicate keys",
+        "Aggregates payments per order before joining",
+        "LEFT JOIN keeps unpaid orders",
+        "Rejects SUM(DISTINCT) as a fix"
+      ],
+      "followups": [],
+      "learn": [
+        "2.3.2",
+        "2.3.3",
+        "2.3.4"
+      ]
+    },
+    {
+      "id": "q-02-314",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Why does `SELECT dept, name, MAX(salary) FROM employees GROUP BY dept` fail in PostgreSQL, and how do you get the name of the top earner in each department?",
+      "answer": "After `GROUP BY dept`, each output row stands for a whole department. `MAX(salary)` is one value per department, but there are many names, and the query doesn't say which to show. PostgreSQL rejects it: every selected column must be in `GROUP BY` or inside an aggregate. (The exception is columns fixed by a grouped primary key.) Modern MySQL rejects it too under its default `ONLY_FULL_GROUP_BY` mode; with that mode off, MySQL returns a name from an arbitrary row, which is worse because it looks right.\n\nAlso, `MAX` returns a value, not a row, so it can't tell me *whose* salary it is. To get the row, I rank inside each department:\n\n```sql\nSELECT dept, name, salary\nFROM (\n  SELECT e.*, RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS rnk\n  FROM employees e\n) t\nWHERE rnk = 1;\n```\n\n`RANK` returns everyone tied for the top. If exactly one row per department is wanted, I'd use `ROW_NUMBER` with a tie-breaker such as `id`. Joining back to a `GROUP BY dept` subquery of `MAX(salary)` gives the same result as the `RANK` version.",
+      "checklist": [
+        "Selected columns must be grouped or aggregated",
+        "Name is ambiguous within a group",
+        "MySQL ONLY_FULL_GROUP_BY and the arbitrary-row risk",
+        "MAX returns a value, not a row",
+        "Window function partitioned by dept",
+        "Ties: RANK vs ROW_NUMBER"
+      ],
+      "followups": [
+        "p-02-305"
+      ],
+      "learn": [
+        "2.3.3",
+        "2.3.5"
+      ]
+    },
+    {
+      "id": "q-02-315",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "In one query, give me per customer: the number of orders, the total paid amount, and the number of refunds.",
+      "answer": "I'd use conditional aggregation: one pass over `orders`, grouped by customer, with the condition inside each aggregate.\n\n```sql\nSELECT customer_id,\n       COUNT(*) AS orders,\n       SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS paid_amount,\n       SUM(CASE WHEN status = 'refunded' THEN 1 ELSE 0 END) AS refunds\nFROM orders\nGROUP BY customer_id;\n```\n\nIn PostgreSQL the `FILTER` clause says the same thing more readably: `SUM(amount) FILTER (WHERE status = 'paid')` and `COUNT(*) FILTER (WHERE status = 'refunded')`. One difference: `FILTER` gives NULL for a customer with no paid orders where the `CASE` version gives 0, so I'd wrap it in `COALESCE(..., 0)` if the report needs zeros.\n\nThis beats three separate queries joined together: it reads the table once and can't fan out. For a refund rate I'd write `100.0 * COUNT(*) FILTER (WHERE status = 'refunded') / COUNT(*)`. The `100.0` matters, because integer division truncates in PostgreSQL, so `refunds / orders` would be 0 for any rate below 100%.",
+      "checklist": [
+        "Conditional aggregation in one GROUP BY",
+        "CASE inside SUM",
+        "FILTER clause in PostgreSQL",
+        "NULL vs 0 difference and COALESCE",
+        "One pass, no join fan-out",
+        "Avoids integer division in the rate"
+      ],
+      "followups": [],
+      "learn": [
+        "2.3.3"
+      ]
+    },
+    {
+      "id": "q-02-317",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Find employees who earn more than their department's average. Write it with a correlated subquery, then tell me another way and which you'd use.",
+      "answer": "```sql\nSELECT e.name, e.dept, e.salary\nFROM employees e\nWHERE e.salary > (\n  SELECT AVG(e2.salary)\n  FROM employees e2\n  WHERE e2.dept = e.dept\n)\nORDER BY e.id;\n```\n\nThe subquery refers to `e.dept` from the outer row, so it is correlated: logically it runs once per employee and recomputes that department's average each time. PostgreSQL generally executes a correlated scalar subquery like this once per outer row, so on a large table it repeats the same work many times.\n\nTwo alternatives compute each average once. A join to a pre-aggregated table:\n\n```sql\nSELECT e.name, e.dept, e.salary\nFROM employees e\nJOIN (\n  SELECT dept, AVG(salary) AS avg_salary\n  FROM employees\n  GROUP BY dept\n) d ON d.dept = e.dept\nWHERE e.salary > d.avg_salary;\n```\n\nOr a window function, which reads the table once:\n\n```sql\nSELECT name, dept, salary\nFROM (\n  SELECT e.*, AVG(salary) OVER (PARTITION BY dept) AS dept_avg\n  FROM employees e\n) t\nWHERE salary > dept_avg\nORDER BY id;\n```\n\nI'd use the window version: one pass, and every column of the row is available. The join version is the fallback for databases without window functions. On a big table I'd compare the plans with `EXPLAIN ANALYZE` rather than assume.",
+      "checklist": [
+        "Correct correlated subquery on dept",
+        "Explains per-row evaluation",
+        "Join to pre-aggregated averages",
+        "Window AVG OVER (PARTITION BY dept)",
+        "Chooses with a reason and checks EXPLAIN ANALYZE"
+      ],
+      "followups": [],
+      "learn": [
+        "2.3.4",
+        "2.3.5",
+        "2.3.8"
+      ]
+    },
+    {
+      "id": "q-02-318",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Using the `employees` table with `manager_id`, list everyone who reports to Asha (id 1), directly or indirectly, with how many levels below her they are.",
+      "answer": "```sql\nWITH RECURSIVE reports AS (\n  -- anchor: the starting manager\n  SELECT id, name, manager_id, 0 AS depth\n  FROM employees\n  WHERE id = 1\n  UNION ALL\n  -- recursive step: everyone whose manager is already in the result\n  SELECT e.id, e.name, e.manager_id, r.depth + 1\n  FROM employees e\n  JOIN reports r ON e.manager_id = r.id\n)\nSELECT id, name, depth\nFROM reports\nORDER BY depth, id;\n```\n\nA recursive CTE has two parts joined by `UNION ALL`. The **anchor** selects the starting row, Asha at depth 0. The **recursive part** joins `employees` to the rows found so far, picking up everyone whose manager is already in the result, one level deeper each round. The database repeats it on the newly found rows until a round finds nothing new.\n\nIf Ben and Chen report to Asha and Hari reports to Ben, the result is Asha 0, Ben 1, Chen 1, Hari 2. To exclude Asha herself, filter `WHERE depth > 0` in the final select.\n\nTwo things I'd mention:\n\n- **Cycles.** If bad data makes A manage B and B manage A, the recursion never runs out of new rows. I'd add a guard such as `WHERE r.depth < 20` in the recursive part.\n- **The upward walk**, an employee's chain of managers to the top, flips the join: start from the employee and join `ON e.id = r.manager_id`.",
+      "checklist": [
+        "WITH RECURSIVE with anchor and recursive part",
+        "Recursive part joins back to the CTE",
+        "Stops when a round finds no new rows",
+        "Tracks depth",
+        "Guards against cycles",
+        "Knows the upward variant"
+      ],
+      "followups": [],
+      "learn": [
+        "2.3.4",
+        "2.3.2"
+      ]
+    },
+    {
+      "id": "q-02-321",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "From a table with one row of revenue per day, give me a running total and a 7-day moving average. What can go wrong?",
+      "answer": "```sql\nSELECT day, revenue,\n       SUM(revenue) OVER (ORDER BY day\n                          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total,\n       AVG(revenue) OVER (ORDER BY day\n                          ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS avg_7\nFROM daily_revenue\nORDER BY day;\n```\n\nThe frame clause decides which rows each aggregate covers. What can go wrong:\n\n- **The default frame.** With only `ORDER BY` in `OVER`, the frame is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`, which includes every row tied on the sort value. If `day` can repeat (raw transactions rather than daily totals), tied rows get the same running total. I write `ROWS` explicitly and aggregate to one row per day first.\n- **Missing days.** `ROWS BETWEEN 6 PRECEDING AND CURRENT ROW` means 7 rows, not 7 days. If days without sales have no row, the window stretches over more than a week. I'd fill the gaps by joining to a calendar of dates (`generate_series` in PostgreSQL) with 0 revenue.\n- **The first six days** average fewer than 7 values. If a partial average would mislead, I'd blank those rows by checking that `COUNT(*)` over the same frame is 7.\n- **Groups.** For per-store figures, add `PARTITION BY store_id`, or the total runs across stores.",
+      "checklist": [
+        "SUM over ORDER BY for the running total",
+        "Explicit ROWS frame for the moving average",
+        "Default RANGE frame and ties",
+        "Rows vs calendar days; fill the gaps",
+        "Partial windows at the start",
+        "PARTITION BY for per-group figures"
+      ],
+      "followups": [],
+      "learn": [
+        "2.3.5"
+      ]
+    },
+    {
+      "id": "q-02-323",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Generalise it: return the Nth-highest salary. How do you handle ties, an N that's too large, and NULL salaries?",
+      "answer": "First I'd confirm that \"Nth-highest\" means the Nth distinct value; that's the usual meaning. Then:\n\n```sql\nSELECT (\n  SELECT DISTINCT salary\n  FROM (\n    SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS dr\n    FROM employee\n    WHERE salary IS NOT NULL\n  ) t\n  WHERE dr = 3          -- N\n) AS nth_highest;\n```\n\nN is 3 here; in application code it would be a query parameter.\n\n- **Ties:** `DENSE_RANK` gives equal salaries the same rank with no gaps, so for 92000, 92000, 85000, 78000 the ranks are 1, 1, 2, 3 and rank N is the Nth distinct value. `RANK` would give 1, 1, 3, 4, so \"rank 2\" wouldn't exist. `ROW_NUMBER` numbers rows, so rank 2 would be the second 92000. `DISTINCT` in the outer select collapses tied rows to one value.\n- **N too large:** the inner query returns no rows, and the scalar subquery wrapper turns that into one row with NULL.\n- **NULL salaries:** PostgreSQL sorts NULLs first in `DESC` order, so without `WHERE salary IS NOT NULL` a NULL would take rank 1 and shift every answer.\n\nAn equivalent is `SELECT DISTINCT salary ... ORDER BY salary DESC LIMIT 1 OFFSET N - 1`, with the same wrapper and NULL filter. If the interviewer wants the *employees* earning the Nth-highest salary, I select names instead of `DISTINCT salary`, and several rows can come back.",
+      "checklist": [
+        "DENSE_RANK: ties share a rank, no gaps",
+        "Explains why RANK and ROW_NUMBER are wrong",
+        "NULL via scalar subquery when N is too large",
+        "Excludes NULL salaries (first in DESC in PostgreSQL)",
+        "Clarifies distinct value vs employees",
+        "N as a parameter; LIMIT/OFFSET N - 1 alternative"
+      ],
+      "followups": [
+        "q-02-324"
+      ],
+      "learn": [
+        "2.3.6",
+        "2.3.5",
+        "2.3.1"
+      ]
+    },
+    {
+      "id": "q-02-324",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Same `employees` table: now return the second-highest salary in each department, with the employees who earn it.",
+      "answer": "```sql\nSELECT dept, name, salary\nFROM (\n  SELECT e.*,\n         DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS dr\n  FROM employees e\n) t\nWHERE dr = 2\nORDER BY dept, name;\n```\n\nOn the sample data this returns Asha and Chen (Eng, 90000) and Divya (Sales, 70000).\n\n`DENSE_RANK` is the right choice because of ties at the top. In Sales, Esha and Farid share 75000, so Divya's 70000 is the second-highest distinct salary: `DENSE_RANK` gives her 2. `RANK` would give her 3 (1, 1, 3), and Sales would return nothing. `ROW_NUMBER` would return Farid or Esha, who earn the *highest* salary. Asha and Chen tie at 90000 in Eng, and both come back.\n\nHR has one employee, so it has no second-highest salary and no row. If the report must show every department, with NULL where there's no second salary, I'd start from the list of departments and left join, keeping the rank condition in `ON`:\n\n```sql\nSELECT d.dept, t.name, t.salary\nFROM (SELECT DISTINCT dept FROM employees) d\nLEFT JOIN (\n  SELECT e.*, DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS dr\n  FROM employees e\n) t ON t.dept = d.dept AND t.dr = 2\nORDER BY d.dept, t.name;\n```\n\nPutting `t.dr = 2` in `WHERE` instead would drop HR again.",
+      "checklist": [
+        "DENSE_RANK partitioned by dept",
+        "Filters dr = 2 in an outer query",
+        "Explains why RANK fails with ties at the top",
+        "Returns all tied employees",
+        "Departments without a second salary: LEFT JOIN with the condition in ON"
+      ],
+      "followups": [],
+      "learn": [
+        "2.3.6",
+        "2.3.5",
+        "2.3.2"
+      ]
+    },
+    {
+      "id": "q-02-325",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Duplicates keep coming back after the clean-up. Separately, another table has duplicates but no id column at all. How do you handle both?",
+      "answer": "**Stopping recurrence.** First I'd find the source: a client retrying an insert after a timeout, an import that runs twice, or two requests racing. Then I'd make the database enforce it with a unique constraint on the key, such as `UNIQUE (email)`, or in PostgreSQL a unique index on `LOWER(email)` if emails should be case-insensitive. An application check like \"SELECT, then INSERT if missing\" isn't enough: two concurrent requests can both pass the check. With the constraint in place, inserts use `INSERT ... ON CONFLICT DO NOTHING` (or `DO UPDATE`) in PostgreSQL, so a retry is harmless. Adding the constraint fails while duplicates remain, which doubles as proof the clean-up worked.\n\n**No id column.** If the copies are identical, there's no \"lowest id\" to keep. In PostgreSQL I'd use the hidden `ctid` column, the row's physical location, within a single statement: number the rows per key with `ROW_NUMBER() OVER (PARTITION BY ...)` while selecting `ctid`, then `DELETE ... WHERE ctid IN (...)` for rows numbered above 1. Which copy survives is arbitrary, which is fine for identical rows. A row's `ctid` changes when it's updated, so I never store it. The portable alternative is `CREATE TABLE clean AS SELECT DISTINCT * FROM t`: check the counts, recreate indexes and constraints, swap the tables. Then I'd add a primary key.",
+      "checklist": [
+        "Finds the source of the duplicates",
+        "Unique constraint or unique expression index",
+        "Check-then-insert races",
+        "INSERT ... ON CONFLICT for safe retries",
+        "ctid for tables without a key (PostgreSQL)",
+        "Rebuild with SELECT DISTINCT and swap"
+      ],
+      "followups": [],
+      "learn": [
+        "2.3.7",
+        "2.3.8"
+      ]
+    },
+    {
+      "id": "q-02-328",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "There's an index on `users(email)`, but `WHERE LOWER(email) = 'asha@example.com'` and `WHERE email LIKE '%@example.com'` both do a Seq Scan. Why? When else won't an index help?",
+      "answer": "**Function on the column.** The index stores `email`, not `LOWER(email)`, so it can't serve that expression. Fixes: an expression index, `CREATE INDEX ON users (LOWER(email))`, or store emails lower-cased and compare directly. The same applies to `DATE(created_at) = '2026-12-01'`, which I'd rewrite as a range: `created_at >= '2026-12-01' AND created_at < '2026-12-02'`.\n\n**Leading wildcard.** A B-tree is sorted from the first character, so a prefix pattern like `LIKE 'asha%'` can narrow the search but `'%@example.com'` can't. In PostgreSQL I'd use a trigram index (the `pg_trgm` extension with GIN) for arbitrary substring search, or here, a separate indexed `email_domain` column. (Even the prefix case needs the index built with `text_pattern_ops` unless the database uses the C collation.)\n\nOther cases where the planner rightly skips an index:\n\n- **Low selectivity:** when a condition matches a large share of the table, like `status = 'active'`, one sequential read is cheaper than many index lookups. A partial index helps if I query the rare value.\n- **Small tables:** a few pages are cheapest to read whole.\n- **Stale statistics:** the planner misjudges row counts; I run `ANALYZE`.\n\nI'd confirm each fix with `EXPLAIN ANALYZE`.",
+      "checklist": [
+        "A function on the column defeats a plain index",
+        "Expression index or range rewrite",
+        "A leading wildcard can't use a B-tree",
+        "Trigram index or a separate column",
+        "Low selectivity makes a Seq Scan cheaper",
+        "Small tables and stale statistics"
+      ],
+      "followups": [
+        "q-02-329"
+      ],
+      "learn": [
+        "2.3.8"
+      ]
+    },
+    {
+      "id": "q-02-329",
+      "topic": "2.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How do you read an EXPLAIN ANALYZE plan? What do you look for first?",
+      "answer": "`EXPLAIN` shows the plan the planner chose; `EXPLAIN ANALYZE` actually runs the query and adds real row counts and timings. Because it runs the statement, I wrap an `UPDATE` or `DELETE` in `BEGIN; ... ROLLBACK;`.\n\nThe plan is a tree: each node feeds rows to its parent, so I read from the most indented nodes upwards. What I look for first:\n\n1. **The slowest node.** A node's actual time includes its children, so I look for where the time jumps. Inside a nested loop, time and rows are per loop, so I multiply by `loops`.\n2. **A Seq Scan on a big table with a selective `Filter`** and a large \"Rows Removed by Filter\": a missing or unusable index.\n3. **Estimated rows far from actual rows**, say 10 estimated against 500,000 actual: the planner chose a plan for the wrong size. I run `ANALYZE` to refresh statistics and look again.\n4. **A big Sort**, especially one that spills to disk: an index matching the `ORDER BY` can remove it.\n5. **A Nested Loop with a large outer side** and no index on the inner side.\n\nCost numbers are in arbitrary planner units: good for comparing plans, not milliseconds. After a change I re-run `EXPLAIN ANALYZE` to prove the plan and the timing improved.",
+      "checklist": [
+        "EXPLAIN vs EXPLAIN ANALYZE, which runs the query",
+        "Reads the tree from the inside out",
+        "Finds the slowest node",
+        "Seq Scan with many rows removed by the filter",
+        "Estimated vs actual rows; runs ANALYZE",
+        "Cost units are not milliseconds",
+        "Re-runs to verify"
+      ],
+      "followups": [],
+      "learn": [
         "2.3.8"
       ]
     }
