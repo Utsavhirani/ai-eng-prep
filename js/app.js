@@ -1,6 +1,6 @@
 import { md, inline, esc, plain } from './md.js';
 import { store, applyTheme, effectiveTheme, LEVELS, isCleared, highestCleared, atTarget } from './store.js';
-import { idx, init, loadInterview, loadLearning, loadItemWithLinks, loadAll, itemsOfTopic } from './data.js';
+import { idx, init, loadInterview, loadLearning, loadItemWithLinks, loadAll, itemsOfTopic, moduleOfItem } from './data.js';
 
 const APP = document.getElementById('app');
 const LEVEL_NAMES = { L1: 'Screening', L2: 'Core', L3: 'Deep' };
@@ -108,7 +108,10 @@ function header(tab) {
       <a href="#/learn" class="tab ${tab === 'learn' ? 'on' : ''}">Learning</a>
     </nav>
     <div class="spacer"></div>
-    <label class="search">${I.search}<span class="sr">Search</span><input type="search" id="top-search" placeholder="${tab === 'learn' ? 'Search topics' : 'Search questions and topics'}" autocomplete="off"></label>
+    <div class="search-wrap">
+      <label class="search">${I.search}<span class="sr">Search</span><input type="search" id="top-search" placeholder="Search modules, questions and topics" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="top-suggest"></label>
+      <div class="suggest" id="top-suggest" role="listbox" hidden></div>
+    </div>
     <a href="#/search" class="iconbtn search-btn" aria-label="Search">${I.searchLg}</a>
     ${last ? `<a href="${esc(last.hash)}" class="continue">${tab === 'learn' ? 'Last read' : 'Last visit'}: <b>${esc(last.label)}</b></a>` : ''}
     <button type="button" class="iconbtn" aria-label="${dark ? 'Switch to light mode' : 'Switch to dark mode'}" data-act="theme">${dark ? I.sun : I.moon}</button>
@@ -572,34 +575,64 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 
 // ---------- Search ----------
+// One search used by both the search page and the top-bar suggestions.
+function searchAll(q) {
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (text) => terms.length > 0 && terms.every((w) => text.toLowerCase().includes(w));
+  const topics = [], learn = [], items = [];
+  const perModule = new Map(); // moduleId -> { topics: Set, items: n }
+  const bump = (mid) => { if (!perModule.has(mid)) perModule.set(mid, { topics: new Set(), items: 0 }); return perModule.get(mid); };
+  if (terms.length) {
+    for (const t of idx.topicOrder) {
+      const L = idx.learning.get(t.id) || {};
+      const subTitles = t.subtopics.map((s) => s.title).join(' ');
+      if (hit(`${t.id} ${t.title} ${t.module.title}`)) topics.push(t);
+      if (hit(`${t.title} ${subTitles}`)) bump(t.module.id).topics.add(t.id);
+      for (const s of t.subtopics) {
+        const body = (L.subtopics || {})[s.id] || '';
+        if (hit(`${s.title} ${body}`)) { learn.push({ s, body }); bump(t.module.id).topics.add(t.id); }
+      }
+    }
+    for (const it of idx.item.values()) {
+      if (hit([it.prompt, it.context, it.answer, it.brief, ...(it.checklist || []), ...(it.options || []).map((o) => o.text)].join(' '))) {
+        items.push(it);
+        const mid = moduleOfItem(it.id) || (it.topic || '').split('.')[0];
+        if (mid) bump(mid).items++;
+      }
+    }
+  }
+  const modules = idx.modules.map((m, order) => {
+    const named = hit(`module ${m.id} ${m.title} ${m.short}`);
+    const p = perModule.get(m.id) || { topics: new Set(), items: 0 };
+    return { m, order, named, topicCount: p.topics.size, itemCount: p.items };
+  }).filter((x) => x.named || x.topicCount || x.itemCount)
+    .sort((a, b) => (b.named - a.named) || ((b.itemCount + b.topicCount) - (a.itemCount + a.topicCount)) || (a.order - b.order));
+  return { terms, modules, topics, learn, items };
+}
+
+const moduleOf = (it) => idx.module.get(moduleOfItem(it.id) || (it.topic || '').split('.')[0]);
+const moduleHref = (m) => `#/interview/${m.topics[0].id}`;
+const moduleMeta = ({ m, topicCount, itemCount }) => {
+  const bits = [];
+  if (itemCount) bits.push(plural(itemCount, 'matching question'));
+  if (topicCount) bits.push(plural(topicCount, 'matching topic'));
+  return bits.length ? bits.join(' · ') : `${plural(m.topics.length, 'topic')}`;
+};
+
 async function viewSearch(q) {
   paint({ tab: 'interview', title: 'Search', sidebar: false, main: `<div class="narrow wide"><div class="loading">Searching…</div></div>` });
   await loadAll();
-  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const hit = (text) => terms.length && terms.every((w) => text.toLowerCase().includes(w));
+  const { terms, modules, topics, learn, items } = searchAll(q);
   const snippet = (text) => {
     const t = plain(text);
     const at = t.toLowerCase().indexOf(terms[0] || '');
     const start = Math.max(0, at - 60);
     return (start ? '…' : '') + t.slice(start, start + 180) + (t.length > start + 180 ? '…' : '');
   };
-  const topics = [], learn = [], items = [];
-  if (terms.length) {
-    for (const t of idx.topicOrder) {
-      if (hit(`${t.id} ${t.title} ${t.module.title}`)) topics.push(t);
-      const L = idx.learning.get(t.id) || {};
-      for (const s of t.subtopics) {
-        const body = (L.subtopics || {})[s.id] || '';
-        if (hit(`${s.title} ${body}`)) learn.push({ s, body });
-      }
-    }
-    for (const it of idx.item.values()) {
-      if (hit([it.prompt, it.context, it.answer, it.brief, ...(it.checklist || []), ...(it.options || []).map((o) => o.text)].join(' '))) items.push(it);
-    }
-  }
   const cap = 30;
   const sec = (label, list, fn) => list.length ? `<section class="section"><span class="label">${label} · ${list.length}</span><div class="results">${list.slice(0, cap).map(fn).join('')}</div>${list.length > cap ? `<span class="none">Showing the first ${cap}. Add a word to narrow it down.</span>` : ''}</section>` : '';
-  const results = sec('Questions', items, (it) => `<a href="#/q/${esc(it.id)}" class="result"><span class="row">${badgeLv(it.level, true)}${badgeType(it.type, true)}<span class="badge sm id">${esc(it.topic)}</span></span><span>${esc(titleOf(it))}</span></a>`)
+  const results = sec('Modules', modules, (x) => `<a href="${moduleHref(x.m)}" class="result"><span><span style="color:var(--muted)">Module ${esc(x.m.id)}</span> ${esc(x.m.title)}</span><span class="rs">${esc(moduleMeta(x))}</span></a>`)
+    + sec('Questions', items, (it) => { const m = moduleOf(it); return `<a href="#/q/${esc(it.id)}" class="result"><span class="row">${badgeLv(it.level, true)}${badgeType(it.type, true)}<span class="badge sm id">${esc(it.topic)}</span>${m ? `<span class="rs">Module ${esc(m.id)} · ${esc(m.short)}</span>` : ''}</span><span>${esc(titleOf(it))}</span></a>`; })
     + sec('Learning sections', learn, ({ s, body }) => `<a href="#/learn/${s.topic.id}/${s.id}" class="result"><span><span style="color:var(--muted)">${esc(s.topic.id)}</span> ${esc(s.title)}</span>${body ? `<span class="rs">${esc(snippet(body))}</span>` : ''}</a>`)
     + sec('Topics', topics, (t) => `<a href="#/interview/${t.id}" class="result"><span><span style="color:var(--muted)">${esc(t.id)}</span> ${esc(t.title)}</span><span class="rs">Module ${esc(t.module.id)} · ${esc(t.module.title)} · target ${t.target}</span></a>`);
   paint({
@@ -607,14 +640,65 @@ async function viewSearch(q) {
     main: `<div class="narrow wide" style="max-width:860px">
       <h1 class="h1">Search</h1>
       <form class="bigsearch" id="search-form" role="search"><label class="sr" for="big-search">Search</label>
-        <input type="search" id="big-search" value="${esc(q)}" placeholder="Search questions, answers and topics" autocomplete="off">
+        <input type="search" id="big-search" value="${esc(q)}" placeholder="Search modules, questions, answers and topics" autocomplete="off">
         <button type="submit" class="btn primary" style="height:44px">Search</button></form>
-      ${!terms.length ? '<p class="sub">Type a word or two, such as "hybrid search" or "window function".</p>'
+      ${!terms.length ? '<p class="sub">Type a word or two, such as "RAG", "hybrid search" or "window function".</p>'
         : results || `<div class="empty">Nothing matches "${esc(q)}".</div>`}
     </div>`,
     after: () => { if (!q) document.getElementById('big-search')?.focus(); },
   });
 }
+
+// ---------- Top-bar suggestions ----------
+let suggestTimer = null;
+let suggestSeq = 0;
+
+function closeSuggest() {
+  const box = document.getElementById('top-suggest');
+  if (box) { box.hidden = true; box.innerHTML = ''; }
+  document.getElementById('top-search')?.setAttribute('aria-expanded', 'false');
+}
+
+async function updateSuggest(q) {
+  const seq = ++suggestSeq;
+  if (!q.trim()) { closeSuggest(); return; }
+  await loadAll();
+  const box = document.getElementById('top-suggest');
+  const input = document.getElementById('top-search');
+  if (seq !== suggestSeq || !box || !input || input.value !== q) return;
+  const { modules, items, topics } = searchAll(q);
+  const opt = (href, main, meta) => `<a href="${href}" class="sg-opt" role="option"><span class="sg-main">${main}</span>${meta ? `<span class="sg-meta">${meta}</span>` : ''}</a>`;
+  const group = (label, html) => html ? `<div class="sg-label">${label}</div>${html}` : '';
+  const modHtml = modules.slice(0, 4).map((x) => opt(moduleHref(x.m), `<span class="sg-id">Module ${esc(x.m.id)}</span> ${esc(x.m.title)}`, esc(moduleMeta(x)))).join('');
+  const qHtml = items.slice(0, 6).map((it) => { const m = moduleOf(it); return opt(`#/q/${esc(it.id)}`, esc(firstLine(it.prompt, 110)), `${badgeLv(it.level, true)} ${esc(it.topic)}${m ? ` · Module ${esc(m.id)} · ${esc(m.short)}` : ''}`); }).join('');
+  const tHtml = modules.length || items.length ? '' : topics.slice(0, 4).map((t) => opt(`#/interview/${t.id}`, `<span class="sg-id">${esc(t.id)}</span> ${esc(t.title)}`, `Module ${esc(t.module.id)} · ${esc(t.module.short)}`)).join('');
+  const total = modules.length + items.length + topics.length;
+  box.innerHTML = (group(`Modules · ${modules.length}`, modHtml) + group(`Questions · ${items.length}`, qHtml) + group(`Topics · ${topics.length}`, tHtml)
+    || `<div class="sg-none">Nothing matches "${esc(q)}".</div>`)
+    + (total ? `<a href="#/search?q=${encodeURIComponent(q.trim())}" class="sg-opt sg-all" role="option">See all results for "${esc(q.trim())}"</a>` : '');
+  box.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+}
+
+function moveSuggest(dir) {
+  const opts = [...document.querySelectorAll('#top-suggest .sg-opt')];
+  if (!opts.length) return;
+  const cur = opts.findIndex((o) => o.classList.contains('on'));
+  const next = cur === -1 ? (dir > 0 ? 0 : opts.length - 1) : (cur + dir + opts.length) % opts.length;
+  opts.forEach((o, i) => o.classList.toggle('on', i === next));
+  opts[next].scrollIntoView({ block: 'nearest' });
+}
+
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'top-search') return;
+  clearTimeout(suggestTimer);
+  const q = e.target.value;
+  suggestTimer = setTimeout(() => updateSuggest(q), 120);
+});
+document.addEventListener('focusin', (e) => { if (e.target.id === 'top-search' && e.target.value.trim()) updateSuggest(e.target.value); });
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('.search-wrap')) closeSuggest(); });
+// Keep focus in the box while clicking a suggestion, so the click lands.
+document.addEventListener('mousedown', (e) => { if (e.target.closest('#top-suggest')) e.preventDefault(); });
 
 // ---------- Events ----------
 document.addEventListener('click', async (e) => {
@@ -682,9 +766,15 @@ document.addEventListener('change', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && e.target.id === 'top-search') {
-    location.hash = `#/search?q=${encodeURIComponent(e.target.value.trim())}`;
-    return;
+  if (e.target.id === 'top-search') {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); moveSuggest(e.key === 'ArrowDown' ? 1 : -1); return; }
+    if (e.key === 'Escape') { closeSuggest(); return; }
+    if (e.key === 'Enter') {
+      const on = document.querySelector('#top-suggest .sg-opt.on');
+      closeSuggest();
+      location.hash = on ? on.getAttribute('href') : `#/search?q=${encodeURIComponent(e.target.value.trim())}`;
+      return;
+    }
   }
   if (e.key === 'Escape' && ui.drawer) { ui.drawer = false; rerender(); return; }
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);

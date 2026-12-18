@@ -38,6 +38,7 @@ Text colours were chosen to keep at least 4.5:1 contrast against their backgroun
 ## Layout
 
 - **Top bar** (60 px, sticky): brand, Interview / Learning tabs, search, "Last visit" link, light/dark toggle.
+- **Search suggestions:** typing in the top-bar search opens a dropdown under it, grouped into Modules (with matching question and topic counts) and Questions (with level, topic and module), plus "See all results". Arrow keys move, Enter opens, Esc closes. The search page lists Modules first.
 - **Sidebar** (272 px, sticky, scrolls on its own): the 16 modules; the current module expands to its topics. In Interview each module shows topics at target, such as `2/8`.
 - **Content:** up to 1000 px wide for Interview pages; Learning articles up to 760 px with an "On this page" list on the right.
 - Home pages (Interview and Learning) have no sidebar and use a card grid.
