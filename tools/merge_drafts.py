@@ -47,6 +47,17 @@ def main(mod):
     ipath.write_text(json.dumps(interview, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {lpath.name} ({len(learning['topics'])} topics) and {ipath.name} ({len(interview['items'])} items)")
 
+    # Register the module in the manifest so the site loads it.
+    mpath = DATA / "manifest.json"
+    manifest = json.loads(mpath.read_text(encoding="utf-8"))
+    key = str(int(mod))
+    entry = {"learning": f"learning/m{mm}.json", "interview": f"interview/m{mm}.json"}
+    if manifest["modules"].get(key) != entry:
+        manifest["modules"][key] = entry
+        manifest["modules"] = dict(sorted(manifest["modules"].items(), key=lambda kv: int(kv[0])))
+        mpath.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Added module {key} to manifest.json")
+
 
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else "8")
