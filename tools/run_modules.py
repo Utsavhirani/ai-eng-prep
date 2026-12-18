@@ -4,6 +4,7 @@ Usage (from the repository root, in a normal terminal you leave open):
   python tools/run_modules.py                 run until every module is done
   python tools/run_modules.py --modules 1     stop after one finished module
   python tools/run_modules.py --model sonnet  use another model for the sessions
+  python tools/run_modules.py --stop-on-limit stop at the first usage limit (one usage window per run)
 
 Each loop runs `claude -p "Generate Content Modules ..."` as a NEW session (clean context).
 The session resumes from progress/state.json if a module is half done, so a usage limit,
@@ -11,6 +12,7 @@ a closed terminal or a shut-down PC loses at most the step that was in progress:
 this script again. It waits out usage limits, records the time and tokens of every session
 (progress/sessions.jsonl, progress/METRICS.md), and stops when:
   - every module is complete,
+  - the usage limit is hit and --stop-on-limit was given,
   - a session marks the run BLOCKED (needs your decision: see progress/RUN.md),
   - 3 sessions in a row fail with errors or make no progress,
   - --modules N modules have been finished.
@@ -83,6 +85,7 @@ def main():
     ap.add_argument("--modules", type=int, default=0, help="stop after this many finished modules (0 = all)")
     ap.add_argument("--model", default="", help="model for the sessions (default: your Claude Code default)")
     ap.add_argument("--limit-wait", type=float, default=20, help="minutes to wait after a usage limit when no reset time is given")
+    ap.add_argument("--stop-on-limit", action="store_true", help="stop (instead of waiting) when the usage limit is hit, so one run uses at most one usage window")
     a = ap.parse_args()
 
     claude = shutil.which("claude")
@@ -119,6 +122,10 @@ def main():
         say(f"Session ended: {rec}")
 
         if outcome == "limit":
+            if a.stop_on_limit:
+                say("Usage limit reached: stopping, as asked (--stop-on-limit). Progress is saved; "
+                    "run this script again after the limit resets to continue.")
+                return
             wait = limit_wait_minutes(rec, a.limit_wait)
             say(f"Usage limit reached. Waiting {wait:.0f} min, then resuming.")
             time.sleep(wait * 60)
