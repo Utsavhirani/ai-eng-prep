@@ -34,6 +34,19 @@ Module 7's Learning summarises these in passing; the later module should explain
 |---|---|---|
 | 4.3.3, 4.3.4 (word2vec, BERT) | Word2vec gives one static vector per word type; BERT gives contextual token vectors trained by masked-token prediction | 7.1.1 Learning |
 
+## Needed by Module 10 (Agents and tool calling)
+
+Module 10's own Learning states these briefly; these sections must explain them fully and not contradict them.
+
+| Section | Must explain | Used by |
+|---|---|---|
+| 12.1.1 (prompt injection) | Indirect prompt injection arriving through tool results, retrieved documents and web pages; tool output is untrusted data, and injection is the route from content to tool calls | q-10-107, q-10-118, q-10-615, q-10-622 |
+| 12.1.4 (tool poisoning) | Instructions hidden in MCP/tool descriptions that the model reads; definitions changed after approval; defences: trusted servers, review descriptions, pin versions, least privilege, approval for outbound tools | q-10-705 |
+| 12.1.5 (lethal trifecta) | Simon Willison (2025): private data + untrusted content + a way to send data out; remove one leg; an unrestricted URL-fetch or email tool counts as the outbound leg | q-10-615, q-10-705, q-10-706 |
+| 12.3.3, 12.3.4, 12.3.5 (GDPR, DPDP, retention) | Erasure rights over personal data; retention rules that cover agent memory, checkpoints, logs and backups | q-10-409 |
+| 12.3.6 (audit logging) | Append-only audit log of side-effecting actions with who or what approved them | q-10-622 |
+| 14.2.3 (model routing) | Routing easy requests to a cheaper model and hard ones to a stronger one; cascades that escalate on low confidence | q-10-218 |
+
 ## Needed by Module 6 (Prompting and structured outputs)
 
 Module 6 answers also link to these sections; Module 6's own Learning states the basics, so these must explain them fully and not contradict them.
