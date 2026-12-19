@@ -7,7 +7,7 @@ Interview answers in a written module sometimes link to Learning sections in mod
 | Section | Must explain | Used by |
 |---|---|---|
 | 14.1.2, 14.2.2 (estimation, cost) | Back-of-envelope method; embedding throughput and tokens-per-minute arithmetic (tokens ÷ TPM = minutes); cost per query as a token formula | q-08-523, Module 7: q-07-513 |
-| 6.2.3, 6.2.4, 13.6.2, 13.6.3, 14.4.2 (rate limits, retries, circuit breakers, fallback) | RPM vs TPM limits; retry only transient errors (429, 5xx, timeouts) with backoff, jitter and `Retry-After`; never retry 4xx other than 429; circuit breaker; fallback provider | q-08-716, p-08-701, Module 1: p-01-260, q-01-314, q-01-316, Module 7: q-07-513 |
+| 13.6.2, 13.6.3, 14.4.2 (circuit breakers, fallback) | Circuit breaker (opens after a run of failures, cool-down with fast failure); fallback provider or model; a retry budget across the service. RPM/TPM and retry classification are explained in 6.2.3–6.2.4 | q-08-716, Module 6: q-06-232, q-06-233 |
 
 ## Consistency with Module 5 (LLM fundamentals)
 
@@ -25,7 +25,6 @@ Module 1's answers link only to Module 1 Learning, which states these facts in p
 |---|---|---|
 | 13.1.1 (routing and Pydantic models) | FastAPI uses Pydantic models for request and response bodies and generates the OpenAPI docs from them | q-01-250 |
 | 13.1.2 (`async def` vs `def`) | A plain `def` endpoint runs in FastAPI's thread pool; a blocking call inside an `async def` endpoint stalls every request on that event loop | q-01-306, q-01-317 |
-| 6.3.1–6.3.5 (structured outputs) | Provider structured-output options driven by a JSON schema; `model_validate_json` raising `ValidationError`; validate-and-retry with the error message, capped | q-01-253, q-01-166 |
 
 ## Consistency with Module 7 (Embeddings)
 
@@ -34,3 +33,16 @@ Module 7's Learning summarises these in passing; the later module should explain
 | Section | Must explain | Used by |
 |---|---|---|
 | 4.3.3, 4.3.4 (word2vec, BERT) | Word2vec gives one static vector per word type; BERT gives contextual token vectors trained by masked-token prediction | 7.1.1 Learning |
+
+## Needed by Module 6 (Prompting and structured outputs)
+
+Module 6 answers also link to these sections; Module 6's own Learning states the basics, so these must explain them fully and not contradict them.
+
+| Section | Must explain | Used by |
+|---|---|---|
+| 13.2.1, 13.2.3 (streaming endpoints) | SSE keep-alive comment lines and proxy idle timeouts; detecting a client disconnect in FastAPI (`await request.is_disconnected()` or the streaming generator being cancelled) and closing the upstream provider call | q-06-214, q-06-215 |
+| 13.6.1, 13.6.4 (timeouts, idempotency) | Connect vs read timeouts and an overall deadline; a retried call is billed again and side-effecting calls need idempotency keys | q-06-216, q-06-217 |
+| 14.2.4 (batch processing) | Batch API mechanics: a JSONL file with a custom id per request, separate limits, a completion window (24 hours on OpenAI), results not in input order, resubmit only failed requests | q-06-221, q-06-230 |
+| 14.4.1 (gateways) | Shared client library vs an LLM gateway/proxy (for example LiteLLM's proxy): central keys, limits, logging, fallback | q-06-233 |
+| 14.4.4, 14.4.5 (multi-tenant limits) | Separating interactive and background traffic; per-tenant token budgets; fair queueing across tenants | q-06-234 |
+| 15.1.1 (when to fine-tune) | Fine-tuning moves a pattern into the weights so examples stop costing tokens on every call; costs are a larger labelled set, training runs, hosting, retraining when labels change | q-06-116 |
