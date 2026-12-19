@@ -10,6 +10,20 @@ Interview answers in a written module sometimes link to Learning sections in mod
 | 6.2.3, 6.2.4, 13.6.2, 13.6.3, 14.4.2 (rate limits, retries, circuit breakers, fallback) | RPM vs TPM limits; retry only transient errors (429, 5xx, timeouts) with backoff, jitter and `Retry-After`; never retry 4xx other than 429; circuit breaker; fallback provider | q-08-716, p-08-701, Module 1: p-01-260, q-01-314, q-01-316, Module 7: q-07-513 |
 | 11.1.1, 11.2.3, 11.2.4, 11.5.2, 11.5.4 (evals) | Error analysis on real traces; judge biases (length, position, self-preference) and calibration against human labels; online evaluation and user feedback; an offline score that rises while users are unhappy (metric rewards caution, eval set unrepresentative) | q-08-814, q-08-420 |
 
+## Needed by Module 5 (LLM fundamentals)
+
+| Section | Must explain | Used by |
+|---|---|---|
+| 11.3.2 (RAG metrics) | Faithfulness as the share of an answer's claims supported by the source, scored claim by claim | q-05-611, q-05-617 |
+
+## Consistency with Module 5 (LLM fundamentals)
+
+Module 5's Learning states these in passing; the later modules should explain them fully and must not contradict them.
+
+| Section | Must explain | Used by |
+|---|---|---|
+| 4.2.2, 4.2.4 (RNN, BERT vs GPT) | RNNs pass information one step at a time; BERT uses bidirectional attention with no causal mask, GPT-style decoders use a causal mask | 5.2.1 Learning, q-05-202 |
+| 16.3.3, 16.3.4, 16.5.2, 16.5.3 (serving, KV memory) | Continuous batching; PagedAttention avoiding KV fragmentation; chunked prefill; FP8 KV cache halves its size; KV bytes per token = 2 × layers × KV heads × head dim × bytes (Llama-3.1-8B BF16: 128 KiB; 70B: 320 KiB) | 5.3.3 Learning, q-05-311, q-05-312, q-05-313 |
 ## Consistency with Module 1 (Python)
 
 Module 1's answers link only to Module 1 Learning, which states these facts in passing. The later modules should explain them fully and must not contradict them.
