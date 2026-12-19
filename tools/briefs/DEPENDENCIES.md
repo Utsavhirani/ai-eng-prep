@@ -8,13 +8,6 @@ Interview answers in a written module sometimes link to Learning sections in mod
 |---|---|---|
 | 14.1.2, 14.2.2 (estimation, cost) | Back-of-envelope method; embedding throughput and tokens-per-minute arithmetic (tokens ÷ TPM = minutes); cost per query as a token formula | q-08-523, Module 7: q-07-513 |
 | 6.2.3, 6.2.4, 13.6.2, 13.6.3, 14.4.2 (rate limits, retries, circuit breakers, fallback) | RPM vs TPM limits; retry only transient errors (429, 5xx, timeouts) with backoff, jitter and `Retry-After`; never retry 4xx other than 429; circuit breaker; fallback provider | q-08-716, p-08-701, Module 1: p-01-260, q-01-314, q-01-316, Module 7: q-07-513 |
-| 11.1.1, 11.2.3, 11.2.4, 11.5.2, 11.5.4 (evals) | Error analysis on real traces; judge biases (length, position, self-preference) and calibration against human labels; online evaluation and user feedback; an offline score that rises while users are unhappy (metric rewards caution, eval set unrepresentative) | q-08-814, q-08-420 |
-
-## Needed by Module 5 (LLM fundamentals)
-
-| Section | Must explain | Used by |
-|---|---|---|
-| 11.3.2 (RAG metrics) | Faithfulness as the share of an answer's claims supported by the source, scored claim by claim | q-05-611, q-05-617 |
 
 ## Consistency with Module 5 (LLM fundamentals)
 
@@ -41,4 +34,3 @@ Module 7's Learning summarises these in passing; the later module should explain
 | Section | Must explain | Used by |
 |---|---|---|
 | 4.3.3, 4.3.4 (word2vec, BERT) | Word2vec gives one static vector per word type; BERT gives contextual token vectors trained by masked-token prediction | 7.1.1 Learning |
-| 11.3.1 (retrieval metrics) | recall@k, MRR and nDCG definitions consistent with 7.1.3's short versions | q-07-113 (via 7.1.3) |

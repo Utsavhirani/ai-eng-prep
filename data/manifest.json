@@ -20,6 +20,10 @@
     "8": {
       "learning": "learning/m08.json",
       "interview": "interview/m08.json"
+    },
+    "11": {
+      "learning": "learning/m11.json",
+      "interview": "interview/m11.json"
     }
   }
 }
