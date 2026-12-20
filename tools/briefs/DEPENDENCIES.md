@@ -25,18 +25,6 @@ Module 7's Learning summarises these in passing; the later module should explain
 |---|---|---|
 | 4.3.3, 4.3.4 (word2vec, BERT) | Word2vec gives one static vector per word type; BERT gives contextual token vectors trained by masked-token prediction | 7.1.1 Learning |
 
-## Needed by Module 10 (Agents and tool calling)
-
-Module 10's own Learning states these briefly; these sections must explain them fully and not contradict them.
-
-| Section | Must explain | Used by |
-|---|---|---|
-| 12.1.1 (prompt injection) | Indirect prompt injection arriving through tool results, retrieved documents and web pages; tool output is untrusted data, and injection is the route from content to tool calls; a model can be talked into calling any tool with any arguments, so authorisation lives in the tool layer | q-10-107, q-10-118, q-10-615, q-10-622, Module 13: q-13-543 |
-| 12.1.4 (tool poisoning) | Instructions hidden in MCP/tool descriptions that the model reads; definitions changed after approval; defences: trusted servers, review descriptions, pin versions, least privilege, approval for outbound tools | q-10-705 |
-| 12.1.5 (lethal trifecta) | Simon Willison (2025): private data + untrusted content + a way to send data out; remove one leg; an unrestricted URL-fetch or email tool counts as the outbound leg | q-10-615, q-10-705, q-10-706 |
-| 12.3.3, 12.3.4, 12.3.5 (GDPR, DPDP, retention) | Erasure rights over personal data; retention rules that cover agent memory, checkpoints, logs and backups | q-10-409 |
-| 12.3.6 (audit logging) | Append-only audit log of side-effecting actions with who or what approved them | q-10-622 |
-
 ## Needed by Module 6 (Prompting and structured outputs)
 
 Module 6 answers also link to these sections; Module 6's own Learning states the basics, so these must explain them fully and not contradict them.
@@ -60,23 +48,3 @@ Module 13's Learning states these briefly; these sections must explain them full
 | Section | Must explain | Used by |
 |---|---|---|
 | 16.5.1 (weight memory) | Weight memory ≈ parameters × bytes per parameter; each server process loads its own copy of a model, so memory = workers × model size plus overhead; prefer few workers per pod and scale pods, or a separate model server | q-13-127 |
-
-## Needed by Module 9 (Document AI)
-
-Module 9 answers mention these lightly and link to them; these sections must explain them fully and not contradict them.
-
-| Section | Must explain | Used by |
-|---|---|---|
-| 12.2.2 (PII redaction) | Redact ID numbers and other personal data before sending document text or images to a third-party model, or use an endpoint covered by the right agreement; keep ID numbers and images out of application logs, LLM traces and saved prompts by masking at the logging layer | q-09-217, q-09-416 |
-| 12.3.4 (DPDP and Indian rules) | Data minimisation and retention limits for KYC data; storing full Aadhaar numbers is restricted, so unless the client is authorised, mask all but the last 4 digits in stored images and text; the client's compliance team sets the rule | q-09-416 |
-| 12.3.5 (data residency) | When data must not leave the client's servers: self-hosted OCR (Tesseract, PaddleOCR) or provider containers, noting that standard Azure Document Intelligence containers still send usage data for billing (not documents) and fully disconnected use needs approval | q-09-119 |
-
-## Needed by Module 14 (System design, cost, cloud)
-
-Module 14's answers also link to these sections; Module 14's Learning (14.6.2, 14.7.3) states the basics, so these must explain them fully and not contradict them.
-
-| Section | Must explain | Used by |
-|---|---|---|
-| 12.3.1 (HIPAA) | US patient data (PHI) needs a signed BAA with every vendor that handles it; major clouds offer BAAs covering specific listed services; the client's compliance team confirms, never call a system "HIPAA compliant" yourself | q-14-726 |
-| 12.3.5 (data residency, retention) | Residency covers where data is processed, not only stored: global or cross-region deployment types and out-of-region fallbacks can move it; logs, traces, caches, indexes and backups must follow the same rule | q-14-608, q-14-611 |
-| 12.3.6 (audit logging) | Audit log of who accessed which records (as well as side-effecting actions) | q-14-726 |
