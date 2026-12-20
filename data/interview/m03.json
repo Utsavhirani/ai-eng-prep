@@ -1,0 +1,2446 @@
+{
+  "module": "3",
+  "items": [
+    {
+      "id": "q-03-101",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You have 50,000 customer support chats with no labels and want to discover the main themes customers raise. What kind of problem is this?",
+      "options": [
+        {
+          "text": "Supervised classification",
+          "why": "Needs labelled examples of each theme, and the themes aren't known yet."
+        },
+        {
+          "text": "Unsupervised clustering",
+          "why": "Correct. It groups similar chats without labels; a person then names each group."
+        },
+        {
+          "text": "Regression",
+          "why": "Regression predicts a number; there is no numeric target here."
+        },
+        {
+          "text": "Reinforcement learning",
+          "why": "That learns from rewards for actions; there are no actions or rewards here."
+        }
+      ],
+      "correct": 1,
+      "answer": "With no labels and the goal of finding groups, this is clustering, an unsupervised task. A common approach is to embed each chat, cluster the vectors, then read samples from each cluster to name the themes. Once the themes are named and some chats labelled, a supervised classifier can tag new chats.",
+      "followups": [
+        "q-03-102"
+      ],
+      "learn": [
+        "3.1.1"
+      ]
+    },
+    {
+      "id": "q-03-102",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What's the difference between supervised and unsupervised learning, and where does LLM pretraining fit?",
+      "answer": "The difference is whether the training data has labels. In **supervised** learning each example comes with the correct answer and the model learns to predict it: **classification** for categories (which team a ticket goes to) and **regression** for numbers (delivery time). In **unsupervised** learning there are no labels; the model finds structure, for example **clustering** similar queries or reducing dimensions with PCA, and a person has to interpret the result.\n\nLLM pretraining is **self-supervised**: the targets come from the data itself. Every position in a text gives a next-token-prediction example, so no human labelling is needed, which is why it scales to web-sized text. **Semi-supervised** learning sits in between: a small labelled set plus a large unlabelled one, for example with pseudo-labelling.",
+      "checklist": [
+        "Labels as the difference",
+        "Classification and regression as supervised tasks",
+        "Clustering or dimensionality reduction as unsupervised tasks",
+        "Pretraining is self-supervised next-token prediction",
+        "Targets come from the data itself, so it scales",
+        "Semi-supervised: few labels plus much unlabelled data"
+      ],
+      "followups": [],
+      "learn": [
+        "3.1.1"
+      ]
+    },
+    {
+      "id": "q-03-103",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Why do we split data into training, validation and test sets?",
+      "answer": "Each set has a different job. The **training set** fits the model's parameters. The **validation set** is for decisions: comparing models, choosing hyperparameters and thresholds, deciding when to stop training. The **test set** gives one final, unbiased estimate after every decision is made.\n\nThe test set is touched once because every decision based on a score tunes my choices to that data. If I pick the best of 30 models on validation, its validation score is optimistic, partly luck. If I also tweak things after seeing the test score, I no longer have an honest number.\n\nHow I split matters too: stratified by class for classification, by time for time-ordered data, whole groups (such as one customer's rows) on one side, and de-duplicated before splitting.",
+      "checklist": [
+        "Training set fits the parameters",
+        "Validation set for model and hyperparameter choices",
+        "Test set for one final unbiased estimate",
+        "Test touched once: decisions made on a set make its score optimistic",
+        "Stratified, time-based or group split as the data requires",
+        "De-duplicate before splitting"
+      ],
+      "followups": [
+        "q-03-104",
+        "q-03-105"
+      ],
+      "learn": [
+        "3.1.2"
+      ]
+    },
+    {
+      "id": "q-03-104",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A team tries 30 feature sets, picks the one with the best test-set accuracy, and reports that accuracy as expected production performance. What's wrong?",
+      "options": [
+        {
+          "text": "Nothing: the test set was never used for training",
+          "why": "Choosing among 30 options by test score fits your choices to the test set, even without training on it."
+        },
+        {
+          "text": "The reported accuracy is optimistic, because the test set was used to choose the model",
+          "why": "Correct. The winner was picked partly for luck on those examples; the test set has become a validation set."
+        },
+        {
+          "text": "The test set should be larger than the training set",
+          "why": "The test set needs to be big enough for a precise estimate, not bigger than the training set."
+        },
+        {
+          "text": "They should report training accuracy instead",
+          "why": "Training accuracy is even more optimistic, because the model fitted those exact examples."
+        }
+      ],
+      "correct": 1,
+      "answer": "Selecting the best of many options on a set makes that set's score optimistically biased: part of why the winner won is chance on those particular examples. Selection should use a validation set or cross-validation, with the test set scored once at the end.",
+      "followups": [],
+      "learn": [
+        "3.1.2"
+      ]
+    },
+    {
+      "id": "q-03-106",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What are bias and variance?",
+      "answer": "Imagine training the same kind of model on many different training sets from the same source. **Bias** is how far its average prediction is from the truth: error from assumptions that are too simple, like a straight line fitted to curved data. **Variance** is how much its predictions change from one training set to another: a very flexible model fits the noise in its particular sample. On top of both sits **irreducible error** from noisy labels or information the features don't contain.\n\nFor squared error, expected test error = bias² + variance + irreducible error. More flexibility usually lowers bias and raises variance, so I aim for the complexity where validation error is lowest.",
+      "checklist": [
+        "Bias: systematic error from too-simple assumptions",
+        "Variance: sensitivity to the particular training sample",
+        "Irreducible error from noise",
+        "Error = bias² + variance + irreducible error for squared loss",
+        "Flexibility trades bias for variance"
+      ],
+      "followups": [
+        "q-03-107",
+        "q-03-108"
+      ],
+      "learn": [
+        "3.1.3"
+      ]
+    },
+    {
+      "id": "q-03-107",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your model has 2% training error and 25% validation error; similar systems reach about 3%. Which change is most likely to help?",
+      "options": [
+        {
+          "text": "Switch to a more flexible model",
+          "why": "The model already fits the training data almost perfectly; more flexibility raises variance further."
+        },
+        {
+          "text": "Get more training data or increase regularisation",
+          "why": "Correct. Both reduce variance, which the large train-validation gap points to."
+        },
+        {
+          "text": "Train for more epochs",
+          "why": "Training error is already low; training longer usually widens the gap."
+        },
+        {
+          "text": "Add more features",
+          "why": "More features give the model more ways to fit noise, raising variance."
+        }
+      ],
+      "correct": 1,
+      "answer": "Training error is close to the 3% reference while validation error is far above it: high variance (overfitting). More data, stronger regularisation, a simpler model or early stopping help. Before acting, check that the validation set comes from the same distribution as the training set, because a mismatch also opens a gap.",
+      "followups": [],
+      "learn": [
+        "3.1.3",
+        "3.1.4"
+      ]
+    },
+    {
+      "id": "q-03-110",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What's the difference between overfitting and underfitting, and how do you fix each?",
+      "answer": "**Overfitting** means the model learned patterns specific to its training data, noise included: a very good training score and a much worse validation score. **Underfitting** means the model is too simple to capture the real pattern, so it scores poorly on both.\n\nFor overfitting I'd try more training data, a simpler model or fewer features, regularisation (L1/L2, tree depth limits, dropout for networks), early stopping, and bagging-style ensembles. If the validation score looks too good to be true, I'd also check for leaky features or duplicates.\n\nFor underfitting: better features, a more flexible model, less regularisation, training longer, and checking for bugs such as labels misaligned with rows.",
+      "checklist": [
+        "Overfitting: good on training, poor on validation",
+        "Underfitting: poor on both",
+        "Overfitting fixes: data, simpler model, regularisation, early stopping, ensembles",
+        "Underfitting fixes: features, flexibility, less regularisation, train longer",
+        "Check for leakage or bugs"
+      ],
+      "followups": [
+        "q-03-111",
+        "q-03-108"
+      ],
+      "learn": [
+        "3.1.4"
+      ]
+    },
+    {
+      "id": "q-03-111",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which of these does NOT reduce overfitting?",
+      "options": [
+        {
+          "text": "Collecting more training data",
+          "why": "More data makes it harder to fit noise; usually the most reliable fix."
+        },
+        {
+          "text": "Increasing the regularisation strength",
+          "why": "Penalising large weights reduces variance."
+        },
+        {
+          "text": "Adding higher-degree polynomial features",
+          "why": "Correct. More flexibility lowers bias but raises variance, making overfitting worse."
+        },
+        {
+          "text": "Stopping training when validation loss starts rising",
+          "why": "Early stopping is a standard remedy."
+        }
+      ],
+      "correct": 2,
+      "answer": "Overfitting is too much flexibility for the data available. Higher-degree polynomial features add flexibility, which helps an underfitting model but worsens an overfitting one. The other three reduce variance.",
+      "followups": [],
+      "learn": [
+        "3.1.4"
+      ]
+    },
+    {
+      "id": "q-03-112",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You want a linear model that also shows which of 500 features you can drop. Which penalty suits this best?",
+      "options": [
+        {
+          "text": "L2 (ridge)",
+          "why": "Shrinks weights but rarely to exactly zero, so it doesn't select features."
+        },
+        {
+          "text": "L1 (lasso)",
+          "why": "Correct. It sets many weights exactly to zero; the surviving features are the selection."
+        },
+        {
+          "text": "No penalty, then drop the features with the smallest weights",
+          "why": "Unregularised weights depend on feature units and are unstable with correlated features; small doesn't mean useless."
+        },
+        {
+          "text": "Dropout",
+          "why": "A neural-network regulariser; it doesn't produce zero weights in a linear model."
+        }
+      ],
+      "correct": 1,
+      "answer": "L1 drives weights whose contribution is smaller than the penalty to exactly zero, giving a sparse model. If many features are correlated, elastic net is often better, because L1 alone tends to keep one feature of a correlated group fairly arbitrarily. Standardise the features first so the penalty treats them fairly.",
+      "followups": [
+        "q-03-114"
+      ],
+      "learn": [
+        "3.1.5"
+      ]
+    },
+    {
+      "id": "q-03-113",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your scikit-learn `LogisticRegression` model is overfitting. What do you do with `C`?",
+      "options": [
+        {
+          "text": "Increase C",
+          "why": "C is the inverse of regularisation strength; a larger C weakens regularisation and makes overfitting worse."
+        },
+        {
+          "text": "Decrease C",
+          "why": "Correct. A smaller C means stronger regularisation, which reduces variance."
+        },
+        {
+          "text": "Set C to 0 to switch regularisation off",
+          "why": "C must be positive. Since C is the inverse of strength, a tiny C means very strong regularisation, not none; switching regularisation off would make overfitting worse."
+        },
+        {
+          "text": "Leave C alone and change the solver",
+          "why": "The solver mainly affects how the optimum is found, not how strongly the weights are penalised."
+        }
+      ],
+      "correct": 1,
+      "answer": "`LogisticRegression`, `LinearSVC` and `SVC` take `C`, the inverse of regularisation strength, while `Ridge`, `Lasso` and `ElasticNet` take `alpha`, where bigger means stronger. `LogisticRegression` already applies L2 regularisation with C = 1.0 by default. Choose C by cross-validation over a log-spaced grid.",
+      "followups": [
+        "q-03-115"
+      ],
+      "learn": [
+        "3.1.5"
+      ]
+    },
+    {
+      "id": "q-03-116",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is k-fold cross-validation, and why use it instead of a single validation split?",
+      "answer": "I split the training data into k folds, usually 5 or 10. For each fold I train on the other k − 1 folds and score on that one, then report the mean and standard deviation of the k scores.\n\nCompared with one validation split, every example is used for validation once, so the estimate depends less on one lucky or unlucky split, and the spread tells me whether a difference between two models is bigger than the noise. That matters most with small datasets. The cost is k training runs.\n\nCross-validation is for choosing models and hyperparameters. Afterwards I refit the chosen configuration on all the training data and still score it once on a separate test set.",
+      "checklist": [
+        "k folds: train on k − 1, score on the held-out fold",
+        "Mean and spread of the scores",
+        "Uses all data and depends less on one split",
+        "Cost of k training runs",
+        "Refit on all training data; separate test set"
+      ],
+      "followups": [
+        "q-03-117",
+        "q-03-118"
+      ],
+      "learn": [
+        "3.1.6"
+      ]
+    },
+    {
+      "id": "q-03-117",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You're forecasting daily order volume from two years of history. Which cross-validation scheme is right?",
+      "options": [
+        {
+          "text": "`KFold` with `shuffle=True`",
+          "why": "Shuffling puts later days in training and earlier days in validation, which production never allows."
+        },
+        {
+          "text": "`StratifiedKFold`",
+          "why": "Stratification balances class labels; it does nothing about time order, and this is a regression target."
+        },
+        {
+          "text": "`TimeSeriesSplit`",
+          "why": "Correct. It always trains on earlier days and validates on later ones, as production will."
+        },
+        {
+          "text": "Leave-one-out",
+          "why": "Each validation day is predicted from all other days, including later ones, so the future leaks in."
+        }
+      ],
+      "correct": 2,
+      "answer": "A forecaster is always used on the future, so validation data must come after training data. `TimeSeriesSplit` uses an expanding window: train on the first part, validate on the next, then grow the training window. Features must also use only data available at each prediction date, or the future leaks in through them.",
+      "followups": [],
+      "learn": [
+        "3.1.6",
+        "3.1.7"
+      ]
+    },
+    {
+      "id": "q-03-120",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is data leakage? Give some examples.",
+      "answer": "Data leakage is when the model gets information during training or evaluation that it won't have when making real predictions, so the offline score is better than its real performance. Common forms:\n\n- **Target leakage:** a feature recorded after or because of the outcome, like `cancellation_reason` in a churn model.\n- **Fitting before the split:** a scaler, feature selection or SMOTE oversampling fitted on all the data.\n- **Overlap across splits:** duplicate rows, or the same customer in both train and test.\n- **Time leakage:** a random split of time-ordered data, so the model trains on the future.\n- **Reusing the test set** for decisions.\n\nThe test for any feature: would I know this value at the moment I need the prediction?",
+      "checklist": [
+        "Information unavailable at prediction time",
+        "Inflated offline scores",
+        "Target leakage example",
+        "Preprocessing or oversampling before the split",
+        "Duplicates or groups across splits",
+        "Time leakage"
+      ],
+      "followups": [
+        "q-03-121",
+        "q-03-122"
+      ],
+      "learn": [
+        "3.1.7"
+      ]
+    },
+    {
+      "id": "q-03-121",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You're predicting, at the moment a support ticket is created, whether it will be escalated. Which feature leaks the target?",
+      "options": [
+        {
+          "text": "Length of the ticket's first message",
+          "why": "Known when the ticket is created."
+        },
+        {
+          "text": "The customer's plan tier",
+          "why": "Known when the ticket is created."
+        },
+        {
+          "text": "Number of agent replies on the ticket",
+          "why": "Correct. It is only known as the ticket progresses, and escalated tickets get more replies, so it partly encodes the outcome."
+        },
+        {
+          "text": "Hour of day the ticket was opened",
+          "why": "Known when the ticket is created."
+        }
+      ],
+      "correct": 2,
+      "answer": "Leakage depends on when the prediction is made. At creation the reply count is zero for every ticket; in historical data it was filled in afterwards and is higher for escalated tickets. The model learns to rely on it, looks excellent offline, and fails in production where the value isn't available yet.",
+      "followups": [],
+      "learn": [
+        "3.1.7"
+      ]
+    },
+    {
+      "id": "q-03-125",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "In which of kNN, k-means and Naive Bayes would scaling help, and why?",
+      "answer": "**kNN: yes.** It classifies by Euclidean distance to neighbours, so a feature with a large range, like income in rupees, dominates the distance and a feature like age is effectively ignored. Standardising lets every feature contribute.\n\n**k-means: yes**, for the same reason. Points are assigned to the nearest centroid by distance, so clusters form mostly along the biggest-range feature.\n\n**Naive Bayes: largely no.** Gaussian Naive Bayes models each feature separately for each class, with its own mean and variance. Rescaling a feature changes every class's likelihood by the same factor, so the predicted class stays the same. Multinomial and Bernoulli Naive Bayes expect counts or 0/1 values, so standardising would actually break them.\n\nWhenever I do scale, I fit the scaler on training data only.",
+      "checklist": [
+        "kNN distances dominated by large-range features",
+        "k-means centroid distances: same problem",
+        "Gaussian NB: per-feature, per-class mean and variance",
+        "Rescaling affects every class equally",
+        "Multinomial/Bernoulli NB expect counts or binary values",
+        "Fit the scaler on training data only"
+      ],
+      "followups": [
+        "q-03-126",
+        "q-03-127"
+      ],
+      "learn": [
+        "3.1.8"
+      ]
+    },
+    {
+      "id": "q-03-126",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your prediction service standardises each incoming batch of requests with a `StandardScaler` fitted on that batch, then calls the model. What's the problem?",
+      "options": [
+        {
+          "text": "Nothing: every batch ends up with mean 0 and standard deviation 1, as in training",
+          "why": "The model's weights were learned for features scaled with the training mean and standard deviation; per-batch statistics are different numbers."
+        },
+        {
+          "text": "The same request gets different scaled values depending on the rest of its batch, so inputs no longer match what the model was trained on",
+          "why": "Correct. The fitted scaler is part of the model; production must apply the training mean and standard deviation, not values recomputed live."
+        },
+        {
+          "text": "`StandardScaler` should be replaced with `MinMaxScaler` in production",
+          "why": "Any scaler refitted on live batches has the same problem; the scaler type isn't the issue."
+        },
+        {
+          "text": "It leaks the labels of production requests into the model",
+          "why": "Scalers don't use labels and nothing is being trained; the problem is a mismatch with training, not leakage."
+        }
+      ],
+      "correct": 1,
+      "answer": "This is train-serving skew. The model expects each feature transformed with the mean and standard deviation of the training data. Refitting on each batch makes a request's scaled values depend on which batch it arrived in; a batch of one row would have every feature scaled to 0. Fit the scaler once on training data, save it with the model (ideally the whole `Pipeline` as one object), and apply that fitted transform in production.",
+      "followups": [
+        "q-03-127"
+      ],
+      "learn": [
+        "3.1.8"
+      ]
+    },
+    {
+      "id": "q-03-127",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What's the difference between standardisation and min-max scaling, and what data do you fit the scaler on?",
+      "answer": "**Standardisation** subtracts the mean and divides by the standard deviation, giving mean 0 and standard deviation 1. It isn't bounded, and it's my default for most models. **Min-max scaling** maps the training minimum to 0 and the maximum to 1. It's useful when a bounded range is needed, but one outlier squashes everything else into a narrow band, and new values outside the training range map outside [0, 1]. With heavy outliers, robust scaling with the median and interquartile range is an alternative.\n\nI fit the scaler on the **training data only** and apply that same fitted transform to validation, test and production data. In cross-validation it goes inside a `Pipeline`, and I save it with the model so production uses exactly the same numbers.",
+      "checklist": [
+        "Standardisation: mean 0, standard deviation 1",
+        "Min-max: [0, 1] from the training min and max",
+        "Min-max is sensitive to outliers",
+        "Robust scaling as an alternative",
+        "Fit on training data only, same transform everywhere else",
+        "Inside a Pipeline, saved with the model"
+      ],
+      "followups": [],
+      "learn": [
+        "3.1.8",
+        "3.1.7"
+      ]
+    },
+    {
+      "id": "q-03-128",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Which algorithms need feature scaling, which don't, and why?",
+      "answer": "It depends on whether the algorithm compares feature **magnitudes** (distances, penalties, gradient steps) or only the **order** of values within one feature.\n\n**Needs scaling:**\n\n- **kNN and k-means:** they use Euclidean distance, so the feature with the largest range dominates. Income in rupees would drown out age.\n- **SVM, especially with an RBF kernel:** the kernel is built on distances.\n- **PCA:** it finds directions of maximum variance, so a feature with a large variance just from its units takes over the components.\n- **Regularised linear and logistic regression (ridge, lasso):** the penalty compares weights whose size depends on each feature's units, so unscaled features are penalised unequally.\n- **Anything trained by gradient descent, including neural networks:** very different scales stretch the loss surface into a long narrow valley, so one learning rate is too big for some weights and too small for others and training converges slowly.\n\n**Doesn't need it:**\n\n- **Decision trees, random forests, gradient-boosted trees:** each split compares one feature with a threshold, and any order-preserving transform keeps the same possible splits.\n- **Naive Bayes:** Gaussian NB fits a mean and variance per feature per class, so rescaling doesn't change the predicted class. Multinomial and Bernoulli NB expect counts or 0/1 values, so standardising would break them.\n\nWhenever I scale, I fit the scaler on the training data only, inside a `Pipeline` for cross-validation, and save it with the model so production applies the same transform.",
+      "checklist": [
+        "Distance-based methods (kNN, k-means, RBF SVM) need it because the largest-range feature dominates",
+        "PCA needs it because it follows variance, which depends on units",
+        "Regularised linear models need it because the penalty compares weights across features",
+        "Gradient-descent training converges slowly on unscaled features",
+        "Tree-based models don't need it: splits depend only on the order of values",
+        "Naive Bayes generally doesn't; standardising breaks multinomial/Bernoulli NB",
+        "Fit the scaler on training data only and ship it with the model"
+      ],
+      "followups": [
+        "q-03-125",
+        "q-03-127"
+      ],
+      "learn": [
+        "3.1.8"
+      ]
+    },
+    {
+      "id": "q-03-129",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What's the difference between a parametric and a non-parametric model? Give examples.",
+      "answer": "A **parametric** model has a fixed number of parameters no matter how much data I train it on. Linear and logistic regression have one weight per feature plus an intercept. Training compresses the data into those numbers, so prediction is cheap and I don't need the training data afterwards. The catch is the assumed shape: if the real relationship isn't linear, a linear model has high bias.\n\nA **non-parametric** model grows with the data. kNN keeps the whole training set and predicts from the nearest points; an unrestricted decision tree adds splits as data grows. They assume less about the shape, so they fit complex patterns, but they need more data, overfit more easily and can be slow at prediction time, since plain kNN compares each query with every stored point.\n\n\"Non-parametric\" doesn't mean no parameters, just no fixed number of them.",
+      "checklist": [
+        "Parametric: fixed number of parameters",
+        "Linear or logistic regression as examples",
+        "Fixed shape assumption can mean high bias",
+        "Non-parametric: complexity grows with data",
+        "kNN or decision tree as examples",
+        "Needs more data, overfits more, can be slow to predict"
+      ],
+      "followups": [
+        "q-03-130"
+      ],
+      "learn": [
+        "3.1.1",
+        "3.1.3"
+      ]
+    },
+    {
+      "id": "q-03-130",
+      "topic": "3.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What does the no free lunch theorem imply for choosing a model?",
+      "options": [
+        {
+          "text": "Deep learning beats classical models given enough data",
+          "why": "The theorem says the opposite of any universal winner; no algorithm is best on every problem."
+        },
+        {
+          "text": "No algorithm is best for every problem, so compare candidates on validation data for your problem",
+          "why": "Correct. Averaged over all possible problems no algorithm wins; performance depends on how well its assumptions fit your data."
+        },
+        {
+          "text": "Every model reaches the same accuracy on any given dataset",
+          "why": "It is about averages over all possible problems; on a specific dataset, models differ a lot."
+        },
+        {
+          "text": "More complex models always cost more to train than they gain",
+          "why": "The theorem says nothing about training cost."
+        }
+      ],
+      "correct": 1,
+      "answer": "Averaged over every possible problem, no learning algorithm outperforms any other; an algorithm does well only where its assumptions match the data. So there is no universally best model: start with a simple baseline, try a few suitable candidates, and let validation decide.",
+      "followups": [],
+      "learn": [
+        "3.1.1"
+      ]
+    },
+    {
+      "id": "q-03-105",
+      "topic": "3.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "You've looked at test scores many times while tuning. How do you get an honest estimate now, and how would you set things up next time?",
+      "answer": "First, I'd be honest that the test set has effectively become a validation set: a score reported from it is optimistic, by an amount I can't measure.\n\n**An honest estimate now:**\n- Best: a **fresh holdout**. Newly labelled data, or the most recent period of production data that was never in my splits, drawn the way production traffic is.\n- If new data is impossible: **nested cross-validation** on everything I have. An inner loop repeats my tuning procedure, an outer loop scores it on folds the inner loop never saw, so it estimates the whole tune-then-train procedure rather than one lucky configuration. It only covers tuning I can automate; choices I made by eye can't be repeated inside the loop.\n\n**Next time:**\n- Select models and hyperparameters with cross-validation on the training data, or a separate validation set.\n- Freeze the test set at the start and score it once, on the final model.\n- Log every experiment, so it's clear which data each decision was made on.\n\nThe same discipline applies to prompts: iterate on a dev set and keep a held-out set that I only run before a release.",
+      "checklist": [
+        "Test set now acts as validation: its score is optimistic",
+        "Fresh holdout of new or recent data",
+        "Nested cross-validation as the fallback",
+        "Manual choices can't be repeated inside nested CV",
+        "Next time: select with CV, score the test set once",
+        "Dev set vs held-out set for prompt iteration"
+      ],
+      "followups": [],
+      "learn": [
+        "3.1.2",
+        "3.1.6"
+      ]
+    },
+    {
+      "id": "q-03-108",
+      "topic": "3.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How do you tell from training and validation error whether a model has a bias problem or a variance problem, and what do you do about each?",
+      "answer": "I compare both errors with a reference: the error I can reasonably hope for, such as human performance or a strong existing system.\n\n- **High bias:** training error itself is far above the reference, and validation error is close to it. Say train 15%, validation 16%, against a reference of 5%. Fixes: a more flexible model, better features, less regularisation, training longer. More data alone won't help much.\n- **High variance:** training error near the reference, validation much higher, say 1% and 12%. Fixes: more data, stronger regularisation, a simpler model or fewer features, early stopping, bagging.\n- **Both:** high training error and a big gap on top.\n\nTo decide whether collecting more data is worth it, I plot **learning curves**: training and validation error against training-set size. If both flatten out together at a high error, it's bias and more data won't help; a gap that narrows as data grows means more data will.\n\nOne check before calling a gap variance: does validation come from the **same distribution** as training? A later time period or a different client opens a gap too. A small held-out slice of the training distribution tells the two apart.",
+      "checklist": [
+        "Compare with a reference error",
+        "High bias: high training error, small gap",
+        "High variance: low training error, large gap",
+        "Bias fixes: flexibility, features, less regularisation",
+        "Variance fixes: data, regularisation, simpler model, early stopping",
+        "Learning curves show whether more data helps",
+        "Distribution mismatch can also cause a gap"
+      ],
+      "followups": [
+        "q-03-109"
+      ],
+      "learn": [
+        "3.1.3",
+        "3.1.4"
+      ]
+    },
+    {
+      "id": "q-03-109",
+      "topic": "3.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Explain the bias-variance trade-off using a fine-tuned model that memorised its training set.",
+      "answer": "Say I fine-tune a model with LoRA on 300 support answers for ten epochs. Training loss goes to almost zero, but validation loss bottoms out after a couple of epochs and then rises. In testing, the model repeats training answers word for word and does badly on paraphrased questions.\n\nThat's **high variance**. With few examples and many passes over them, the adapter has enough capacity to memorise those 300 examples, phrasing and noise included, instead of learning the general pattern. A different 300 examples would give a noticeably different model.\n\nThe fixes are the usual variance fixes: **stop earlier**, keeping the checkpoint with the lowest validation loss; **more and more varied examples**; **fewer trainable parameters**, such as a smaller adapter; or a **lower learning rate**.\n\nThe opposite failure is **high bias**: training loss stays high and the model never fits even the training set. Then I'd train for more steps, raise the learning rate or add capacity. Either way, the diagnosis is the same as for a classical model: compare training loss with validation loss on held-out examples.",
+      "checklist": [
+        "Training loss near zero while validation loss rises",
+        "Verbatim recall, failure on paraphrases",
+        "Diagnosis: high variance, memorisation",
+        "Early stopping on validation loss",
+        "More varied data, fewer trainable parameters, lower learning rate",
+        "Underfitting counterpart: training loss stays high"
+      ],
+      "followups": [],
+      "learn": [
+        "3.1.3",
+        "3.1.4",
+        "15.4.2"
+      ]
+    },
+    {
+      "id": "q-03-114",
+      "topic": "3.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Why does L1 regularisation produce sparse weights while L2 doesn't? Where does elastic net fit in?",
+      "answer": "There are two ways to see it.\n\n**Geometry.** Regularised training is equivalent to minimising the data loss within a budget on the weights. With two weights, the L1 budget |w₁| + |w₂| ≤ t is a diamond with its corners on the axes; the L2 budget w₁² + w₂² ≤ t is a circle. The solution is where the loss contours, ellipses around the unregularised optimum, first touch the region. The diamond's corners stick out, so first contact is often at a corner, where one weight is exactly zero. A circle has no corners, so both weights usually stay non-zero, just smaller.\n\n**Gradient.** L2's pull towards zero is 2λw, which fades as w shrinks, so weights get small but not zero. L1 pulls with constant strength λ however small the weight is, so any weight whose benefit to the loss is smaller than λ is pushed to exactly zero.\n\nSo L1 does feature selection, while L2 shrinks everything and spreads weight across correlated features. L1's weakness is correlated features: it keeps one fairly arbitrarily, and the choice can flip between samples. **Elastic net** adds both penalties: sparse like L1, but it keeps correlated groups together and is more stable. scikit-learn's `ElasticNet` takes `alpha` for strength and `l1_ratio` for the mix.",
+      "checklist": [
+        "Constraint view: L1 diamond vs L2 circle",
+        "Contact at a corner gives exact zeros",
+        "L2's pull fades with the weight; L1's is constant",
+        "L1 selects features; L2 shrinks and spreads",
+        "L1 unstable with correlated features",
+        "Elastic net combines both penalties"
+      ],
+      "followups": [
+        "q-03-115"
+      ],
+      "learn": [
+        "3.1.5"
+      ]
+    },
+    {
+      "id": "q-03-115",
+      "topic": "3.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How do you choose the regularisation strength, and what do you need to do to the features first?",
+      "answer": "I choose it by cross-validation, searching a log-spaced grid, say 0.001 to 100 in factors of 10, because the useful range spans orders of magnitude, then refining around the best value. Too small and the model overfits; too large and every weight is pushed towards zero and it underfits.\n\nWatch the **naming** in scikit-learn: `Ridge`, `Lasso` and `ElasticNet` take `alpha`, where bigger is stronger; `LogisticRegression` and the SVMs take `C`, the inverse, so bigger C is weaker.\n\n**Scale the features first.** The penalty treats all weights equally, but a weight's size depends on its feature's units: income in rupees needs a tiny weight, the same income in lakhs a weight 100,000 times bigger, which gets penalised far more. Standardising makes the penalty fair across features.\n\nI put the scaler and the model in one `Pipeline` and tune the whole pipeline with `GridSearchCV`, so the scaler is refitted inside each fold. The best CV score is still slightly optimistic because it was selected, so the final number comes from the untouched test set.",
+      "checklist": [
+        "Cross-validation over a log-spaced grid",
+        "Too small overfits, too large underfits",
+        "alpha vs C naming: C is the inverse",
+        "Standardise features because the penalty depends on units",
+        "Scaler inside a Pipeline, refitted per fold",
+        "Best CV score is optimistic; test set gives the final number"
+      ],
+      "followups": [],
+      "learn": [
+        "3.1.5",
+        "3.1.6",
+        "3.1.8"
+      ]
+    },
+    {
+      "id": "q-03-118",
+      "topic": "3.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "You're building an intent classifier from 2,000 labelled messages that come from 300 conversations, and only 4% of messages are 'cancel subscription'. How do you set up validation?",
+      "answer": "Two properties of the data drive the setup.\n\n**Grouping.** Messages from one conversation share wording and context. Split across train and validation, the model can recognise the conversation rather than the intent, and scores look better than they will for new users. So the unit of splitting is the conversation: none appears on both sides.\n\n**Imbalance.** 4% of 2,000 is 80 'cancel' messages. A random fold could get too few to measure recall sensibly, so I want class proportions balanced across folds.\n\nSo I'd first hold out a test set, split by conversation, then use `StratifiedGroupKFold` on the rest with conversation ids as groups, 5 folds, shuffled.\n\nI'd report precision, recall and F1 per class, especially for 'cancel', not accuracy, which would be 96% for a model that never predicts cancel. With only a dozen or so cancel messages per validation fold, the spread across folds will be wide, so small differences between models aren't meaningful.\n\nAny preprocessing that learns from data goes in a `Pipeline` so it's fitted per fold. If the messages span a long period, I'd also check a time-based split, because intents drift.",
+      "checklist": [
+        "Split by conversation (groups)",
+        "Stratify for the rare class",
+        "StratifiedGroupKFold",
+        "Separate test set, also grouped",
+        "Per-class metrics rather than accuracy",
+        "Wide spread across folds with few positives",
+        "Preprocessing inside a Pipeline"
+      ],
+      "followups": [
+        "q-03-119"
+      ],
+      "learn": [
+        "3.1.6",
+        "3.1.7",
+        "3.3.2"
+      ]
+    },
+    {
+      "id": "q-03-119",
+      "topic": "3.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Why must preprocessing happen inside cross-validation, and how do you do that in scikit-learn?",
+      "answer": "Any step that learns from data is part of the model: a scaler's mean and standard deviation, an imputer's medians, a TF-IDF vocabulary, feature selection, target encoding, oversampling. If I fit it on the whole dataset before cross-validating, every validation fold has already influenced it, so the scores are optimistic.\n\nHow much it matters depends on the step. A scaler fitted on all data usually leaks little. Steps that use the labels can leak a lot: with 10,000 pure-noise features and random labels, selecting the 20 features most associated with the labels on all rows and then cross-validating gives accuracy far above 50%, on data where nothing can beat chance.\n\nThe fix is a `Pipeline`, so `cross_val_score` refits every step on each fold's training part:\n\n```python\npipe = make_pipeline(StandardScaler(), SelectKBest(f_classif, k=20), LogisticRegression())\nscores = cross_val_score(pipe, X, y, cv=StratifiedKFold(5, shuffle=True, random_state=0))\n```\n\nFor resampling such as SMOTE I use imbalanced-learn's `Pipeline`, which applies samplers only during fitting. The same pipeline object is what I tune with `GridSearchCV` and save for production, so training and serving apply identical preprocessing.",
+      "checklist": [
+        "Data-fitted steps are part of the model",
+        "Fitting on all data lets validation folds influence it",
+        "Label-using steps such as feature selection leak most",
+        "Pipeline refits every step per fold",
+        "imbalanced-learn Pipeline for samplers",
+        "Same pipeline saved for serving"
+      ],
+      "followups": [],
+      "learn": [
+        "3.1.6",
+        "3.1.7"
+      ]
+    },
+    {
+      "id": "q-03-122",
+      "topic": "3.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Your churn model had 98% validation accuracy. In production it's getting about 60%. How do you investigate?",
+      "context": "Monthly customer snapshots from the last two years, split randomly 80/20. About 20 features from the CRM and billing systems. The validation set was used to choose the model; there is no separate test set.",
+      "answer": "**Clarify first.** What's the churn rate, and how is production accuracy measured, including how long after a prediction the label is known? With a low churn rate accuracy is misleading, so I'd also look at precision and recall for churners. But a drop this big points at the offline setup.\n\n**Look for leakage, likeliest first:**\n1. **Time and groups.** A random split of monthly snapshots trains on later months and validates on earlier ones, with the same customer on both sides. I'd re-evaluate with a time-based split: train up to month M, validate on later months.\n2. **Target leakage.** For each feature: is it known at prediction time? 'Days since last login' computed at extract time, or 'retention offer made', can be filled in after the customer decided to leave. One dominant feature importance is a red flag.\n3. **Preprocessing** fitted on all data, or **duplicate rows** across the split.\n\n**Rule out non-leakage causes:** train-serving skew (a feature computed differently live) and drift, by comparing feature distributions in validation and production.\n\n**Fix and prove it:** drop leaky features, rebuild with point-in-time-correct features in one `Pipeline`, and evaluate on a time-based holdout never used for selection. If that score is close to production's, the offline setup now reflects reality.",
+      "checklist": [
+        "Clarify base rate and how production is measured",
+        "Time-based split instead of random",
+        "Same customer across splits",
+        "Check each feature's availability at prediction time",
+        "Preprocessing or duplicates across the split",
+        "Rule out train-serving skew and drift",
+        "Re-evaluate on an untouched time-based holdout"
+      ],
+      "followups": [
+        "q-03-123",
+        "q-03-119"
+      ],
+      "learn": [
+        "3.1.7",
+        "3.1.2",
+        "3.1.6"
+      ]
+    },
+    {
+      "id": "q-03-123",
+      "topic": "3.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Your spam classifier scores 0.98 F1 in cross-validation. Looking at the data, you notice many emails are forwarded copies, or the same template with a different name filled in. Why does that matter, and what do you do?",
+      "answer": "**Why it matters.** If copies or near-copies of an email land in both the training and validation folds, the model is graded on messages it has effectively already seen. A flexible model can memorise them, so the 0.98 partly measures recall of training examples, not how well it handles a new spam campaign.\n\n**Measure the overlap.** Normalise the text (case, whitespace, signatures, the filled-in names), hash it to find exact duplicates, and use MinHash or embedding similarity for near-duplicates. Then count how many validation emails have a match in the training part.\n\n**Fix the split.**\n- Remove exact duplicates before splitting.\n- Treat each cluster of near-duplicates (one template, one forwarded thread) as a group and use `StratifiedGroupKFold`, so a cluster never sits on both sides. Grouping keeps the examples for training instead of deleting them.\n- Make the test set look like production. If the same templates really do recur in live traffic, part of the advantage is real, but the number I care most about is performance on campaigns the model hasn't seen.\n\n**Prove it.** Re-run cross-validation with the grouped split and compare. A clear drop confirms the duplicates were inflating the score, and the grouped number is the one I'd report.",
+      "checklist": [
+        "Near-copies on both sides of the split inflate the score",
+        "Normalise and hash for exact duplicates",
+        "MinHash or embedding similarity for near-duplicates",
+        "Remove exact duplicates before splitting",
+        "Near-duplicate clusters kept together as groups",
+        "Production repeats vs unseen campaigns",
+        "Compare grouped and random split scores"
+      ],
+      "followups": [],
+      "learn": [
+        "3.1.7",
+        "3.1.2",
+        "3.1.6"
+      ]
+    },
+    {
+      "id": "q-03-124",
+      "topic": "3.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Your new prompt for an LLM ticket classifier scores 96% on your 200-example eval set, but support agents say it's no better than the old prompt. You find its few-shot examples were taken from the eval set. What do you do?",
+      "answer": "**Why the score is wrong.** An eval example that is also a few-shot example has its answer in the prompt, so the model only has to copy it. Paraphrases and near-duplicates of the few-shot examples help the same way. The 96% partly measures copying, and the old prompt didn't get that advantage, so the comparison is unfair too.\n\n**Measure the overlap.** Exact matches by hashing normalised text; near-duplicates by MinHash or embedding similarity. Any fine-tuning data gets the same check.\n\n**Fix the process.**\n- Separate pools: few-shot examples, a dev set for iterating on the prompt, and a frozen held-out set.\n- Version the eval set and check overlap automatically before every run.\n- We've iterated on these 200 examples many times, so the prompt may be overfitted to them as well. The held-out set should be fresh: newly labelled recent tickets.\n\n**Prove it.** Run both prompts on the clean held-out set with per-class metrics and confidence intervals. With 200 examples a 95% interval is several points wide (about ±5 points at 85% accuracy), so small differences aren't significant. If the new prompt still isn't better, that matches what the agents see.",
+      "checklist": [
+        "Few-shot examples in the eval set let the model copy answers",
+        "Near-duplicates count too",
+        "Unfair comparison with the old prompt",
+        "Overlap check with hashes and near-duplicate methods",
+        "Separate few-shot pool, dev set and frozen held-out set",
+        "Fresh held-out data because of prompt overfitting",
+        "Compare both prompts with confidence intervals"
+      ],
+      "followups": [],
+      "learn": [
+        "3.1.7",
+        "3.1.2",
+        "6.1.2",
+        "11.1.2",
+        "11.1.4"
+      ]
+    },
+    {
+      "id": "q-03-131",
+      "topic": "3.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Your logistic regression intent classifier on bag-of-words features gets 72% accuracy on training data and 71% on validation. Support staff labelling the same messages agree with each other about 95% of the time. What's going on, and what do you do?",
+      "context": "About 8,000 labelled messages, 10 intents; the largest intent is 30% of messages. Default `LogisticRegression` settings.",
+      "answer": "**Diagnosis.** Training and validation scores are almost the same, so this isn't overfitting. Both are far below the roughly 95% that agreement between staff suggests is reachable, so it's **high bias**: the model can't even fit the data it was trained on. It has learned something, since always predicting the largest intent would score about 30%, but not enough.\n\n**Check for bugs first.** Underfitting this clear can be a pipeline problem: labels misaligned with rows after a join or shuffle, the text column dropped or truncated, a vocabulary so small that most words are ignored. I'd trace a few rows end to end and look at the per-class confusion matrix.\n\n**Then add capacity:**\n- **Better representations:** sentence embeddings instead of word counts capture paraphrases that bag-of-words misses; a linear model on embeddings is often much stronger.\n- **Less regularisation:** `LogisticRegression` applies L2 with C = 1.0 by default, so I'd try larger C values, chosen by cross-validation.\n- **A more flexible model** if a linear boundary is the limit.\n\n**What not to do first:** collect more data. A learning curve here would show both curves flat and close together, and more data doesn't rescue a model that can't fit its training set.\n\n**Prove it.** After each change, track training and validation scores with cross-validation: training should rise towards the reference without opening a large gap. Then score the final model once on the test set.",
+      "checklist": [
+        "Small gap with both scores low: high bias",
+        "Human agreement as reference; majority-class baseline",
+        "Check for pipeline bugs first",
+        "Better representations such as sentence embeddings",
+        "Less regularisation: larger C",
+        "More flexible model",
+        "More data won't help: flat learning curves",
+        "Track train and validation with CV, then test once"
+      ],
+      "followups": [
+        "q-03-108"
+      ],
+      "learn": [
+        "3.1.3",
+        "3.1.4",
+        "3.1.5"
+      ]
+    },
+    {
+      "id": "q-03-201",
+      "topic": "3.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A teammate says: \"Logistic regression predicts a continuous number, so we can't use it for spam detection.\" Which reply is correct?",
+      "options": [
+        {
+          "text": "Logistic regression is a classifier: it outputs the probability of the positive class, and a threshold turns that into spam or not spam",
+          "why": "Correct. The sigmoid maps a linear score to a probability in (0, 1); the name comes from regressing the log-odds."
+        },
+        {
+          "text": "They are right; use linear regression and round its output to 0 or 1",
+          "why": "Linear regression is the wrong tool here: its output is unbounded and its squared-error fit is not designed for 0/1 labels."
+        },
+        {
+          "text": "They are right; logistic regression only works for numeric targets such as prices",
+          "why": "That describes linear regression. Logistic regression is trained on class labels with log loss."
+        },
+        {
+          "text": "Logistic regression outputs class labels only, with no probabilities",
+          "why": "The opposite: its direct output is a probability; the label comes from applying a threshold."
+        }
+      ],
+      "correct": 0,
+      "answer": "Logistic regression is a **classification** model despite its name. It computes a linear score z = wᵀx + b and passes it through the sigmoid, so the output is P(spam | x), a number between 0 and 1. A threshold (0.5 by default, tunable) turns that into a label. \"Regression\" refers to the log-odds, log(p / (1 − p)), being a linear function of the features.",
+      "followups": [
+        "q-03-221"
+      ],
+      "learn": [
+        "3.2.2"
+      ]
+    },
+    {
+      "id": "q-03-202",
+      "topic": "3.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A random forest regressor is trained on flat prices between ₹20 lakh and ₹2 crore. You ask it to price a flat far larger than any in the training data. What will it predict?",
+      "options": [
+        {
+          "text": "A price inside the training range, close to what it predicts for the largest training flats",
+          "why": "Correct. Each tree predicts a leaf average of training targets, and the forest averages those, so it cannot go beyond the training range."
+        },
+        {
+          "text": "A price above ₹2 crore, continuing the trend in the training data",
+          "why": "That is what linear regression would do. Trees have no trend to continue; beyond the data their prediction goes flat."
+        },
+        {
+          "text": "An error, because the input lies outside the training range",
+          "why": "Every input falls into some leaf of every tree, so a prediction is always returned."
+        },
+        {
+          "text": "A different random price each time you call predict",
+          "why": "A trained forest is deterministic at prediction time; the randomness is only in training."
+        }
+      ],
+      "correct": 0,
+      "answer": "A regression tree predicts the average target of the training rows in the leaf an input lands in, and a random forest averages those leaf values across trees. So every prediction lies within the range of training targets. For inputs beyond the training data, the input simply falls into the outermost leaves, and the prediction goes flat. If you need to extrapolate a trend, use a model that can (such as linear regression), or predict a quantity that stays in range, such as price per square foot.",
+      "followups": [
+        "q-03-224"
+      ],
+      "learn": [
+        "3.2.3",
+        "3.2.4"
+      ]
+    },
+    {
+      "id": "q-03-203",
+      "topic": "3.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which statement about kNN and k-means is correct?",
+      "options": [
+        {
+          "text": "kNN is supervised and its k is the number of neighbours that vote; k-means is unsupervised and its k is the number of clusters",
+          "why": "Correct. Same letter, different meanings and different families of algorithm."
+        },
+        {
+          "text": "Both are clustering algorithms; kNN is simply the faster one",
+          "why": "kNN is a supervised predictor that needs labels; it does not cluster anything."
+        },
+        {
+          "text": "kNN learns k centroids during training and k-means stores all training points",
+          "why": "Swapped: k-means learns centroids; kNN stores the training data and does its work at prediction time."
+        },
+        {
+          "text": "Both need labelled data, but k-means only needs labels for the centroids",
+          "why": "k-means uses no labels at all."
+        }
+      ],
+      "correct": 0,
+      "answer": "**kNN** is supervised: it predicts a label or value for a new point from its k nearest labelled training points. **k-means** is unsupervised: it groups unlabelled points into k clusters by iteratively assigning points to the nearest centroid and moving each centroid to the mean of its points. They share only the idea of distance.",
+      "followups": [
+        "q-03-230"
+      ],
+      "learn": [
+        "3.2.7",
+        "3.2.9"
+      ]
+    },
+    {
+      "id": "q-03-204",
+      "topic": "3.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In a multinomial Naive Bayes spam filter trained without smoothing, the word \"invoice\" never appeared in any spam training email. What happens to a new email containing \"invoice\"?",
+      "options": [
+        {
+          "text": "Its spam probability becomes exactly 0, whatever other words it contains",
+          "why": "Correct. P(invoice | spam) is estimated as 0, and multiplying by 0 wipes out all the other evidence."
+        },
+        {
+          "text": "The word is ignored, because it has no effect on either class",
+          "why": "It is not ignored: it appeared in ham emails, so it has a non-zero ham probability and a zero spam probability."
+        },
+        {
+          "text": "The email is classified as spam, because unseen words are suspicious",
+          "why": "Naive Bayes has no such rule; the zero pushes the email towards ham, not spam."
+        },
+        {
+          "text": "Training fails with a division-by-zero error",
+          "why": "The estimate is count / total = 0 / total, which is 0, not a division by zero."
+        }
+      ],
+      "correct": 0,
+      "answer": "Without smoothing, P(word | class) = count / total words in the class, so an unseen word gets probability 0, and the product of probabilities for that class becomes 0. **Laplace (additive) smoothing** fixes this by adding a pseudo-count α (1 for Laplace) to every word count: (count + α) / (total + α·|V|), where |V| is the vocabulary size.",
+      "followups": [
+        "q-03-229"
+      ],
+      "learn": [
+        "3.2.8"
+      ]
+    },
+    {
+      "id": "q-03-205",
+      "topic": "3.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You increase C in a soft-margin SVM from 0.1 to 100. What is the most likely effect?",
+      "options": [
+        {
+          "text": "A wider margin and stronger regularisation",
+          "why": "That is what decreasing C does: violations get cheaper, so the margin widens."
+        },
+        {
+          "text": "A narrower margin that fits the training data more closely, with a higher risk of overfitting",
+          "why": "Correct. C is the price of each margin violation, so a large C makes the model avoid violations at the cost of margin width."
+        },
+        {
+          "text": "The kernel changes from linear to RBF",
+          "why": "C and the kernel are independent settings."
+        },
+        {
+          "text": "No change, because C only affects training speed",
+          "why": "C is a regularisation trade-off and changes the learned boundary."
+        }
+      ],
+      "correct": 1,
+      "answer": "The soft-margin SVM minimises ½‖w‖² + C·Σξi: margin width against the total slack (violations). A **large C** makes violations expensive, so the optimiser accepts a narrower margin to classify more training points correctly: lower bias, higher variance. A **small C** tolerates violations and keeps a wide margin, which is stronger regularisation. C is chosen by cross-validation.",
+      "followups": [
+        "q-03-227"
+      ],
+      "learn": [
+        "3.2.6"
+      ]
+    },
+    {
+      "id": "q-03-206",
+      "topic": "3.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A decision-tree node holds 10 samples: 8 positive and 2 negative. What is its Gini impurity?",
+      "options": [
+        {
+          "text": "0.68",
+          "why": "That is the sum of squared proportions (0.64 + 0.04); Gini is one minus it."
+        },
+        {
+          "text": "0.32",
+          "why": "Correct. 1 − (0.8² + 0.2²) = 1 − 0.68 = 0.32."
+        },
+        {
+          "text": "0.16",
+          "why": "That is 0.8 × 0.2 = p(1 − p); Gini for two classes is 2p(1 − p) = 0.32."
+        },
+        {
+          "text": "0.72",
+          "why": "That is roughly the entropy in bits (≈ 0.722), a different impurity measure."
+        }
+      ],
+      "correct": 1,
+      "answer": "Gini impurity is 1 − Σ pk². Here p = 0.8 and 0.2, so Gini = 1 − (0.64 + 0.04) = **0.32**. A pure node has Gini 0; two evenly mixed classes give the two-class maximum of 0.5. The tree chooses the split that most reduces the weighted impurity of the children.",
+      "followups": [
+        "q-03-210"
+      ],
+      "learn": [
+        "3.2.3"
+      ]
+    },
+    {
+      "id": "q-03-207",
+      "topic": "3.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You run PCA on raw features: monthly salary in rupees, age in years and number of logins. The first component explains 99.9% of the variance and is almost entirely salary. Why?",
+      "options": [
+        {
+          "text": "Salary is the most predictive feature",
+          "why": "PCA never looks at a label; it measures variance, not predictiveness."
+        },
+        {
+          "text": "The features were not standardised, and salary's variance in rupees dwarfs the others'",
+          "why": "Correct. Variance depends on units, so the large-unit feature dominates the direction of maximum variance."
+        },
+        {
+          "text": "PCA always puts the first column of the data first",
+          "why": "PCA's result does not depend on column order."
+        },
+        {
+          "text": "The data was not centred",
+          "why": "Not centring distorts the components too, but it would not single out salary like this; the units would."
+        }
+      ],
+      "correct": 1,
+      "answer": "PCA finds the directions of maximum variance. Salary in rupees varies by tens of thousands while age varies by tens, so salary's variance is many orders of magnitude larger and the first component lines up with it. Standardise first (subtract the mean, divide by the standard deviation) when features are in different units, so each feature starts with variance 1.",
+      "followups": [
+        "q-03-232"
+      ],
+      "learn": [
+        "3.2.10",
+        "3.1.8"
+      ]
+    },
+    {
+      "id": "q-03-210",
+      "topic": "3.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is a decision tree, and how does it decide where to split?",
+      "answer": "A decision tree predicts by asking a sequence of yes/no questions about single features, such as \"income ≤ 40,000?\", and returning the majority class (or, for regression, the mean value) of the leaf it lands in.\n\nTraining is **greedy**: at each node it tries every feature and threshold and keeps the split that makes the children purest. Purity is measured by **Gini impurity**, 1 − Σ pk², or **entropy**, −Σ pk log2 pk; the reduction in entropy is called **information gain**. For regression trees it is the reduction in variance. It then repeats on each child until a node is pure, too small, or at a depth limit.\n\nLeft unlimited it overfits, so I cap the depth or the leaf size, or prune.",
+      "checklist": [
+        "Sequence of single-feature threshold questions",
+        "Leaf predicts majority class or mean",
+        "Greedy search over features and thresholds",
+        "Gini or entropy / information gain",
+        "Variance reduction for regression",
+        "Overfits unless depth or leaf size is limited"
+      ],
+      "followups": [
+        "q-03-235",
+        "q-03-223"
+      ],
+      "learn": [
+        "3.2.3"
+      ]
+    },
+    {
+      "id": "q-03-212",
+      "topic": "3.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "How does kNN make a prediction, and how does the choice of k matter?",
+      "answer": "kNN is supervised and **lazy**: training just stores the labelled data. To predict a new point, it computes the distance to every training point, takes the k closest, and returns their majority label for classification or their average value for regression, optionally weighting closer neighbours more.\n\n**k controls bias and variance.** k = 1 follows individual points, noise included: low bias, high variance, and training accuracy is near 100% because each point is its own neighbour. A large k smooths the boundary but averages away local structure: higher bias. I pick k by cross-validation, using an odd k for binary problems to avoid ties.\n\nBecause it runs on distances, I standardise features first.",
+      "checklist": [
+        "Supervised, lazy: training stores data",
+        "Distance to all training points, take k nearest",
+        "Majority vote or average",
+        "Small k: high variance; large k: high bias",
+        "k chosen by cross-validation",
+        "Needs feature scaling"
+      ],
+      "followups": [
+        "q-03-236"
+      ],
+      "learn": [
+        "3.2.7",
+        "3.1.8"
+      ]
+    },
+    {
+      "id": "q-03-213",
+      "topic": "3.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In a random forest, roughly what fraction of the training rows does each tree's bootstrap sample leave out, on average?",
+      "options": [
+        {
+          "text": "About 10%",
+          "why": "Too low; sampling n rows with replacement leaves out far more."
+        },
+        {
+          "text": "About 37%",
+          "why": "Correct. Each row is missed with probability (1 − 1/n)^n ≈ 1/e ≈ 0.368."
+        },
+        {
+          "text": "About 50%",
+          "why": "Too high; a bootstrap sample contains about 63% of the distinct rows."
+        },
+        {
+          "text": "None: every row appears at least once",
+          "why": "Sampling with replacement repeats some rows and misses others."
+        }
+      ],
+      "correct": 1,
+      "answer": "A bootstrap sample draws n rows **with replacement** from n. The chance a given row is never drawn is (1 − 1/n)^n, which approaches 1/e ≈ **36.8%** for large n. Those left-out rows are the tree's **out-of-bag** (OOB) rows: predicting each row with only the trees that didn't train on it gives a validation estimate without a separate hold-out set.",
+      "followups": [
+        "q-03-224"
+      ],
+      "learn": [
+        "3.2.4"
+      ]
+    },
+    {
+      "id": "q-03-234",
+      "topic": "3.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your linear regression accidentally includes the same height twice: once in centimetres and once in metres. What happens?",
+      "options": [
+        {
+          "text": "There is no unique set of weights: many weight combinations give identical predictions, so the two height coefficients can't be interpreted",
+          "why": "Correct. One column is a multiple of the other, so XᵀX is singular and weight can be shifted between them freely."
+        },
+        {
+          "text": "Predictions are roughly doubled for height, because it is counted twice",
+          "why": "Least squares compensates: the total effect of height is split between the two columns, and predictions are the same as with one column."
+        },
+        {
+          "text": "Training error drops, because the model has an extra feature",
+          "why": "A column that is a multiple of an existing one adds no new information, so the fitted values and training error are unchanged."
+        },
+        {
+          "text": "No solver can fit the model, so training always fails",
+          "why": "An explicit inverse of XᵀX fails or is numerically unstable, but a least-squares solver (`np.linalg.lstsq`) returns a solution and gradient descent still converges to one."
+        }
+      ],
+      "correct": 0,
+      "answer": "With h_m = h_cm / 100, the columns are linearly dependent, so XᵀX is **singular** and the normal equation has no unique solution. Adding t to the centimetre weight and subtracting 100t from the metre weight leaves every prediction unchanged, so the individual coefficients mean nothing even though predictions can be fine. Near-duplicates (strongly correlated features) cause the milder version: unstable, high-variance coefficients. Fix it by dropping one column, or use Ridge (L2), which makes the solution unique.",
+      "followups": [
+        "q-03-220"
+      ],
+      "learn": [
+        "3.2.1",
+        "3.1.5"
+      ]
+    },
+    {
+      "id": "p-03-240",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "practical",
+      "prompt": "Implement k-means clustering from scratch in NumPy.",
+      "time_limit_min": 25,
+      "meta": {
+        "Round": "ML coding round",
+        "Time limit": "25 minutes",
+        "Allowed": "Shared editor, NumPy only, no scikit-learn, no AI tools",
+        "Language": "Python 3 with NumPy"
+      },
+      "brief": "Implement k-means clustering using only NumPy (no scikit-learn).\n\n```python\ndef kmeans(X, k, max_iter=100, seed=0, init=None):\n    \"\"\"Return (centroids, labels, inertia).\"\"\"\n```\n\n- `X`: an (n, d) array-like of points. `k`: number of clusters.\n- `centroids`: a (k, d) float array. `labels`: an (n,) integer array, the index of each point's nearest centroid. `inertia`: the sum of squared distances from each point to its centroid, as a float.\n- Initialise with k **different** rows of `X` (sampled without replacement), chosen with `np.random.default_rng(seed)`. If `init` is given, use it as the starting centroids instead.\n- Alternate assignment and update steps. Stop when no point changes cluster, or after `max_iter` iterations.\n- Compute point-to-centroid distances with NumPy broadcasting, not a Python loop over points.\n- If a cluster ends up with no points, don't let its centroid become `NaN`: re-seed it somewhere sensible.\n- Raise `ValueError` unless 1 ≤ k ≤ n. Don't modify `X` or `init`.\n\nYour function must pass:\n\n```python\nX = np.array([[1, 1], [1, 2], [2, 1], [8, 8], [8, 9], [9, 8]], dtype=float)\n\nC, labels, inertia = kmeans(X, k=2, seed=0)\nassert labels[0] == labels[1] == labels[2] != labels[3] == labels[4] == labels[5]\nassert np.isclose(inertia, 8 / 3)\nassert np.allclose(C[np.argsort(C[:, 0])], [[4 / 3, 4 / 3], [25 / 3, 25 / 3]])\n\nC, labels, inertia = kmeans(X, k=1)                    # one cluster: centroid is the mean\nassert np.allclose(C[0], X.mean(axis=0))\n\nC, labels, inertia = kmeans(X, k=2, init=[[1, 1], [100, 100]])\nassert np.isclose(inertia, 8 / 3)                      # second centroid starts with no points\n\nassert kmeans(X, k=6)[2] == 0.0                        # every point is its own cluster\n\ntry:\n    kmeans(X, k=7)\n    assert False, \"expected ValueError\"\nexcept ValueError:\n    pass\n```",
+      "answer": "```python\nimport numpy as np\n\n\ndef kmeans(X, k, max_iter=100, seed=0, init=None):\n    X = np.asarray(X, dtype=float)\n    n = len(X)\n    if not 1 <= k <= n:\n        raise ValueError(\"need 1 <= k <= number of points\")\n    rng = np.random.default_rng(seed)\n    if init is None:\n        C = X[rng.choice(n, size=k, replace=False)].copy()   # k different rows\n    else:\n        C = np.array(init, dtype=float)\n\n    labels = None\n    for _ in range(max_iter):\n        # assign: squared distance from every point to every centroid, shape (n, k)\n        d2 = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)\n        new_labels = d2.argmin(axis=1)\n        if labels is not None and np.array_equal(new_labels, labels):\n            break                                        # converged: no point changed cluster\n        labels = new_labels\n        # update: move each centroid to the mean of its points\n        far = np.argsort(-d2[np.arange(n), labels])      # points farthest from their centroid first\n        used = 0\n        for j in range(k):\n            members = X[labels == j]\n            if len(members) > 0:\n                C[j] = members.mean(axis=0)\n            else:                                        # empty cluster: re-seed at a far point\n                C[j] = X[far[used]]\n                used += 1\n\n    d2 = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)\n    labels = d2.argmin(axis=1)                           # labels that match the final centroids\n    inertia = float(d2[np.arange(n), labels].sum())\n    return C, labels, inertia\n```\n\n**Why it works.** `X[:, None, :] - C[None, :, :]` broadcasts to shape (n, k, d), so one line gives every point-to-centroid squared distance, and `argmin` over axis 1 is the assignment step. The update step moves each centroid to the mean of its points. Neither step can increase inertia, so the loop converges, and stopping when the **labels** stop changing is exact: same labels means same means, so nothing would ever move again. Comparing labels also avoids testing float centroids for exact equality. The labels and inertia are recomputed after the loop, so they always match the returned centroids, even when `max_iter` ends the loop early.\n\n**Edge cases.** An empty cluster would make `members.mean()` return `NaN` (with a \"Mean of empty slice\" warning), and a `NaN` centroid never recovers. Re-seeding it at the point farthest from its current centroid gives it work to do. `np.asarray(..., dtype=float)` and `np.array(init, dtype=float)` make copies when needed, so writing into `C` never touches the caller's data, and integer input still gets float means.\n\n**Complexity.** Each iteration is O(n·k·d) time. The broadcast builds an (n, k, d) array, so memory is also O(n·k·d). For large data, expand ‖x − c‖² = ‖x‖² − 2x·c + ‖c‖² and compute the middle term as a matrix product `X @ C.T`; that needs only O(n·k) memory (clip tiny negative values from rounding to 0).\n\n**The tempting wrong answers:**\n\n- A Python loop over points: correct but slow, and it misses what the round is testing.\n- No empty-cluster handling: passes the easy test, then returns `NaN` centroids on real data.\n- Stopping on `np.array_equal(old_C, C)` with floats, or never stopping before `max_iter`.\n- Assigning into `X` or `init` in place, which changes the caller's data.\n\n**If asked to improve it.** Random starts can converge to a poor local minimum: on three well-separated blobs, some seeds put two centroids in one blob and merge the other two. Two standard fixes: run several seeds and keep the lowest inertia (sklearn's `n_init`), and use **k-means++** seeding, called in place of the random choice as `C = kmeans_pp(X, k, rng)`:\n\n```python\ndef kmeans_pp(X, k, rng):\n    centres = [X[rng.integers(len(X))]]               # first centre: uniform at random\n    for _ in range(1, k):\n        d2 = ((X[:, None, :] - np.array(centres)[None, :, :]) ** 2).sum(axis=2).min(axis=1)\n        if d2.sum() == 0:                             # every point sits on a chosen centre\n            centres.append(X[rng.integers(len(X))])\n        else:                                         # probability proportional to D(x)^2\n            centres.append(X[rng.choice(len(X), p=d2 / d2.sum())])\n    return np.array(centres)\n```",
+      "checklist": [
+        "Vectorised (n, k) distance computation with broadcasting",
+        "Assign with argmin, update centroids to cluster means",
+        "Stops when labels stop changing, or at max_iter",
+        "Handles empty clusters instead of producing NaN",
+        "Validates k and doesn't mutate X or init",
+        "Returns labels and inertia consistent with the final centroids",
+        "States O(n·k·d) per iteration and the memory of the broadcast",
+        "Knows k-means++ and multiple restarts for bad local minima"
+      ],
+      "followups": [],
+      "learn": [
+        "3.2.9"
+      ]
+    },
+    {
+      "id": "q-03-220",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Explain linear regression, including the maths.",
+      "answer": "Linear regression predicts a number as a weighted sum of features plus a bias: ŷ = Xw, with a column of ones in X for the bias. Each weight is the change in prediction per unit of that feature, holding the others fixed.\n\n**Objective.** Ordinary least squares minimises the mean squared error, J(w) = (1/n)·‖y − Xw‖². It is convex, so there is a single global minimum.\n\n**Solving it.** Two ways:\n- **Normal equation:** set the gradient to zero, giving w = (XᵀX)⁻¹Xᵀy. It needs XᵀX to be invertible, which fails with perfectly correlated features, and solving costs about O(d³), so it suits up to a few thousand features. In code I'd use a least-squares solver, not an explicit inverse.\n- **Gradient descent:** the gradient is (2/n)·Xᵀ(Xw − y); step against it. Useful with many features or streaming data, and it converges much faster on scaled features.\n\n**Caveats.** Squared error makes it sensitive to outliers. Correlated features make individual weights unstable. Interpreting coefficients and confidence intervals assumes a linear relationship and independent errors with constant variance. Ridge and Lasso add L2 or L1 penalties when I need regularisation.",
+      "checklist": [
+        "Prediction as weighted sum plus bias",
+        "MSE / least-squares objective, convex",
+        "Normal equation w = (XᵀX)⁻¹Xᵀy and when it fails",
+        "Gradient descent and its gradient",
+        "Outlier sensitivity and multicollinearity",
+        "Assumptions matter for interpretation",
+        "Ridge / Lasso regularisation"
+      ],
+      "followups": [
+        "q-03-221"
+      ],
+      "learn": [
+        "3.2.1",
+        "3.5.1",
+        "3.1.5"
+      ]
+    },
+    {
+      "id": "q-03-221",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Explain logistic regression. Why is it trained with log loss rather than MSE?",
+      "answer": "Logistic regression is a **classifier**. It computes a linear score z = wᵀx + b and passes it through the sigmoid, p = 1 / (1 + e^(−z)), giving P(y = 1 | x). Rearranged, the log-odds log(p / (1 − p)) is linear in the features, so the decision boundary at p = 0.5 is a hyperplane. A threshold turns p into a label, and I tune that threshold for the precision-recall trade-off I need.\n\nIt is trained by minimising **log loss**: −(1/n)·Σ[y·log p + (1 − y)·log(1 − p)]. That is the negative log-likelihood, so training is maximum likelihood estimation. There's no closed form, so it is solved iteratively, with gradient (1/n)·Xᵀ(p − y).\n\n**Why not MSE:**\n1. MSE on sigmoid outputs is **non-convex** in w, so optimisation can stall; log loss is convex.\n2. MSE's gradient with respect to z is 2(p − y)·p(1 − p), which **vanishes when the model is confidently wrong**: at p = 0.01 for a true positive it is about −0.02. Log loss gives p − y = −0.99, and the loss itself, −log 0.01 ≈ 4.6, punishes the confident mistake heavily.",
+      "checklist": [
+        "A classifier that outputs a probability",
+        "Sigmoid of a linear score; linear log-odds",
+        "Linear decision boundary, tunable threshold",
+        "Log loss is the negative log-likelihood (MLE)",
+        "MSE with sigmoid is non-convex",
+        "MSE gradient vanishes on confident mistakes"
+      ],
+      "followups": [
+        "q-03-222"
+      ],
+      "learn": [
+        "3.2.2",
+        "3.5.3",
+        "3.4.3"
+      ]
+    },
+    {
+      "id": "q-03-222",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "One coefficient in your logistic regression is 0.7. What does it tell you?",
+      "answer": "Logistic regression is linear in the **log-odds**, so a one-unit increase in that feature, with every other feature held fixed, adds 0.7 to the log-odds of the positive class. Exponentiating, it **multiplies the odds by e^0.7 ≈ 2.0**: the odds roughly double.\n\nThree things I'd say before anyone acts on it:\n\n- **It is about odds, not probability.** Doubling the odds moves p from 0.5 to about 0.67, but from 0.01 to about 0.02. The change in probability depends on where you start.\n- **\"One unit\" depends on scaling.** If features were standardised, one unit is one standard deviation, not one rupee or one year. Comparing coefficient sizes only makes sense when features are on comparable scales.\n- **It is not causal, and it can be unstable.** With correlated features the weight is split between them and can change a lot between fits, and regularisation (on by default in sklearn's `LogisticRegression`) shrinks it towards zero.",
+      "checklist": [
+        "Linear in log-odds; adds 0.7 per unit",
+        "Odds multiplied by e^0.7 ≈ 2",
+        "Holding other features fixed",
+        "Odds vs probability: effect depends on baseline",
+        "Unit depends on feature scaling",
+        "Not causal; correlated features and regularisation"
+      ],
+      "followups": [],
+      "learn": [
+        "3.2.2",
+        "3.1.8"
+      ]
+    },
+    {
+      "id": "q-03-223",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Your decision tree gets 99% accuracy on the training set and 74% on the test set. What is going on, and what would you do?",
+      "answer": "**Diagnosis.** A large train-test gap is classic overfitting. An unconstrained tree keeps splitting until every leaf is pure, so it memorises noise; single trees are also high-variance, so a slightly different sample gives a very different tree. First I'd rule out a broken split: check that train and test come from the same distribution and that no duplicated rows sit across the split.\n\n**Fixes, in order:**\n1. **Pre-pruning:** limit `max_depth`, or raise `min_samples_leaf` / `min_samples_split`, so leaves must hold enough data.\n2. **Post-pruning:** grow the full tree and prune with cost-complexity pruning, which penalises the number of leaves with a strength α (`ccp_alpha` in sklearn).\n3. If I don't need one readable tree, switch to a **random forest**, which averages many decorrelated trees to cut variance, or gradient boosting.\n\n**Proof.** Tune depth, leaf size or α with cross-validation and plot train and validation accuracy against the setting: I want the validation score at its peak and the gap shrinking. I'd confirm on the untouched test set once, at the end.",
+      "checklist": [
+        "Identifies overfitting / high variance",
+        "Trees grow until leaves are pure",
+        "Checks the split itself first",
+        "Pre-pruning: max_depth, min_samples_leaf",
+        "Post-pruning: cost-complexity",
+        "Random forest or boosting as alternative",
+        "Tunes by cross-validation; test set used once"
+      ],
+      "followups": [
+        "q-03-224"
+      ],
+      "learn": [
+        "3.2.3",
+        "3.2.4",
+        "3.1.4",
+        "3.1.6"
+      ]
+    },
+    {
+      "id": "q-03-224",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Random forest vs gradient boosting: how do they differ, and when would you pick each?",
+      "answer": "Both are ensembles of decision trees, built in opposite ways.\n\n**Random forest** trains many **deep, independent** trees, each on a bootstrap sample and considering a random subset of features at each split, then averages them. Deep trees have low bias and high variance; averaging decorrelated trees **reduces variance**. Trees train in parallel, more trees never hurt accuracy, and defaults usually work well. Out-of-bag rows give a free validation estimate.\n\n**Gradient boosting** trains **shallow trees sequentially**, each fitting the residuals (more generally, the negative gradient of the loss) of the ensemble so far, scaled by a learning rate. Each tree is a weak, high-bias learner; boosting **reduces bias** step by step. It overfits if you keep adding trees, so I use early stopping on a validation set, and it is more sensitive to tuning: learning rate, depth, number of trees.\n\n**Choosing:** on tabular data, a tuned gradient-boosted model is usually my strongest option, so it is my default when I have time to tune and a clean validation set. A random forest is a robust, low-effort baseline, and better when labels are noisy or I need something reliable quickly. Neither needs feature scaling.",
+      "checklist": [
+        "RF: deep independent trees, bagging plus feature subsampling",
+        "RF reduces variance; parallel",
+        "Boosting: shallow sequential trees fit residuals / gradients",
+        "Boosting reduces bias; learning rate",
+        "Boosting overfits with more trees: early stopping",
+        "Boosting more tuning-sensitive",
+        "GBT as tabular default; RF as robust baseline"
+      ],
+      "followups": [
+        "q-03-225",
+        "q-03-226"
+      ],
+      "learn": [
+        "3.2.4",
+        "3.2.5"
+      ]
+    },
+    {
+      "id": "q-03-225",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How does gradient boosting work, and what does XGBoost add?",
+      "answer": "Gradient boosting builds an additive model: start with a constant (the mean for regression), then add trees one at a time, Fm(x) = Fm−1(x) + η·hm(x). Each tree hm is fitted to the **negative gradient of the loss** at the current predictions. For squared error that is exactly the residual y − F(x), so each tree fits what the ensemble still gets wrong. It is gradient descent in function space.\n\nExample: targets 3, 5, 10 start at the mean, 6, so the residuals are −3, −1, 4. If the first tree fits them and η = 0.1, the predictions move to 5.7, 5.9, 6.4.\n\nThe **learning rate** η shrinks each step: smaller η needs more trees but usually generalises better, and I choose the number of trees by early stopping.\n\n**XGBoost adds:**\n- a **regularised objective**: loss plus γ·T + ½·λ·Σw² per tree, penalising the number of leaves T and large leaf values w;\n- **second-order** steps using gradients and Hessians, giving the optimal leaf value −G / (H + λ);\n- **row and column subsampling**;\n- a learned default direction for **missing values**.",
+      "checklist": [
+        "Additive model starting from a constant",
+        "Each tree fits the negative gradient / residuals",
+        "Learning rate and early stopping",
+        "Worked residual example",
+        "XGBoost regularisation: γ per leaf, λ on leaf values",
+        "Second-order (gradient and Hessian)",
+        "Subsampling and missing-value handling"
+      ],
+      "followups": [],
+      "learn": [
+        "3.2.5",
+        "3.5.1"
+      ]
+    },
+    {
+      "id": "q-03-226",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Your random forest's feature importances say `customer_id` is the most important feature. What's going on?",
+      "answer": "Two explanations, and I'd check both.\n\n**1. A biased importance measure.** The default `feature_importances_` is impurity-based (mean decrease in impurity). It is computed on the **training** data and is biased towards features with many distinct values: an ID offers a split point between almost every pair of rows, so deep trees use it to carve out individual training rows. That is memorisation, and it shows up as \"importance\".\n\n**2. Real leakage.** If IDs were assigned in a way that correlates with the label (for example, newer customers have higher IDs and churn more, or IDs were issued after the outcome), the model may genuinely be exploiting it, and that will not hold in production.\n\n**What I'd do:**\n- Compute **permutation importance** on held-out data: shuffle one column and measure the drop in score. If shuffling `customer_id` doesn't hurt validation accuracy, it was only memorisation.\n- Drop the ID and compare validation scores; identifiers should not be features.\n- Remember that correlated features share importance, so neither impurity nor permutation importance should be read as a causal ranking.",
+      "checklist": [
+        "Impurity-based importance computed on training data",
+        "Biased towards high-cardinality features like IDs",
+        "Possible leakage through the ID",
+        "Permutation importance on held-out data",
+        "Drop the ID and compare validation scores",
+        "Correlated features share importance"
+      ],
+      "followups": [],
+      "learn": [
+        "3.2.4",
+        "3.1.7"
+      ]
+    },
+    {
+      "id": "q-03-227",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Explain how an SVM works: margin, support vectors, C and the kernel trick.",
+      "answer": "An SVM separates two classes (labels −1 and +1) with the hyperplane wᵀx + b = 0 that has the **widest margin**, the gap to the nearest points of either class.\n\n**Maths.** The margin width is 2/‖w‖, so maximising it means minimising ½‖w‖² subject to yi(wᵀxi + b) ≥ 1. Real data overlaps, so the **soft-margin** version adds slack: minimise ½‖w‖² + C·Σξi, which is equivalent to adding the hinge loss max(0, 1 − y·f(x)).\n\n**Support vectors** are the points on or inside the margin or misclassified. Only they define the boundary; other points can be removed without changing it.\n\n**C** trades margin width against violations: a large C fits training data tightly (narrow margin, risk of overfitting), a small C regularises more. I tune it by cross-validation.\n\n**Kernel trick.** The optimisation and predictions use the data only through dot products, so I can replace xᵀx′ with a kernel K(x, x′) that equals a dot product in a higher-dimensional feature space, without computing that space. The RBF kernel, exp(−γ‖x − x′‖²), gives flexible non-linear boundaries; a large γ overfits.\n\nPractically: scale features first, expect kernel SVM training to scale at least quadratically with rows, and note that it outputs scores, not probabilities, unless calibrated.",
+      "checklist": [
+        "Maximum-margin hyperplane",
+        "Margin 2/‖w‖, minimise ½‖w‖²",
+        "Soft margin with slack / hinge loss",
+        "Support vectors alone define the boundary",
+        "C trade-off",
+        "Kernel trick via dot products; RBF and γ",
+        "Scaling, training cost, no native probabilities"
+      ],
+      "followups": [],
+      "learn": [
+        "3.2.6"
+      ]
+    },
+    {
+      "id": "q-03-229",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Naive Bayes assumes features are independent, which is clearly false for text. Why does it still work, and where does it fall short?",
+      "answer": "Naive Bayes classifies with P(y | x) ∝ P(y)·Π P(xj | y), assuming words are **conditionally independent given the class**. Real words are correlated (\"New\" and \"Delhi\"), so the assumption is wrong.\n\n**Why it still works:** classification only needs the **right class to get the highest score**, not correct probabilities. Double-counting correlated words distorts how big the scores are, but often not which class comes out on top, so the predicted label is frequently still right. On top of that it is very fast (training is counting, prediction is a sum of log probabilities), works with little labelled data, and copes well with tens of thousands of sparse word features. That makes it a strong, cheap baseline for spam or topic tagging. I add Laplace smoothing so unseen words don't zero out a class.\n\n**Where it falls short:**\n- **Probabilities are poorly calibrated:** correlated evidence is double-counted, so outputs are pushed towards 0 or 1. I wouldn't threshold them as if they were real probabilities without calibrating.\n- With more labelled data, discriminative models such as logistic regression or a linear SVM usually match or beat it, because they learn weights for correlated features jointly instead of assuming independence.",
+      "checklist": [
+        "Conditional independence given the class",
+        "Only the argmax needs to be right",
+        "Fast, little data, high-dimensional sparse text",
+        "Laplace smoothing for unseen words",
+        "Poorly calibrated probabilities",
+        "Discriminative models usually win with more data"
+      ],
+      "followups": [
+        "q-03-233"
+      ],
+      "learn": [
+        "3.2.8",
+        "3.2.2",
+        "3.5.2"
+      ]
+    },
+    {
+      "id": "q-03-230",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Walk me through k-means: the objective, the algorithm, and why two runs can give different clusters.",
+      "answer": "k-means is **unsupervised**: it splits unlabelled points into k clusters, each represented by a centroid, to minimise the **inertia**, the sum of squared distances from each point to its own centroid.\n\n**Lloyd's algorithm:**\n1. Initialise k centroids.\n2. **Assign** each point to its nearest centroid.\n3. **Update** each centroid to the mean of its points.\n4. Repeat until no assignment changes or a maximum number of iterations is reached.\n\nThe assignment step can't increase inertia (each point moves to a closer centroid), and neither can the update step (the mean minimises the sum of squared distances to a set of points). There are finitely many ways to partition the points, so it **always converges**. Each iteration costs O(n·k·d).\n\n**Why runs differ:** it converges to a **local** minimum that depends on the starting centroids. Two starting centroids in the same natural group can leave two other groups merged. The fixes are **k-means++** initialisation, which picks each new starting centroid with probability proportional to its squared distance from the centroids chosen so far, and running from several seeds and keeping the result with the lowest inertia.\n\nExample: points (1,1), (1,2), (2,1), (8,8), (8,9), (9,8) with k = 2 give centroids (4/3, 4/3) and (25/3, 25/3), and inertia 4/3 per cluster, 8/3 in total.\n\nBecause it is distance-based I scale features first, and I fix the seed for reproducibility.",
+      "checklist": [
+        "Unsupervised; minimises inertia (within-cluster squared distances)",
+        "Assign to nearest centroid, update to the mean, repeat",
+        "Both steps never increase inertia, so it converges",
+        "Converges to a local minimum that depends on initialisation",
+        "k-means++ and multiple restarts keeping lowest inertia",
+        "O(n·k·d) per iteration",
+        "Scale features; fix the seed"
+      ],
+      "followups": [
+        "q-03-231",
+        "p-03-240"
+      ],
+      "learn": [
+        "3.2.9",
+        "3.1.1",
+        "3.1.8"
+      ]
+    },
+    {
+      "id": "q-03-231",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How do you choose k for k-means, and when is k-means the wrong tool?",
+      "answer": "**Choosing k.** I can't just pick the k with the lowest inertia: the best achievable inertia only falls as k grows, reaching 0 when every point is its own cluster. Instead:\n\n- **Elbow method:** plot inertia against k and look for the point where extra clusters stop helping much. Often there is no clear elbow.\n- **Silhouette score:** for each point, a = mean distance to its own cluster, b = mean distance to the nearest other cluster, s = (b − a) / max(a, b), between −1 and 1. Pick the k with the highest average.\n- **Stability:** good clusters reappear across seeds and data subsamples.\n- **The use case:** often k is set by what the clusters are for, such as how many customer segments a team can act on.\n\n**When k-means is the wrong tool.** It assumes compact, roughly spherical clusters of similar size, measured by Euclidean distance to a mean. So it struggles with:\n\n- **Elongated, curved or nested shapes**, or clusters of very different density: a density-based method such as DBSCAN, which finds arbitrary shapes and needs no k (it needs a radius and a minimum neighbour count instead), fits better.\n- **Outliers:** a mean is pulled by extreme points. Remove them or use k-medoids, whose centres are real data points.\n- **Data with noise points:** k-means assigns every point to a cluster; DBSCAN can label points as noise.\n- **Categorical features:** a mean of categories is meaningless.\n- **Unscaled features:** the widest-range feature decides the clusters, so I standardise first.\n\nFor text embeddings, I normalise the vectors first: then Euclidean distance ranks neighbours the same way as cosine similarity.",
+      "checklist": [
+        "Lowest inertia can't choose k: it falls as k grows",
+        "Elbow method, often ambiguous",
+        "Silhouette: definition and pick highest average",
+        "Stability across seeds or the business use case",
+        "Fails on non-spherical, varying-density clusters: DBSCAN",
+        "Outliers: k-medoids; every point gets assigned",
+        "Scale features; normalise embeddings"
+      ],
+      "followups": [],
+      "learn": [
+        "3.2.9",
+        "7.2.2",
+        "3.1.8"
+      ]
+    },
+    {
+      "id": "q-03-232",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Explain PCA. How would you decide how many components to keep?",
+      "answer": "PCA is **unsupervised, linear dimensionality reduction**. It finds new orthogonal axes, the principal components, ordered by how much of the data's variance lies along them, and projects the data onto the top k.\n\n**Computing it:**\n1. **Centre** each feature (subtract its mean).\n2. **Standardise** if features are in different units, because variance depends on units: salary in rupees would otherwise dominate age in years.\n3. Take the covariance matrix of the centred data. Its **eigenvectors** are the components and each **eigenvalue** is the variance along its component. Sort by eigenvalue.\n4. Project onto the top k eigenvectors.\n\nLibraries use the SVD of the centred data instead, which is numerically more stable and gives the same components.\n\n**How many components.** Each component's explained variance ratio is its eigenvalue over the sum of all eigenvalues. With eigenvalues 4, 2.5, 1 and 0.5 (total 8), the ratios are 50%, 31.25%, 12.5% and 6.25%, so two components keep 81.25% and three keep 93.75%. I'd:\n- look at the cumulative curve and start around 90–95%, a convention rather than a rule;\n- better, if PCA feeds a model, treat k as a hyperparameter and pick it by cross-validated score;\n- for plots, just take 2 or 3.\n\n**Caveats.** It is linear, so curved structure is missed. It ignores the label, so a low-variance direction that predicts the target can be discarded. Components mix all features, which hurts interpretability. And I fit the scaler and PCA on training data only, inside a pipeline, to avoid leakage.",
+      "checklist": [
+        "Unsupervised linear projection onto directions of maximum variance",
+        "Centre, and standardise when units differ",
+        "Eigenvectors of covariance = components; eigenvalues = variance",
+        "SVD in practice",
+        "Explained variance ratio with a correct worked example",
+        "Choose k by cumulative variance or downstream CV",
+        "Linear, label-blind, less interpretable; fit on train only"
+      ],
+      "followups": [],
+      "learn": [
+        "3.2.10",
+        "3.1.8",
+        "3.1.7",
+        "3.1.6"
+      ]
+    },
+    {
+      "id": "q-03-233",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Your app sends every support message to an LLM just to choose one of six queues. It is slow and costs money on every message. You have 5,000 past messages labelled with their queue. What would you build?",
+      "context": "Messages are short English text. The six queues are fixed for now. The current LLM routing is accurate enough; the problem is latency and cost.",
+      "answer": "**Plan:** replace the routing call with a small classifier, and keep the LLM only as a fallback for messages the classifier is unsure about.\n\n**Model.** Two cheap candidates, compared on the same split:\n- **TF-IDF features with logistic regression** (and Naive Bayes as an even quicker baseline). Trains in seconds, no external calls.\n- **Sentence embeddings with multinomial logistic regression.** Usually stronger on paraphrases and short messages, at the cost of one embedding call per message.\n\nLogistic regression gives a probability per queue (softmax), which I need for the fallback. I tune its regularisation strength by cross-validation.\n\n**Data and evaluation.** A stratified split so rare queues appear in every set; remove near-duplicate messages across the split, or the test score is inflated by leakage; if the queues or products change over time, split by date instead. I report **per-queue precision and recall and the confusion matrix**, not just accuracy, and score the current LLM router on the same test set as the bar to meet.\n\n**Confidence fallback.** If the top probability is below a threshold, send the message to the LLM. I choose the threshold on validation data to trade coverage (share handled by the classifier) against accuracy, and check on held-out data that the probabilities are reasonably calibrated.\n\n**Running it.** Log the classifier's confidence and the LLM's answers on fallback cases; those become new labelled data (spot-checked by a person) for retraining. If a seventh queue appears, the LLM handles it via the prompt until there are enough examples to retrain.",
+      "checklist": [
+        "Small classifier with LLM fallback (hybrid)",
+        "TF-IDF + LR/NB baseline vs embeddings + LR",
+        "Uses class probabilities; tunes regularisation by CV",
+        "Stratified split, near-duplicate removal, time split if drift",
+        "Per-class precision/recall, confusion matrix, LLM as the bar",
+        "Confidence threshold chosen on validation; check calibration",
+        "Fallback outputs feed retraining"
+      ],
+      "followups": [],
+      "learn": [
+        "3.2.2",
+        "3.2.8",
+        "3.1.7",
+        "3.3.2",
+        "3.4.3"
+      ]
+    },
+    {
+      "id": "q-03-235",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "A node has 10 samples, 5 positive and 5 negative. Split A gives children (4+, 1−) and (1+, 4−). Split B gives (5+, 3−) and (0+, 2−). Which split does the tree choose with Gini, and with entropy?",
+      "answer": "The tree picks the split with the largest drop in **size-weighted** child impurity. The parent has Gini 1 − (0.5² + 0.5²) = 0.5 and entropy 1 bit.\n\n**Gini (1 − Σ p²):**\n- A: each child is 1 − (0.8² + 0.2²) = 0.32, so the weighted Gini is 0.32 and the decrease is **0.18**.\n- B: the 8-sample child is 1 − ((5/8)² + (3/8)²) = 30/64 ≈ 0.469; the 2-sample child is pure, 0. Weighted: 0.8 × 0.469 = 0.375, a decrease of **0.125**.\n\n**Entropy (−Σ p log2 p):**\n- A: each child is H(0.8) ≈ 0.722, so the information gain is 1 − 0.722 ≈ **0.278**.\n- B: H(5/8) ≈ 0.954, weighted 0.8 × 0.954 ≈ 0.764, a gain of ≈ **0.236**.\n\n**Both choose A.** B's pure child is tempting, but it holds only 2 of 10 samples and leaves a big, mixed child behind; weighting by size is what catches that.\n\n**Gini vs entropy in general:** both are 0 for a pure node and largest for an even mix, and they usually pick the same or similar splits. Gini is slightly cheaper (no logarithm) and is sklearn's default. The choice rarely matters as much as depth and leaf-size limits.\n\nOne more point: the choice is **greedy**. The best split now isn't guaranteed to lead to the best tree overall.",
+      "checklist": [
+        "Weighted child impurity, compared with the parent",
+        "Gini: A decreases by 0.18, B by 0.125",
+        "Entropy: A gains ≈ 0.278, B ≈ 0.236",
+        "Both choose A; a small pure child isn't enough",
+        "Gini and entropy usually agree; Gini cheaper, sklearn default",
+        "Greedy, locally optimal splitting"
+      ],
+      "followups": [],
+      "learn": [
+        "3.2.3"
+      ]
+    },
+    {
+      "id": "q-03-236",
+      "topic": "3.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Why does kNN struggle with many features, and why does nearest-neighbour search over 1,000-dimensional text embeddings still work in RAG?",
+      "answer": "**The curse of dimensionality.** kNN relies on the nearest points being genuinely close and similar. In many dimensions that breaks down:\n\n- **Neighbourhoods stop being local.** For points spread uniformly in a unit hypercube, a sub-cube holding 10% of the data needs an edge of 0.1^(1/d): about 0.79 of each feature's range when d = 10. The \"nearest\" points are far away along most features.\n- **Distances concentrate.** For random points, the farthest and nearest distances from a query get relatively closer as d grows. In a quick simulation with 500 uniform random points, the farthest point was typically dozens of times farther than the nearest in 2 dimensions, but only about 1.1 times farther in 1,000, so \"nearest\" barely means anything.\n- **Irrelevant features add noise** to every distance, and the data needed to cover the space grows exponentially with d.\n\nFor tabular kNN I'd standardise, drop irrelevant features, reduce dimensions (for example PCA), or use a different model.\n\n**Why embeddings still work.** The curse is worst for data that fills the space evenly, with many irrelevant features. Learned text embeddings are different: they are trained so that texts with similar meaning end up close together, and real text occupies a much lower-dimensional structure within the 1,000 dimensions. So distances still separate related from unrelated texts. What remains a problem is **cost**: exact search compares the query with every vector, which is why vector databases use approximate indexes.",
+      "checklist": [
+        "kNN assumes nearby points are similar",
+        "Neighbourhoods are not local: 0.1^(1/d) example",
+        "Distance concentration: nearest ≈ farthest",
+        "Irrelevant features and data needed grow with d",
+        "Remedies: scaling, feature selection, PCA",
+        "Embeddings trained so closeness reflects meaning; low intrinsic dimension",
+        "Search cost leads to approximate indexes"
+      ],
+      "followups": [],
+      "learn": [
+        "3.2.7",
+        "3.2.10",
+        "7.2.1",
+        "7.3.2"
+      ]
+    },
+    {
+      "id": "q-03-301",
+      "topic": "3.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is a confusion matrix, and what do TP, FP, FN and TN mean?",
+      "answer": "A confusion matrix counts a classifier's predictions against the true labels at one threshold. For a binary problem it has four cells, where \"positive\" is the class I'm trying to detect:\n\n- **True positive:** a real positive the model flagged.\n- **False negative:** a real positive it missed (a type II error).\n- **False positive:** a negative it wrongly flagged, a false alarm (a type I error).\n- **True negative:** a negative correctly left alone.\n\nEvery classification metric is a ratio of these cells: recall is TP over the actual-positive row, precision is TP over the predicted-positive column, accuracy is the diagonal over the total. The matrix is more informative than any single number because it shows *which* error the model makes. For multi-class it is k × k, and the off-diagonal cells show which classes get confused with which. One caution: libraries differ on layout; scikit-learn puts true labels in rows, so for 0/1 labels the positive class is bottom-right.",
+      "checklist": [
+        "Counts predictions vs true labels at one threshold",
+        "Defines TP, FN, FP, TN correctly",
+        "FP = type I, FN = type II",
+        "Metrics are ratios of the cells",
+        "Multi-class k × k: off-diagonals show confusions",
+        "Layout differs between libraries"
+      ],
+      "followups": [
+        "q-03-302"
+      ],
+      "learn": [
+        "3.3.1"
+      ]
+    },
+    {
+      "id": "q-03-302",
+      "topic": "3.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "A fraud model is tested on 10,000 transactions, 200 of them fraud. It flags 250, of which 150 are really fraud. Compute accuracy, precision, recall, F1 and specificity.",
+      "answer": "First the confusion matrix. 200 fraud, 150 caught, so **TP = 150, FN = 50**. 250 flagged, 150 real, so **FP = 100**. The rest are true negatives: 10,000 − 150 − 50 − 100 = **TN = 9,700**.\n\n- **Accuracy** = (150 + 9,700) / 10,000 = **0.985**\n- **Precision** = 150 / (150 + 100) = 150 / 250 = **0.60**\n- **Recall** = 150 / (150 + 50) = 150 / 200 = **0.75**\n- **F1** = 2 × 0.6 × 0.75 / (0.6 + 0.75) = 0.9 / 1.35 ≈ **0.667** (check: 2TP / (2TP + FP + FN) = 300 / 450)\n- **Specificity** = 9,700 / (9,700 + 100) = 9,700 / 9,800 ≈ **0.990**\n\nThe 98.5% accuracy looks great but tells me little: flagging nothing would score 98%. The useful reading is that 40% of alerts are false and a quarter of fraud gets through.",
+      "checklist": [
+        "Builds the matrix first: TP 150, FN 50, FP 100, TN 9,700",
+        "Accuracy 0.985",
+        "Precision 0.60 and recall 0.75",
+        "F1 ≈ 0.667",
+        "Specificity ≈ 0.990",
+        "Notes the all-negative baseline is already 98%"
+      ],
+      "followups": [
+        "q-03-303",
+        "q-03-311"
+      ],
+      "learn": [
+        "3.3.1",
+        "3.3.2"
+      ]
+    },
+    {
+      "id": "q-03-303",
+      "topic": "3.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "The fraud model is 99% accurate, and fraud is 1% of transactions. Is that good?",
+      "answer": "Not on its own: it may be worthless. A model that answers \"not fraud\" for every transaction is also 99% accurate, and it catches zero fraud. That is the **accuracy paradox**: with a rare class, accuracy is dominated by the majority class, so it can't distinguish a useful model from a trivial one.\n\nTo judge it I'd ask for:\n\n- the **all-negative baseline** (99% here), so I know the model has added nothing yet;\n- **recall** on fraud: what fraction of fraud it catches;\n- **precision**: what fraction of its alerts are real, which decides the review team's workload;\n- a threshold-free view for rare positives: **PR-AUC**, compared with its baseline of 0.01.\n\nIf the confusion matrix shows, say, 70% recall at 50% precision, that's a real model. If recall is near zero, the 99% is just the class balance.",
+      "checklist": [
+        "Accuracy paradox named or explained",
+        "All-negative baseline also scores 99%",
+        "Ask for recall on the rare class",
+        "Ask for precision (alert workload)",
+        "PR-AUC with prevalence as baseline"
+      ],
+      "followups": [
+        "q-03-309",
+        "q-03-401"
+      ],
+      "learn": [
+        "3.3.2",
+        "3.3.3"
+      ]
+    },
+    {
+      "id": "q-03-304",
+      "topic": "3.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A spam filter flags 200 emails; 150 of them are really spam. Which metric is 150 / 200 = 0.75?",
+      "options": [
+        {
+          "text": "Precision",
+          "why": "Correct. Precision is TP divided by everything the model flagged: 150 / 200."
+        },
+        {
+          "text": "Recall",
+          "why": "Recall divides TP by all real spam (TP + FN). We don't know how much spam was missed."
+        },
+        {
+          "text": "Specificity",
+          "why": "Specificity is TN / (TN + FP), about the negatives, not the flagged items."
+        },
+        {
+          "text": "Accuracy",
+          "why": "Accuracy needs the true negatives too: (TP + TN) / total."
+        }
+      ],
+      "correct": 0,
+      "answer": "Precision = TP / (TP + FP): of the items the model flagged as positive, the fraction that really are. Here 150 / 200 = 0.75. Recall would need the number of spam emails the filter missed.",
+      "followups": [],
+      "learn": [
+        "3.3.2"
+      ]
+    },
+    {
+      "id": "q-03-305",
+      "topic": "3.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A classifier has precision 1.0 and recall 0.02. Its F1 score is closest to:",
+      "options": [
+        {
+          "text": "0.51",
+          "why": "That is the arithmetic mean. F1 is the harmonic mean, which is pulled towards the smaller value."
+        },
+        {
+          "text": "0.04",
+          "why": "Correct. 2 × 1.0 × 0.02 / (1.0 + 0.02) ≈ 0.039."
+        },
+        {
+          "text": "0.02",
+          "why": "Close to recall, but the harmonic mean of 1.0 and 0.02 is about twice the smaller value here, not equal to it."
+        },
+        {
+          "text": "1.0",
+          "why": "F1 can only be high when both precision and recall are high."
+        }
+      ],
+      "correct": 1,
+      "answer": "F1 = 2PR / (P + R) = 0.04 / 1.02 ≈ 0.039. The harmonic mean is dominated by the smaller of the two, so a model that is precise but catches almost nothing gets a near-zero F1. That is why F1, not the plain average, is used to summarise the two.",
+      "followups": [],
+      "learn": [
+        "3.3.2"
+      ]
+    },
+    {
+      "id": "q-03-306",
+      "topic": "3.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A model's ROC-AUC on a test set is 0.80. Which statement is correct?",
+      "options": [
+        {
+          "text": "80% of its predictions are correct",
+          "why": "That describes accuracy at one threshold. AUC is threshold-free."
+        },
+        {
+          "text": "At a threshold of 0.5, recall is 0.80",
+          "why": "AUC summarises all thresholds; it doesn't give recall at any particular one."
+        },
+        {
+          "text": "A randomly chosen positive gets a higher score than a randomly chosen negative 80% of the time",
+          "why": "Correct. This is the probabilistic meaning of ROC-AUC (ties count half)."
+        },
+        {
+          "text": "Its predicted probabilities are 80% calibrated",
+          "why": "AUC measures ranking only. Rescaling all scores leaves it unchanged, so it says nothing about calibration."
+        }
+      ],
+      "correct": 2,
+      "answer": "ROC-AUC equals the probability that a random positive is scored above a random negative. 0.5 is random ranking, 1.0 perfect. It measures how well the model orders examples, not whether its probabilities are calibrated or how it performs at the threshold you deploy.",
+      "followups": [],
+      "learn": [
+        "3.3.3"
+      ]
+    },
+    {
+      "id": "q-03-307",
+      "topic": "3.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which statement about MAE and RMSE is true?",
+      "options": [
+        {
+          "text": "RMSE is always greater than or equal to MAE",
+          "why": "Correct. Equality holds only when every error has the same size; a big gap signals a few large errors."
+        },
+        {
+          "text": "MAE is more sensitive to outliers than RMSE",
+          "why": "The opposite: RMSE squares errors, so large errors dominate it."
+        },
+        {
+          "text": "RMSE is measured in the square of the target's units",
+          "why": "That is MSE. Taking the square root returns RMSE to the target's units."
+        },
+        {
+          "text": "Both are minimised by predicting the mean",
+          "why": "MSE (and RMSE) is minimised by the mean; MAE by the median."
+        }
+      ],
+      "correct": 0,
+      "answer": "Squaring weights large errors more, so the root of the mean squared error is at least the mean absolute error. With errors 1, 2, 1, 1, 6: MAE = 2.2, RMSE ≈ 2.93. The gap comes from the single error of 6.",
+      "followups": [
+        "q-03-312"
+      ],
+      "learn": [
+        "3.3.4"
+      ]
+    },
+    {
+      "id": "q-03-308",
+      "topic": "3.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "You've built a small classifier that flags harmful user messages before they reach your LLM app. Would you tune it for precision or for recall?",
+      "answer": "It depends on what happens to a flagged message, because that decides which error costs more.\n\n- **If a flag only sends the message to human review** (or to a stricter check), a false positive costs a reviewer a few seconds, while a false negative lets harmful content through. I'd favour **recall**, subject to the review team's capacity: precision decides how many flags they have to read per day.\n- **If a flag blocks the message automatically**, a false positive is an innocent user refused service, which hurts trust and generates tickets. I'd favour **precision**: block only when the model is very sure.\n\nIn practice I'd usually do both with **two thresholds**: above a high, high-precision threshold, block automatically; between that and a lower threshold, queue for review; below it, allow. Both thresholds are picked on validation data, for example \"precision ≥ 0.95 for auto-block\" and \"recall ≥ 0.9 overall\".\n\nThe same logic applies to an LLM router: if mislabelling a hard query as \"easy\" sends it to a weak model and gives a bad answer, I care most about the precision of the \"easy\" label.\n\nI'd summarise with F-beta if I need one number: F2 for the review queue (recall matters more), F0.5 for auto-block.",
+      "checklist": [
+        "Depends on the action taken on a flag",
+        "Review queue: favour recall, bounded by reviewer capacity",
+        "Auto-block: favour precision",
+        "Two thresholds: auto-act and human review band",
+        "Thresholds chosen on validation data with explicit targets",
+        "F-beta to weight the choice in one number"
+      ],
+      "followups": [
+        "q-03-311",
+        "q-03-407"
+      ],
+      "learn": [
+        "3.3.2",
+        "3.4.3"
+      ]
+    },
+    {
+      "id": "q-03-309",
+      "topic": "3.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "When would you use PR-AUC instead of ROC-AUC?",
+      "answer": "When positives are rare and false alarms matter: fraud, moderation, alerting.\n\n**ROC** plots true positive rate (recall) against **false positive rate**, FP divided by all negatives. **PR** plots precision against recall. The difference is the denominator. With 10,000 negatives and 100 positives, a threshold that catches 80 positives with 100 false alarms has FPR = 100 / 10,000 = 0.01 and TPR 0.8, which looks superb on a ROC plot. But precision is 80 / 180 ≈ 0.44: more than half the alerts are false. When negatives are many, FPR stays small however many false alarms you raise, so ROC-AUC looks great; precision shows the false alarms directly.\n\nThe baselines differ too: random scores give ROC-AUC **0.5**, but random PR-AUC equals the **prevalence**, 0.01 here. So I'd always quote PR-AUC with its baseline, and only compare PR-AUC values on data with the same positive rate, because it changes when prevalence changes while ROC-AUC doesn't.\n\nROC-AUC is still fine for balanced data, or when I care about ranking quality across both classes. For a deployment decision I'd look past both to precision and recall at the threshold I'll actually use.",
+      "checklist": [
+        "ROC: TPR vs FPR; PR: precision vs recall",
+        "FPR stays small when negatives are many",
+        "Numeric example showing low precision at tiny FPR",
+        "Baselines: 0.5 vs prevalence",
+        "PR-AUC depends on prevalence; compare like with like",
+        "Final check is precision/recall at the deployed threshold"
+      ],
+      "followups": [
+        "q-03-313",
+        "q-03-314"
+      ],
+      "learn": [
+        "3.3.3"
+      ]
+    },
+    {
+      "id": "q-03-310",
+      "topic": "3.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Your intent classifier has 12 intents and one of them, 'cancel subscription', is 2% of traffic. Should you report macro, micro or weighted F1?",
+      "answer": "I'd report **macro F1**, plus the per-class table, because the rare intent is probably the one the business cares most about.\n\n- **Macro** averages per-class F1 with every class equal, so a failing rare class drags it down.\n- **Weighted** averages by class support, so it is dominated by the big classes.\n- **Micro** pools TP, FP and FN across classes. For single-label classification every error is one FP and one FN, so micro-F1 equals **accuracy**.\n\nA concrete case with three intents (800 billing, 180 tech, 20 cancel): per-class F1 of 0.97, 0.85 and 0.29 gives micro 0.935, weighted 0.933 and macro 0.700. Micro and weighted look healthy; only macro shows that cancellation is barely detected, only 5 of 20 caught.\n\nI'd still report micro or weighted alongside, because they describe what a typical user experiences. And I'd look at the confusion matrix to see *where* cancel messages go (probably billing) before deciding on a fix: more labelled examples, class weights, or clearer intent definitions.",
+      "checklist": [
+        "Macro: every class counts equally",
+        "Weighted: dominated by large classes",
+        "Micro F1 = accuracy for single-label multi-class",
+        "Example where macro exposes the failing rare class",
+        "Report per-class table and confusion matrix too"
+      ],
+      "followups": [],
+      "learn": [
+        "3.3.2",
+        "3.3.1"
+      ]
+    },
+    {
+      "id": "q-03-311",
+      "topic": "3.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What is F-beta, and when would you use F2 rather than F1?",
+      "answer": "F-beta generalises F1 to weight recall and precision unequally:\n\n`F_β = (1 + β²) × P × R / (β² × P + R)`\n\nβ = 1 gives F1. **β > 1 weights recall more**; F2 treats recall as more important than precision. **β < 1 weights precision more**; F0.5 is the usual choice.\n\nI'd use **F2** when missing a positive is clearly worse than a false alarm and a human or a second check filters the alarms: a moderation review queue, fraud alerts, screening. I'd use **F0.5** when false positives are the costly error: automatically blocking a payment or deleting a post.\n\nExample with precision 0.6 and recall 0.75: F1 ≈ 0.667, F2 = 5 × 0.45 / (2.4 + 0.75) ≈ 0.714, F0.5 = 1.25 × 0.45 / (0.15 + 0.75) = 0.625. The same model scores higher under F2 because its strength is recall.\n\nThe choice of β is a business judgement about relative error costs. If I know the actual costs, I'd rather choose the threshold that minimises expected cost directly.",
+      "checklist": [
+        "Formula with β",
+        "β > 1 favours recall, β < 1 favours precision",
+        "F2 for screening or review-queue tasks",
+        "F0.5 when false positives are costly",
+        "Worked numbers",
+        "With known costs, minimise expected cost instead"
+      ],
+      "followups": [],
+      "learn": [
+        "3.3.2",
+        "3.4.3"
+      ]
+    },
+    {
+      "id": "q-03-312",
+      "topic": "3.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "You're predicting how long support tickets take to resolve. Most take hours, a few take weeks. Which regression metric would you report, MAE, MSE or RMSE?",
+      "answer": "It depends on whether big misses are disproportionately bad, so I'd report two and explain the gap.\n\n- **MAE** is in hours, treats every hour of error the same, and isn't dominated by the few multi-week tickets. It is the easiest to explain: \"on average we're off by X hours\".\n- **RMSE** is also in hours but squares errors first, so the long tickets dominate it. If promising \"4 hours\" for a ticket that takes 3 weeks is what really hurts customers, RMSE captures that.\n- **MSE** I'd use as a training loss, not a reported number: its units are hours squared.\n\nRMSE is always at least MAE, and a big gap tells me a few large errors dominate. With errors 1, 2, 1, 1 and 6 hours, MAE is 2.2 but RMSE is about 2.93, and the single 6 contributes 36 of the 43 in the MSE.\n\nThere's also a training consequence: an MSE loss pulls predictions towards the mean, and the mean is inflated by the long tail, while MAE corresponds to the median. With a heavy tail I might train on log-duration or report MAE per segment.\n\nI'd add R² for \"how much variance we explain\", remembering it can be negative on test data if the model is worse than predicting the mean.",
+      "checklist": [
+        "MAE: same units, robust to the long tail",
+        "RMSE: same units, dominated by large errors",
+        "MSE: squared units, mainly a training loss",
+        "RMSE ≥ MAE; gap signals large errors",
+        "Mean vs median: what each loss pulls towards",
+        "R² can be negative on test data"
+      ],
+      "followups": [],
+      "learn": [
+        "3.3.4"
+      ]
+    },
+    {
+      "id": "q-03-313",
+      "topic": "3.3",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "The fraud model has a ROC-AUC of 0.96 on the test set, but after launch the review team says almost every alert is a false alarm. What's going on?",
+      "answer": "**Clarify.** I'd ask for the volumes and the operating point. Say 100,000 transactions a day, 0.2% fraud (200 cases), and the threshold gives TPR 0.9 at FPR 0.03.\n\n**Find the problem.** The ROC-AUC isn't wrong; it's the wrong metric for this question. FPR 0.03 sounds small, but it's 3% of 99,800 legitimate transactions, about **2,994 false alarms** against **180 caught frauds**. Precision is 180 / 3,174 ≈ **5.7%**: roughly 17 of every 18 alerts are false. ROC-AUC hides this because FPR divides by the huge number of negatives; precision divides by what we flagged.\n\n**Fix.**\n\n1. Evaluate with a **PR curve** and PR-AUC (baseline 0.002 here), and report precision at the deployed threshold.\n2. **Re-pick the threshold** on validation data against the team's capacity: if they can review 500 alerts a day, choose the threshold that yields about 500 and accept the recall it gives, or use a cost-based threshold.\n3. Check that prevalence in production matches the test set; if fraud is rarer live, precision falls further even with an unchanged model.\n4. If precision at usable recall is still too low, the model needs improving (features, more fraud labels), not just a new threshold.\n\n**Prove it.** Track daily alert volume, precision (confirmed fraud ÷ alerts) and recall from chargebacks, against the targets agreed with the team.",
+      "checklist": [
+        "Asks for volumes, prevalence and operating point",
+        "Converts FPR into absolute false alarms",
+        "Computes precision ≈ 5.7%",
+        "ROC-AUC hides false alarms when negatives dominate",
+        "PR curve and threshold re-picked for review capacity",
+        "Checks production prevalence vs test",
+        "Monitors alert volume, precision and recall after the fix"
+      ],
+      "followups": [
+        "q-03-407"
+      ],
+      "learn": [
+        "3.3.3",
+        "3.4.3",
+        "3.3.2"
+      ]
+    },
+    {
+      "id": "q-03-314",
+      "topic": "3.3",
+      "level": "L2",
+      "type": "mcq",
+      "prompt": "You evaluate the same model on a new test set with the same positives but ten times as many negatives, drawn from the same distribution. Which metric is expected to change substantially?",
+      "options": [
+        {
+          "text": "Recall",
+          "why": "Recall only involves positives (TP / (TP + FN)), which haven't changed."
+        },
+        {
+          "text": "False positive rate",
+          "why": "FPR is a rate within the negatives; ten times more negatives gives about ten times more FPs, so the rate stays about the same."
+        },
+        {
+          "text": "Precision",
+          "why": "Correct. FPs grow about tenfold while TPs stay the same, so precision falls."
+        },
+        {
+          "text": "ROC-AUC",
+          "why": "ROC-AUC is built from TPR and FPR, both within-class rates, so it doesn't depend on the class ratio."
+        }
+      ],
+      "correct": 2,
+      "answer": "Within-class rates (recall, FPR, specificity) and ROC-AUC don't depend on how many examples each class has. Precision mixes the two classes: with ten times as many negatives the model produces about ten times as many false positives for the same true positives, so precision drops. PR-AUC drops for the same reason, which is why PR-AUC must be compared at the same prevalence.",
+      "followups": [],
+      "learn": [
+        "3.3.1",
+        "3.3.3"
+      ]
+    },
+    {
+      "id": "q-03-401",
+      "topic": "3.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Your training data has 1% positives. How do you handle the imbalance?",
+      "answer": "I'd work through four things, cheapest first.\n\n1. **Measure properly.** Accuracy is useless here, since always predicting negative scores 99%. I'd use precision and recall on the positive class and PR-AUC, on validation and test sets that keep the real 1% ratio, split with stratification.\n2. **Class weights.** The first technique I'd reach for: weight the loss so errors on positives cost more, for example `class_weight=\"balanced\"` in scikit-learn, which weights each class by n_samples / (n_classes × n_c). No data is changed, so there's no leakage risk.\n3. **Resampling** as an alternative: undersample negatives, oversample positives, or SMOTE, applied **only to the training data after the split**.\n4. **Tune the threshold.** 0.5 is arbitrary. I'd choose the threshold on validation data from the PR curve, to meet a precision or recall target, or by error costs.\n\nAnd if there are very few positives in absolute terms, getting more labelled positives beats all of these.",
+      "checklist": [
+        "Right metrics: precision, recall, PR-AUC; not accuracy",
+        "Stratified splits keeping the real ratio",
+        "Class weights first, with the balanced formula",
+        "Resampling only on training data after the split",
+        "Threshold chosen on validation data",
+        "More labelled positives if very few"
+      ],
+      "followups": [
+        "q-03-402",
+        "q-03-405",
+        "q-03-407"
+      ],
+      "learn": [
+        "3.4.1",
+        "3.4.2",
+        "3.4.3",
+        "3.3.2"
+      ]
+    },
+    {
+      "id": "q-03-402",
+      "topic": "3.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "With 10,000 training examples, 200 of them positive, what weights does class_weight='balanced' give each class?",
+      "answer": "scikit-learn's balanced weight is `n_samples / (n_classes × n_c)`.\n\n- Negatives: 10,000 / (2 × 9,800) ≈ **0.51**\n- Positives: 10,000 / (2 × 200) = **25**\n\nSo a positive counts 49 times as much as a negative in the loss, which is just the class ratio 9,800 / 200. The effect is that each class contributes the same total weight, about 5,000 each (9,800 × 0.51 and 200 × 25), as if the data were balanced.\n\nI'd treat this as a starting point. The weight ratio is a hyperparameter; a milder ratio often gives a better precision-recall trade-off, so I'd tune it on validation data with PR-AUC or F-beta.",
+      "checklist": [
+        "Formula n_samples / (n_classes × n_c)",
+        "Negative ≈ 0.51, positive = 25",
+        "Ratio 49 = class ratio",
+        "Equal total weight per class",
+        "Ratio is a tunable hyperparameter"
+      ],
+      "followups": [
+        "q-03-403"
+      ],
+      "learn": [
+        "3.4.1"
+      ]
+    },
+    {
+      "id": "q-03-404",
+      "topic": "3.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "How does SMOTE create new minority-class examples?",
+      "options": [
+        {
+          "text": "By duplicating randomly chosen minority examples",
+          "why": "That is random oversampling. SMOTE avoids exact copies."
+        },
+        {
+          "text": "By interpolating between a minority example and one of its nearest minority-class neighbours",
+          "why": "Correct. The new point lies on the line segment between the two."
+        },
+        {
+          "text": "By training a generative model on the minority class",
+          "why": "SMOTE is a simple nearest-neighbour interpolation; no generative model is trained."
+        },
+        {
+          "text": "By removing majority examples close to the class boundary",
+          "why": "That describes undersampling methods, not SMOTE."
+        }
+      ],
+      "correct": 1,
+      "answer": "SMOTE picks a minority example, finds its k nearest neighbours within the minority class (k = 5 by default in imbalanced-learn), picks one, and creates x + λ(x_nn − x) with λ random in [0, 1]. Like all resampling, it must be applied only to the training data after the split.",
+      "followups": [
+        "q-03-405"
+      ],
+      "learn": [
+        "3.4.2"
+      ]
+    },
+    {
+      "id": "q-03-406",
+      "topic": "3.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your classifier outputs probabilities. On which data should you choose its decision threshold?",
+      "options": [
+        {
+          "text": "The training set",
+          "why": "Scores on training data are over-confident because the model has fitted it; a threshold tuned there won't transfer."
+        },
+        {
+          "text": "The validation set",
+          "why": "Correct. It is held out from training but not used for the final estimate."
+        },
+        {
+          "text": "The test set",
+          "why": "Tuning on the test set uses it for a decision, so its score is no longer an unbiased estimate."
+        },
+        {
+          "text": "None: always use 0.5",
+          "why": "0.5 is only cost-optimal for calibrated probabilities with equal error costs, which rarely holds on imbalanced problems."
+        }
+      ],
+      "correct": 1,
+      "answer": "The threshold is a hyperparameter, so it is chosen on validation data (or out-of-fold predictions from cross-validation) using a precision or recall target, capacity, F-beta or a cost function. The test set is used once, afterwards, to report precision and recall at that threshold.",
+      "followups": [
+        "q-03-407"
+      ],
+      "learn": [
+        "3.4.3"
+      ]
+    },
+    {
+      "id": "q-03-410",
+      "topic": "3.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What is the main risk of random oversampling (duplicating minority examples) compared with class weights?",
+      "options": [
+        {
+          "text": "It discards useful majority-class data",
+          "why": "That is the drawback of undersampling, not oversampling."
+        },
+        {
+          "text": "The model can overfit to the exact duplicated examples",
+          "why": "Correct. Repeated identical points let the model memorise them, much like a very large class weight on a few points."
+        },
+        {
+          "text": "It changes the labels of some examples",
+          "why": "Oversampling copies examples with their labels unchanged."
+        },
+        {
+          "text": "It can only be used with neural networks",
+          "why": "Oversampling is model-agnostic; it only changes the training data."
+        }
+      ],
+      "correct": 1,
+      "answer": "Duplicating a minority example k times has much the same effect on the loss as giving it weight k, but it also makes the training set larger, and if done before the split it puts copies in the test set. Its main modelling risk is overfitting to the few repeated points; SMOTE was designed to reduce exact copying.",
+      "followups": [],
+      "learn": [
+        "3.4.2",
+        "3.4.1"
+      ]
+    },
+    {
+      "id": "q-03-403",
+      "topic": "3.4",
+      "level": "L2",
+      "type": "question",
+      "prompt": "After you trained with balanced class weights, the model's predicted probabilities look far too high for the rare class. Why, and does it matter?",
+      "answer": "It's expected. Weighting positives r times as heavily as negatives makes the model act as if positives were r times as common. The probability that minimises the weighted loss has odds **r times the true odds**. With r = 49 and a 2% base rate, an example whose true probability is 2% (odds about 0.0204) gets odds of about 1, so the model says roughly 0.5.\n\nWhether it matters depends on how the scores are used:\n\n- **Ranking, or a threshold chosen on validation data** by precision, recall or capacity: not much. The threshold absorbs the shift, and if the distortion is monotone the ranking, and so ROC-AUC and PR-AUC, are unaffected.\n- **Cost-based thresholds, probabilities shown to users, or combining scores across models**: yes, those need calibrated probabilities.\n\nTo fix it I'd recalibrate on held-out data with the real class ratio, using Platt scaling or isotonic regression (scikit-learn's `CalibratedClassifierCV`), and check with a reliability diagram or the Brier score. For a well-fitted model I could also divide the odds by r, but recalibrating on data is the more robust fix. Resampling has the same effect: undersampling negatives at rate β inflates the odds by 1/β.",
+      "checklist": [
+        "Weighting acts like positives being r times as common",
+        "Odds inflated by the weight ratio, with numbers",
+        "Matters only for uses that need real probabilities",
+        "Threshold chosen on validation absorbs it",
+        "Recalibrate on held-out real-ratio data: Platt or isotonic",
+        "Check with reliability diagram or Brier score"
+      ],
+      "followups": [
+        "q-03-409"
+      ],
+      "learn": [
+        "3.4.1",
+        "3.4.3"
+      ]
+    },
+    {
+      "id": "q-03-405",
+      "topic": "3.4",
+      "level": "L2",
+      "type": "question",
+      "prompt": "A teammate wants to fix class imbalance in a ticket-escalation classifier by running SMOTE on its features: TF-IDF vectors of the ticket text plus one-hot plan type and country. What concerns would you raise?",
+      "answer": "Several, mostly about whether the synthetic points mean anything, before even asking whether SMOTE helps.\n\n- **Categorical columns.** SMOTE creates x + λ(x_nn − x). Between two one-hot rows for different countries that can give something like 0.3 India and 0.7 UAE, which is no real category. imbalanced-learn's `SMOTENC` handles mixed numeric and categorical features by taking the most frequent category among the neighbours instead of interpolating; `SMOTEN` handles purely categorical data.\n- **Sparse, high-dimensional text.** In a TF-IDF space with tens of thousands of dimensions, nearest neighbours are less meaningful, and a synthetic point is a blend of two tickets' word weights that matches no real ticket. Nobody can read it or check that it looks like an escalation.\n- **No new information.** Every synthetic point is built from the same few real positives, so it can't teach the model about kinds of escalation it hasn't seen.\n- **Leakage.** If we do use it, only on the training split, and inside imbalanced-learn's `Pipeline` during cross-validation so each fold resamples only its training part.\n\nWhat I'd propose as the baseline to beat: class weights on a linear model (TF-IDF, or sentence embeddings), with the threshold tuned on validation data at the real escalation rate. Then compare SMOTE against it on the same folds with PR-AUC. SMOTE is not reliably better than class weights, so it has to earn its place. If there are very few escalations, labelling more of them will help more than either.",
+      "checklist": [
+        "Interpolating one-hot columns gives invalid fractional categories",
+        "SMOTENC for mixed features, SMOTEN for purely categorical",
+        "Sparse high-dimensional TF-IDF: weak neighbours, synthetic points match no real ticket",
+        "No new information beyond the existing positives",
+        "Only on the training split; pipeline inside cross-validation",
+        "Baseline: class weights plus a validation-tuned threshold, compared by PR-AUC"
+      ],
+      "followups": [],
+      "learn": [
+        "3.4.2",
+        "3.4.1",
+        "3.4.3"
+      ]
+    },
+    {
+      "id": "q-03-407",
+      "topic": "3.4",
+      "level": "L2",
+      "type": "question",
+      "prompt": "A manual fraud review costs ₹50 and a missed fraud costs ₹5,000 on average. How would you set the decision threshold?",
+      "answer": "If the model's probabilities are calibrated, I flag a transaction when the expected cost of letting it through is higher than the cost of reviewing it:\n\n`p × C_FN > (1 − p) × C_FP`, which gives `p > C_FP / (C_FP + C_FN)`\n\nHere that's 50 / (50 + 5,000) = 50 / 5,050 ≈ **0.0099**: review anything with fraud probability above about 1%. The default 0.5 would only be right if both errors cost the same.\n\nThree caveats I'd check:\n\n1. **Calibration.** The formula uses p literally. If the model was trained with class weights or resampling, its probabilities are inflated, so I'd recalibrate on validation data with the real fraud rate first.\n2. **Capacity.** At a threshold of 1% the review team may get more alerts than it can handle. If so, the real constraint is capacity, and I'd set the threshold to the number of alerts they can review and report the cost of that.\n3. **Validate on data.** I'd confirm the choice by computing total cost (₹50 × flags + ₹5,000 × missed frauds) across thresholds on the validation set and picking the minimum, then reporting it once on the test set.",
+      "checklist": [
+        "Expected-cost rule p × C_FN > (1 − p) × C_FP",
+        "Threshold C_FP / (C_FP + C_FN) ≈ 0.0099",
+        "0.5 only for equal costs",
+        "Needs calibrated probabilities",
+        "Review capacity may be the binding constraint",
+        "Confirm by total cost across thresholds on validation"
+      ],
+      "followups": [],
+      "learn": [
+        "3.4.3"
+      ]
+    },
+    {
+      "id": "q-03-408",
+      "topic": "3.4",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "You're building a filter for harmful messages in a chat product; about 0.5% of messages are harmful. Walk me through how you'd train, evaluate and set it up.",
+      "answer": "**Clarify.** What happens to a flagged message (blocked, or queued for human review)? How many messages a day, and how many can reviewers handle? Say 200,000 a day, so about 1,000 harmful ones.\n\n**Data and split.** Label enough positives: at 0.5%, 20,000 random messages contain only about 100. I'd sample extra likely positives for labelling (user reports, keyword hits), but keep validation and test sets **randomly sampled at the real 0.5% rate**, or results won't reflect production. I'd split by time or by user to avoid near-duplicate leakage.\n\n**Training.** A simple baseline first (embeddings plus logistic regression), with **class weights**. If I try resampling, only on the training split.\n\n**Evaluation.** Not accuracy (99.5% for \"allow everything\"). I'd use PR-AUC against its 0.005 baseline, plus precision and recall at candidate thresholds, and per-category recall (hate, self-harm, spam).\n\n**Thresholds on validation.** Two of them: auto-block above a high-precision threshold (say precision ≥ 0.95), send a middle band to review sized to reviewer capacity, allow the rest. Weights distort probabilities, so I'd set thresholds from validation precision and recall, or recalibrate first.\n\n**Prove it and monitor.** Report test precision and recall once. In production, track flag rate, reviewer-confirmed precision, and recall from user reports and audits of a random sample of allowed messages. If the harmful rate shifts, precision moves, so I'd re-check thresholds.",
+      "checklist": [
+        "Clarifies action on flag and reviewer capacity",
+        "Few positives: targeted labelling, but val/test at real prevalence",
+        "Leakage-safe split (time or user)",
+        "Class weights; resampling only on training",
+        "PR-AUC vs 0.005 baseline, not accuracy",
+        "Two thresholds chosen on validation: auto-block and review band",
+        "Monitors flag rate, precision and recall from audits"
+      ],
+      "followups": [],
+      "learn": [
+        "3.4.1",
+        "3.4.2",
+        "3.4.3",
+        "3.3.3"
+      ]
+    },
+    {
+      "id": "q-03-409",
+      "topic": "3.4",
+      "level": "L2",
+      "type": "question",
+      "prompt": "To speed up training you kept all positives and 10% of the negatives. The model now scores a transaction at 0.3. What's its real fraud probability?",
+      "answer": "Undersampling negatives to a fraction β = 0.1 makes positives look ten times more common, so the model's odds are inflated by 1/β. To correct, multiply the odds by β:\n\n- Model odds: 0.3 / 0.7 ≈ 0.4286\n- Corrected odds: 0.4286 × 0.1 ≈ 0.04286\n- Probability: 0.04286 / 1.04286 ≈ **0.041**\n\nEquivalently `p = β·p_s / (β·p_s − p_s + 1)` = 0.03 / 0.73 ≈ 0.041. So a score of 0.3 means about a 4% fraud probability.\n\nThis correction assumes the model is well fitted, so I'd verify it: fit a calibrator (Platt scaling or isotonic regression) on a validation set with the real class ratio, and check the reliability diagram. If I only use the score to rank or to pick a threshold on validation data, the correction doesn't change any decision; it matters when the number is read as a probability, for example in a cost-based threshold.",
+      "checklist": [
+        "Undersampling inflates odds by 1/β",
+        "Correct by multiplying odds by β",
+        "Arithmetic giving ≈ 0.041",
+        "Verify with calibration on real-ratio validation data",
+        "Matters only when scores are used as probabilities"
+      ],
+      "followups": [],
+      "learn": [
+        "3.4.3",
+        "3.4.2"
+      ]
+    },
+    {
+      "id": "p-03-520",
+      "topic": "3.5",
+      "level": "L1",
+      "type": "practical",
+      "prompt": "Code gradient descent for linear regression in NumPy.",
+      "time_limit_min": 20,
+      "meta": {
+        "Round": "ML coding screen",
+        "Time limit": "20 minutes",
+        "Allowed": "Shared editor, NumPy only (no scikit-learn), no AI tools",
+        "Language": "Python 3"
+      },
+      "brief": "Implement **batch gradient descent for linear regression** using NumPy only.\n\n```python\ndef fit_linear_regression(X, y, lr=0.01, n_iters=1000):\n    \"\"\"Return (w, b, losses).\"\"\"\n```\n\n- `X`: array of shape `(n, d)`; `y`: array of shape `(n,)`.\n- Model: `y_hat = X @ w + b`, with weights `w` of shape `(d,)` and a scalar bias `b`, both starting at zero.\n- Loss: mean squared error, `mean((y_hat - y) ** 2)`.\n- Run exactly `n_iters` full-batch updates. `losses[i]` is the MSE **before** update `i`, so `len(losses) == n_iters` and `losses[0]` is the loss at zero weights.\n- Vectorised: no Python loop over examples.\n\n**Sample 1**\n\n```python\nX = np.array([[1.0], [2.0], [3.0], [4.0]])\ny = np.array([3.0, 5.0, 7.0, 9.0])          # y = 2x + 1\nw, b, losses = fit_linear_regression(X, y, lr=0.05, n_iters=1000)\n```\n\nExpected: `w ≈ [2.0]`, `b ≈ 1.0` (both to 4 decimal places), `losses[0] == 41.0`, `losses[1] ≈ 1.1288`, `len(losses) == 1000`.\n\n**Sample 2**: three features with noise.\n\n```python\nrng = np.random.default_rng(0)\nX = rng.normal(size=(200, 3))\ny = X @ np.array([1.5, -2.0, 0.5]) + 4.0 + rng.normal(scale=0.1, size=200)\nw, b, losses = fit_linear_regression(X, y, lr=0.1, n_iters=500)\n```\n\nExpected: `w` and `b` match the least-squares solution from `np.linalg.lstsq` (on `X` with a column of ones appended) to within 1e-4: about `[1.491, -2.01, 0.505]` and `3.996`.\n\nBe ready to say what happens with `lr=0.5` on sample 1.",
+      "answer": "```python\nimport numpy as np\n\ndef fit_linear_regression(X, y, lr=0.01, n_iters=1000):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float).ravel()   # (n,) even if passed as (n, 1)\n    n, d = X.shape\n    w = np.zeros(d)\n    b = 0.0\n    losses = []\n    for _ in range(n_iters):\n        err = X @ w + b - y                  # residuals, shape (n,)\n        losses.append(float(np.mean(err ** 2)))\n        grad_w = (2 / n) * (X.T @ err)       # dL/dw, shape (d,)\n        grad_b = (2 / n) * err.sum()         # dL/db\n        w -= lr * grad_w\n        b -= lr * grad_b\n    return w, b, losses\n```\n\n**Checking it.** On sample 1 the first loss is mean(3², 5², 7², 9²) = 164 / 4 = 41. The first step has grad_w = (2/4) × (−3 − 10 − 21 − 36) = −35 and grad_b = (2/4) × (−24) = −12, so w = 1.75 and b = 0.6, and the next loss is (0.65² + 0.9² + 1.15² + 1.4²) / 4 ≈ 1.1288. After 1,000 steps w ≈ 2.0000 and b ≈ 1.0000. On sample 2 the result matches `np.linalg.lstsq` on `[X, 1]` to within 1e-4.\n\n```python\nA = np.hstack([X, np.ones((len(X), 1))])\nref = np.linalg.lstsq(A, y, rcond=None)[0]   # [w..., b]\nassert np.allclose(np.append(w, b), ref, atol=1e-4)\n```\n\n**With `lr=0.5`** on sample 1 the steps overshoot: the loss goes 41 → about 2,214 → about 120,000 and keeps growing until it overflows. The learning rate is too large for this data.\n\n**Complexity.** Each iteration is O(n × d) for the two matrix-vector products, so O(n_iters × n × d) in total, and O(n + d) extra memory.\n\n**Common mistakes.**\n\n- `y` of shape `(n, 1)` with predictions of shape `(n,)`: broadcasting silently makes `err` an `(n, n)` matrix. `ravel()` prevents it.\n- Recomputing the residuals after updating `w` and before computing `grad_b`: both gradients must come from the same parameters.\n- Forgetting the bias, or folding it in as a column of ones without saying so (also fine if explained).\n- Integer weights: creating `w` with `np.zeros_like(X[0])` on integer input gives an integer array, and `w -= ...` then raises a casting error. Starting from `np.zeros(d)` and casting the inputs to float avoids it.\n- Recording the loss after the update instead of before, which shifts `losses` by one against the specification.",
+      "checklist": [
+        "Vectorised predictions and residuals, no loop over examples",
+        "Correct gradients (2/n) Xᵀ(err) and (2/n) Σ err",
+        "Bias handled and both gradients from the same residuals",
+        "Loss recorded before each update; length n_iters",
+        "Shapes handled: y flattened, float arrays",
+        "Verified against hand calculation or np.linalg.lstsq",
+        "Explains divergence with too large a learning rate",
+        "States O(n × d) cost per iteration"
+      ],
+      "followups": [],
+      "learn": [
+        "3.5.1",
+        "3.2.1"
+      ]
+    },
+    {
+      "id": "q-03-501",
+      "topic": "3.5",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Explain gradient descent.",
+      "answer": "Gradient descent minimises a loss function step by step. The gradient of the loss with respect to the parameters points in the direction where the loss increases fastest, so I move the parameters a small step the other way:\n\n`θ ← θ − η × ∇L(θ)`\n\nη is the **learning rate**. Too large and the steps overshoot: the loss oscillates or blows up. Too small and training is very slow. I repeat until the loss stops improving or I hit a step budget.\n\nFor linear regression with MSE, the gradient for the weights is (2/n) × Xᵀ(ŷ − y), so each step costs one pass over the data. That loss is convex, so gradient descent reaches the global minimum; for neural networks it isn't, and the result depends on initialisation and the optimiser.",
+      "checklist": [
+        "Update rule: subtract learning rate × gradient",
+        "Gradient points uphill, so step against it",
+        "Learning rate too large: overshoot or divergence",
+        "Learning rate too small: slow",
+        "Stop on convergence or step budget",
+        "Convex for linear/logistic regression, not for neural nets"
+      ],
+      "followups": [
+        "q-03-503",
+        "q-03-510",
+        "p-03-520"
+      ],
+      "learn": [
+        "3.5.1"
+      ]
+    },
+    {
+      "id": "q-03-502",
+      "topic": "3.5",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "During training with gradient descent, the loss increases every step and soon becomes NaN. What is the most likely cause?",
+      "options": [
+        {
+          "text": "The learning rate is too small",
+          "why": "A too-small rate makes the loss fall slowly; it doesn't make it grow."
+        },
+        {
+          "text": "The learning rate is too large",
+          "why": "Correct. Steps overshoot the minimum by more each time, so the loss grows until it overflows."
+        },
+        {
+          "text": "The model is overfitting",
+          "why": "Overfitting shows up as training loss falling while validation loss rises, not as training loss exploding."
+        },
+        {
+          "text": "The dataset is too small",
+          "why": "A small dataset can cause overfitting, but not a training loss that grows every step."
+        }
+      ],
+      "correct": 1,
+      "answer": "When the step is too large, each update jumps past the minimum to a point with a higher loss, and the gradient there is larger still, so the loss grows each step and eventually overflows to inf or NaN. Lower the learning rate (and check that features are scaled).",
+      "followups": [],
+      "learn": [
+        "3.5.1"
+      ]
+    },
+    {
+      "id": "q-03-503",
+      "topic": "3.5",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What's the difference between batch, stochastic and mini-batch gradient descent?",
+      "answer": "They differ in how many examples are used to compute each gradient step.\n\n- **Batch** gradient descent uses the whole training set for every step. The gradient is exact and the descent is smooth, but one step needs a full pass over the data, which is slow for large datasets.\n- **Stochastic** gradient descent (SGD) uses a single example per step. Steps are very cheap but noisy, so the loss jumps around; the noise can help escape poor regions.\n- **Mini-batch** uses a small batch, commonly 32 to 256 examples. It's the practical default: less noise than single examples, and it vectorises well on CPUs and GPUs.\n\nAn epoch is one full pass over the data, so batch gradient descent takes one step per epoch while mini-batch takes n / batch-size steps. In deep learning \"SGD\" usually means mini-batch.",
+      "checklist": [
+        "Batch: whole dataset per step, exact but slow",
+        "Stochastic: one example, cheap but noisy",
+        "Mini-batch: small batch, the practical default",
+        "Defines an epoch and steps per epoch"
+      ],
+      "followups": [],
+      "learn": [
+        "3.5.1"
+      ]
+    },
+    {
+      "id": "q-03-504",
+      "topic": "3.5",
+      "level": "L1",
+      "type": "question",
+      "prompt": "A disease affects 1% of people. A test catches 90% of cases and gives a false positive for 5% of healthy people. Someone tests positive. What's the chance they have the disease?",
+      "answer": "About **15%**. By Bayes' theorem:\n\n`P(D | +) = P(+ | D) × P(D) / P(+)`\n\n- Numerator: 0.90 × 0.01 = 0.009\n- P(+) = true positives + false positives = 0.009 + 0.05 × 0.99 = 0.009 + 0.0495 = 0.0585\n- P(D | +) = 0.009 / 0.0585 ≈ **0.154**\n\nWith counts it's easier to see: in 10,000 people, 100 have the disease and 90 test positive. Of the 9,900 healthy, 495 test positive. So 90 of 585 positives are real: about 15.4%.\n\nThe low prior dominates: false positives from the large healthy group outnumber the true positives. Ignoring that is the base-rate fallacy. It's the same effect as a classifier's precision collapsing on a rare class even when its recall and false-positive rate look good.",
+      "checklist": [
+        "Applies Bayes' theorem",
+        "Computes P(+) with total probability: 0.0585",
+        "Answer ≈ 0.154",
+        "Natural-frequency check: 90 / 585",
+        "Base-rate fallacy; link to precision on rare classes"
+      ],
+      "followups": [
+        "q-03-505"
+      ],
+      "learn": [
+        "3.5.2"
+      ]
+    },
+    {
+      "id": "q-03-505",
+      "topic": "3.5",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A spam classifier catches 95% of spam. What can you conclude about the probability that a flagged email really is spam?",
+      "options": [
+        {
+          "text": "It is 95%",
+          "why": "That confuses P(flagged | spam) with P(spam | flagged)."
+        },
+        {
+          "text": "It is at least 95%",
+          "why": "It can be far lower: if spam is rare and the classifier flags many legitimate emails, most flags are false."
+        },
+        {
+          "text": "Nothing yet: it also depends on how common spam is and on the false-positive rate",
+          "why": "Correct. P(spam | flagged) needs the prior and P(flagged | not spam), via Bayes' theorem."
+        },
+        {
+          "text": "It is 5%",
+          "why": "5% is the share of spam missed, which says nothing about flagged emails."
+        }
+      ],
+      "correct": 2,
+      "answer": "95% is recall, P(flagged | spam). The question asks for P(spam | flagged), which is precision. By Bayes' theorem it depends on the prior P(spam) and on how often legitimate emails are flagged: P(spam | flagged) = P(flagged | spam) × P(spam) / P(flagged).",
+      "followups": [],
+      "learn": [
+        "3.5.2",
+        "3.3.2"
+      ]
+    },
+    {
+      "id": "q-03-506",
+      "topic": "3.5",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What's the difference between MLE and MAP?",
+      "answer": "Both estimate parameters from data.\n\n**MLE** (maximum likelihood) picks the parameters that make the observed data most probable: argmax P(data | θ). For a coin with 7 heads in 10 flips, that's p = 7/10 = 0.7. Most training losses are MLE in disguise: MSE is the negative log-likelihood under Gaussian noise, and cross-entropy is the negative log-likelihood of the labels.\n\n**MAP** (maximum a posteriori) also includes a **prior** belief about the parameters: argmax P(data | θ) × P(θ). In log terms it's the MLE objective plus the log prior. With a Beta(2, 2) prior on the coin, which says \"probably roughly fair\", the estimate becomes (7 + 1) / (10 + 2) ≈ 0.667.\n\nThe prior matters most with little data: 3 heads in 3 flips gives an MLE of 1.0 but a MAP of 0.8. As data grows, the likelihood dominates and MAP converges to MLE. In ML, the prior is regularisation: a Gaussian prior on the weights gives L2, a Laplace prior gives L1.",
+      "checklist": [
+        "MLE maximises P(data | θ)",
+        "Coin MLE = h / n = 0.7",
+        "MAP adds a prior: likelihood × prior",
+        "MAP coin example ≈ 0.667",
+        "Prior matters with little data; MAP → MLE with lots",
+        "Prior = regularisation (Gaussian → L2, Laplace → L1)"
+      ],
+      "followups": [
+        "q-03-507"
+      ],
+      "learn": [
+        "3.5.3"
+      ]
+    },
+    {
+      "id": "q-03-507",
+      "topic": "3.5",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Training a linear model with MAP estimation and a zero-mean Gaussian prior on the weights is equivalent to:",
+      "options": [
+        {
+          "text": "Ordinary least squares with no regularisation",
+          "why": "That is MLE (no prior)."
+        },
+        {
+          "text": "L1 (lasso) regularisation",
+          "why": "L1 corresponds to a Laplace prior, whose log is proportional to −|w|."
+        },
+        {
+          "text": "L2 (ridge) regularisation",
+          "why": "Correct. The log of a zero-mean Gaussian is −w² up to scaling and constants, which adds an L2 penalty to the loss."
+        },
+        {
+          "text": "Early stopping",
+          "why": "Early stopping limits training time; it isn't derived from a prior in this way."
+        }
+      ],
+      "correct": 2,
+      "answer": "MAP maximises log-likelihood + log prior. For a Gaussian prior centred at 0, the log prior is −λ × Σ w² plus a constant, so maximising it is the same as minimising the loss plus an L2 penalty. A narrower prior means a larger λ. A Laplace prior gives the L1 penalty instead.",
+      "followups": [],
+      "learn": [
+        "3.5.3",
+        "3.1.5"
+      ]
+    },
+    {
+      "id": "q-03-508",
+      "topic": "3.5",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Compute the dot product and the cosine similarity of a = (3, 4) and b = (6, 8). What does each number tell you, and what happens if one vector is all zeros?",
+      "answer": "**Dot product:** 3 × 6 + 4 × 8 = 18 + 32 = **50**.\n\n**Cosine similarity:** divide by both lengths. ‖a‖ = √(9 + 16) = 5 and ‖b‖ = √(36 + 64) = 10, so cos = 50 / (5 × 10) = **1.0**.\n\nb is exactly 2a, so the two vectors point in the same direction and cosine says so: it measures only the angle. The dot product mixes the angle with the lengths: doubling b again would double the dot product to 100, while cosine stays at 1.\n\nCosine runs from −1 to 1: **1** means the same direction, **0** orthogonal (no shared direction), **−1** opposite directions. Cosine distance is 1 − cosine, so 0 here.\n\nIf one vector is all zeros its length is 0, and cosine is undefined: a division by zero that gives NaN in NumPy. In code I'd check for it, or add a small epsilon to the denominator, and treat a zero embedding as a data problem to investigate. Which of these measures to use for embedding search is a vector-search question (7.2).",
+      "checklist": [
+        "Dot product = 50",
+        "Norms 5 and 10, cosine = 1.0",
+        "Cosine measures angle only; b = 2a points the same way",
+        "Dot product grows with length; cosine doesn't",
+        "Range: 1 same, 0 orthogonal, −1 opposite",
+        "Zero vector: norm 0, cosine undefined; guard against it"
+      ],
+      "followups": [
+        "q-03-509"
+      ],
+      "learn": [
+        "3.5.4"
+      ]
+    },
+    {
+      "id": "q-03-509",
+      "topic": "3.5",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What is the cosine similarity of a = (1, 2, 2) and b = (2, 1, 2)?",
+      "options": [
+        {
+          "text": "8",
+          "why": "That is the dot product, before dividing by the norms."
+        },
+        {
+          "text": "8/9 ≈ 0.889",
+          "why": "Correct. a · b = 8 and both norms are 3, so 8 / (3 × 3)."
+        },
+        {
+          "text": "8/3 ≈ 2.67",
+          "why": "Divides by only one norm; cosine can never exceed 1."
+        },
+        {
+          "text": "1.0",
+          "why": "Cosine is 1 only if the vectors point in exactly the same direction; these don't."
+        }
+      ],
+      "correct": 1,
+      "answer": "a · b = 1×2 + 2×1 + 2×2 = 8. ‖a‖ = √(1 + 4 + 4) = 3 and ‖b‖ = 3. Cosine = 8 / 9 ≈ 0.889.",
+      "followups": [],
+      "learn": [
+        "3.5.4"
+      ]
+    },
+    {
+      "id": "q-03-510",
+      "topic": "3.5",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You train with mini-batch gradient descent on 50,000 examples with a batch size of 250, for 4 epochs. How many parameter updates happen?",
+      "options": [
+        {
+          "text": "4",
+          "why": "That would be full-batch gradient descent, which takes one step per epoch."
+        },
+        {
+          "text": "200",
+          "why": "That is the number of steps in one epoch (50,000 / 250); there are 4 epochs."
+        },
+        {
+          "text": "800",
+          "why": "Correct. 50,000 / 250 = 200 steps per epoch, times 4 epochs."
+        },
+        {
+          "text": "200,000",
+          "why": "That is the number of examples processed (50,000 × 4), which equals the number of steps only with a batch size of 1."
+        }
+      ],
+      "correct": 2,
+      "answer": "An epoch is one full pass over the training data. With batch size B, one epoch is n / B updates: 50,000 / 250 = 200. Four epochs give 800 updates. Each update processes 250 examples, so the total work is the same 200,000 example-gradients that one-example SGD would do in four epochs, but in far fewer, less noisy and better-vectorised steps.",
+      "followups": [],
+      "learn": [
+        "3.5.1"
+      ]
+    }
+  ]
+}

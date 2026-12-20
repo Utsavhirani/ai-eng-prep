@@ -56,6 +56,14 @@ Module 6 answers also link to these sections; Module 6's own Learning states the
 | 14.4.4, 14.4.5 (multi-tenant limits) | Separating interactive and background traffic; per-tenant token budgets; fair queueing across tenants | q-06-234, Module 13: q-13-427 |
 | 15.1.1 (when to fine-tune) | Fine-tuning moves a pattern into the weights so examples stop costing tokens on every call; costs are a larger labelled set, training runs, hosting, retraining when labels change | q-06-116 |
 
+## Needed by Module 3 (ML fundamentals)
+
+Module 3's answers link to these sections; Module 3's Learning states the classical version, so these must explain the fine-tuning case and not contradict it.
+
+| Section | Must explain | Used by |
+|---|---|---|
+| 15.4.2 (overfitting in fine-tuning) | A LoRA fine-tune on a few hundred examples over many epochs can memorise them: training loss near zero while validation loss rises after a few epochs. Fixes: early stopping on validation loss (keep the best checkpoint), more varied data, fewer trainable parameters (smaller adapter rank), lower learning rate | q-03-109 |
+
 ## Needed by Module 13 (Backend for LLM apps)
 
 Module 13's Learning states these briefly; these sections must explain them fully and not contradict them.
