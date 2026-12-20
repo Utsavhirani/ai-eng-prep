@@ -61,17 +61,22 @@ Module 13's Learning states these briefly; these sections must explain them full
 |---|---|---|
 | 16.5.1 (weight memory) | Weight memory ≈ parameters × bytes per parameter; each server process loads its own copy of a model, so memory = workers × model size plus overhead; prefer few workers per pod and scale pods, or a separate model server | q-13-127 |
 
+## Needed by Module 9 (Document AI)
+
+Module 9 answers mention these lightly and link to them; these sections must explain them fully and not contradict them.
+
+| Section | Must explain | Used by |
+|---|---|---|
+| 12.2.2 (PII redaction) | Redact ID numbers and other personal data before sending document text or images to a third-party model, or use an endpoint covered by the right agreement; keep ID numbers and images out of application logs, LLM traces and saved prompts by masking at the logging layer | q-09-217, q-09-416 |
+| 12.3.4 (DPDP and Indian rules) | Data minimisation and retention limits for KYC data; storing full Aadhaar numbers is restricted, so unless the client is authorised, mask all but the last 4 digits in stored images and text; the client's compliance team sets the rule | q-09-416 |
+| 12.3.5 (data residency) | When data must not leave the client's servers: self-hosted OCR (Tesseract, PaddleOCR) or provider containers, noting that standard Azure Document Intelligence containers still send usage data for billing (not documents) and fully disconnected use needs approval | q-09-119 |
+
 ## Needed by Module 14 (System design, cost, cloud)
 
 Module 14's answers also link to these sections; Module 14's Learning (14.6.2, 14.7.3) states the basics, so these must explain them fully and not contradict them.
 
 | Section | Must explain | Used by |
 |---|---|---|
-| 9.3.1 (pipeline stages) | Classify → extract → validate → route as the document-pipeline stages | q-14-744 |
-| 9.3.2 (semantic validation) | Arithmetic checks: line items plus tax equal the total within a tolerance; quantity × unit price equals the line amount | q-14-741 |
-| 9.3.3 (confidence and routing) | A model's self-reported confidence is poorly calibrated; route on OCR confidence, verbatim presence of the value in the source text, agreement between two extractions, and validation failures | q-14-743 |
-| 9.3.4 (human review) | Reviewers see the page image with the field highlighted; their corrections are kept as labels for evaluation and improvement | q-14-743, q-14-745 |
-| 9.5.1 (field-level evaluation) | Field-level precision and recall on a labelled set | q-14-746 |
 | 12.3.1 (HIPAA) | US patient data (PHI) needs a signed BAA with every vendor that handles it; major clouds offer BAAs covering specific listed services; the client's compliance team confirms, never call a system "HIPAA compliant" yourself | q-14-726 |
 | 12.3.5 (data residency, retention) | Residency covers where data is processed, not only stored: global or cross-region deployment types and out-of-region fallbacks can move it; logs, traces, caches, indexes and backups must follow the same rule | q-14-608, q-14-611 |
 | 12.3.6 (audit logging) | Audit log of who accessed which records (as well as side-effecting actions) | q-14-726 |

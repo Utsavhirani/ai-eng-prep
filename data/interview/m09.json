@@ -1,0 +1,2437 @@
+{
+  "module": "9",
+  "items": [
+    {
+      "id": "q-09-101",
+      "topic": "9.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Besides the text itself, what does an OCR engine give you, and why should you keep it?",
+      "answer": "An OCR engine returns the text plus where it found it and how sure it is:\n\n- **Bounding boxes:** a box or polygon for each word or line, and the page it is on.\n- **Confidence:** a score per word, line or field (Tesseract gives 0–100 per word; Textract gives one on every block; Azure Document Intelligence gives one on each word, checkbox and extracted field).\n- **Structure,** depending on the engine: lines and blocks, and for cloud services also tables, key-value pairs and checkboxes.\n\nI keep all of it. Boxes let a reviewer see the value highlighted on the page and let me record exactly where each extracted field came from. Confidence lets me send low-confidence pages or fields to a human instead of passing them on silently.",
+      "checklist": [
+        "Bounding boxes and page per word or line",
+        "Confidence scores",
+        "Structure from cloud services: tables, key-value pairs",
+        "Boxes for highlighting and provenance",
+        "Confidence for routing to review"
+      ],
+      "followups": [
+        "q-09-104"
+      ],
+      "learn": [
+        "9.1.1",
+        "9.1.3"
+      ]
+    },
+    {
+      "id": "q-09-102",
+      "topic": "9.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A client sends invoices as PDFs exported from their accounting software. What is the best way to get the text?",
+      "options": [
+        {
+          "text": "Render each page at 300 DPI and run Tesseract",
+          "why": "Works, but slower and less accurate than reading characters that are already in the file."
+        },
+        {
+          "text": "Read the text layer directly (for example with PyMuPDF or pdfplumber), and OCR only pages without usable text",
+          "why": "Correct. Digital PDFs already contain exact characters; OCR is only for pages that are images."
+        },
+        {
+          "text": "Send every page to a vision LLM for transcription",
+          "why": "Costs tokens per page and can misread or 'correct' values the file already stores exactly."
+        },
+        {
+          "text": "Convert the PDF to Word first, then read the Word file",
+          "why": "An extra lossy conversion step that adds nothing over reading the text layer."
+        }
+      ],
+      "correct": 1,
+      "answer": "Exported PDFs are digital: the characters are stored in the file. Reading the text layer with PyMuPDF or pdfplumber is faster and exact, while OCR re-reads a picture of those characters and can only add errors. I still check each page, because a file can contain a scanned page, and a text layer can be garbage.",
+      "followups": [
+        "q-09-114"
+      ],
+      "learn": [
+        "9.1.1"
+      ]
+    },
+    {
+      "id": "q-09-103",
+      "topic": "9.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You have cropped the invoice-number box from a scanned page and pass the crop to Tesseract, but it returns nothing or junk. Which setting should you check first?",
+      "options": [
+        {
+          "text": "The page segmentation mode: use `--psm 7` for a single line of text",
+          "why": "Correct. The default mode expects a whole page and often fails on a crop of one line."
+        },
+        {
+          "text": "The language: add every installed language with `-l`",
+          "why": "More languages make Tesseract slower and can lower accuracy; the problem here is layout, not language."
+        },
+        {
+          "text": "The output format: switch from plain text to hOCR",
+          "why": "hOCR only changes how results are written, not what is recognised."
+        },
+        {
+          "text": "Lower the image resolution to speed up recognition",
+          "why": "Lower resolution makes small text harder to read, not easier."
+        }
+      ],
+      "correct": 0,
+      "answer": "`--psm` (page segmentation mode) tells Tesseract what layout to expect. The default (3) looks for a full page of blocks and columns, which can fail on a small crop. For one line of text use `--psm 7`; for a single word `--psm 8`; for a uniform block `--psm 6`.",
+      "followups": [
+        "q-09-112"
+      ],
+      "learn": [
+        "9.1.1"
+      ]
+    },
+    {
+      "id": "q-09-104",
+      "topic": "9.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What preprocessing would you do before running Tesseract on scanned documents?",
+      "answer": "Tesseract is accurate on clean, straight, high-contrast printed text, so preprocessing aims to make every page look like that:\n\n- **Resolution:** render or rescale to about 300 DPI; small text at low resolution loses accuracy fast.\n- **Greyscale and binarise:** Tesseract's built-in global thresholding fails on shadows and uneven lighting, so for phone photos I use adaptive thresholding.\n- **Deskew** and **fix orientation:** detect the tilt or rotation (Tesseract's `--psm 0` reports orientation) and rotate.\n- **Denoise and remove borders,** so speckles and scanner edges aren't read as characters.\n- **Invert** white-on-dark regions.\n\nThen I pick the right page segmentation mode and only the languages the documents contain.",
+      "checklist": [
+        "About 300 DPI",
+        "Greyscale and binarisation, adaptive for uneven lighting",
+        "Deskew and orientation fix",
+        "Denoise and border removal",
+        "Dark text on light background",
+        "Right --psm and languages"
+      ],
+      "followups": [
+        "q-09-112"
+      ],
+      "learn": [
+        "9.1.1"
+      ]
+    },
+    {
+      "id": "q-09-105",
+      "topic": "9.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your scanned forms contain both English and Hindi. How do you get Tesseract to read both?",
+      "options": [
+        {
+          "text": "Nothing: Tesseract detects every language automatically",
+          "why": "It recognises only the languages you pass with `-l`."
+        },
+        {
+          "text": "Install the Hindi trained-data file and run with `-l eng+hin`",
+          "why": "Correct. Languages are separate files, combined with a plus sign."
+        },
+        {
+          "text": "Translate the page to English before OCR",
+          "why": "You can't translate an image before reading it, and translation would change the values."
+        },
+        {
+          "text": "Use `--psm 11` so Tesseract finds the Hindi text",
+          "why": "Page segmentation modes control layout, not language."
+        }
+      ],
+      "correct": 1,
+      "answer": "Each Tesseract language is a separate trained-data file. Install `hin.traineddata` alongside `eng.traineddata` and pass `-l eng+hin` (or `lang=\"eng+hin\"` in pytesseract). Pass only the languages the documents contain: each extra one slows recognition and can lower accuracy.",
+      "followups": [],
+      "learn": [
+        "9.1.1"
+      ]
+    },
+    {
+      "id": "q-09-106",
+      "topic": "9.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "In Azure AI Document Intelligence, what is the difference between prebuilt and custom models?",
+      "answer": "**Prebuilt models** work with no training. `prebuilt-read` returns text with positions and confidence, `prebuilt-layout` adds tables, checkboxes and paragraph roles, and document models such as `prebuilt-invoice`, `prebuilt-receipt` and `prebuilt-idDocument` return named fields like vendor, total and line items.\n\n**Custom models** are trained in Document Intelligence Studio on my own labelled samples when no prebuilt model gives the fields I need. A *custom template* model suits a fixed layout such as one government form; a *custom neural* model handles layouts that vary, such as purchase orders from many suppliers. There are also custom classification models that identify the document type and can split a file containing several documents.\n\nI try a prebuilt model first, because it needs no labelling.",
+      "checklist": [
+        "Prebuilt needs no training",
+        "Read vs layout vs document models",
+        "Custom trained on labelled samples",
+        "Template for fixed layouts, neural for varied",
+        "Classification models",
+        "Try prebuilt first"
+      ],
+      "followups": [
+        "q-09-115"
+      ],
+      "learn": [
+        "9.1.3"
+      ]
+    },
+    {
+      "id": "q-09-107",
+      "topic": "9.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You need tables from a 30-page scanned PDF with AWS Textract. Which call pattern do you use?",
+      "options": [
+        {
+          "text": "`AnalyzeDocument` with TABLES, called once on the whole PDF",
+          "why": "The synchronous call handles single-page documents, not a 30-page PDF."
+        },
+        {
+          "text": "`DetectDocumentText`, then rebuild tables from line positions",
+          "why": "DetectDocumentText returns only lines and words, and is also synchronous."
+        },
+        {
+          "text": "`StartDocumentAnalysis` with TABLES on the PDF in S3, then `GetDocumentAnalysis` with pagination",
+          "why": "Correct. The asynchronous pair is for multi-page documents."
+        },
+        {
+          "text": "`AnalyzeExpense` on each page image",
+          "why": "AnalyzeExpense targets invoices and receipts, not general tables."
+        }
+      ],
+      "correct": 2,
+      "answer": "Textract's synchronous calls take a single image or a single-page document. A multi-page PDF is placed in S3 and processed asynchronously: `StartDocumentAnalysis` with the TABLES feature returns a job id, completion can be signalled through SNS, and `GetDocumentAnalysis` returns the results in pages followed with `NextToken`.",
+      "followups": [
+        "q-09-116"
+      ],
+      "learn": [
+        "9.1.3"
+      ]
+    },
+    {
+      "id": "q-09-108",
+      "topic": "9.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Insurance forms from many providers all contain a policy number, each in a different place and with a different label. Which Textract feature fits best?",
+      "options": [
+        {
+          "text": "`DetectDocumentText` and a regular expression",
+          "why": "A regex can work for very regular formats, but varied labels and layouts make it brittle."
+        },
+        {
+          "text": "`AnalyzeDocument` with the QUERIES feature",
+          "why": "Correct. You ask for the field in plain language; Textract returns the answer and where it is."
+        },
+        {
+          "text": "`AnalyzeID`",
+          "why": "AnalyzeID reads identity documents, mainly US passports and driving licences, not insurance forms."
+        },
+        {
+          "text": "`AnalyzeDocument` with the TABLES feature",
+          "why": "TABLES returns table structure, which a policy number usually isn't in."
+        }
+      ],
+      "correct": 1,
+      "answer": "QUERIES lets you ask a natural-language question such as \"What is the policy number?\" and returns the answer text with its location and a confidence, without a template for each layout. That suits one field across varied layouts; I'd still check its answers on a sample of each provider's forms.",
+      "followups": [
+        "q-09-116"
+      ],
+      "learn": [
+        "9.1.3"
+      ]
+    },
+    {
+      "id": "q-09-109",
+      "topic": "9.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What is the most serious risk of reading invoice values directly with a vision LLM?",
+      "options": [
+        {
+          "text": "It cannot read printed text",
+          "why": "Vision LLMs read printed text well; that is why they are used."
+        },
+        {
+          "text": "It returns plausible but wrong values that look correct, with no reliable confidence or location",
+          "why": "Correct. Silent, believable errors are the main danger."
+        },
+        {
+          "text": "It only accepts PDFs, not images",
+          "why": "Vision LLMs take images; PDFs are often rendered to page images first."
+        },
+        {
+          "text": "It needs hundreds of labelled invoices before it works",
+          "why": "Zero-shot extraction without training data is one of its strengths."
+        }
+      ],
+      "correct": 1,
+      "answer": "A vision LLM produces fluent, plausible output. A misread digit or an invoice number \"corrected\" to look normal comes back as a clean value, with no calibrated confidence and usually no bounding box to check it against. OCR errors tend to look garbled; LLM errors look right. Verifying each value against OCR text catches many of them.",
+      "followups": [
+        "q-09-117"
+      ],
+      "learn": [
+        "9.1.4"
+      ]
+    },
+    {
+      "id": "q-09-110",
+      "topic": "9.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A self-hosted pipeline must read phone photos of receipts: tilted, curled and unevenly lit. Which open-source engine is the better starting point?",
+      "options": [
+        {
+          "text": "Tesseract, because it is lighter and runs on CPU",
+          "why": "Light, but it struggles with tilted, curved, unevenly lit photos without heavy preprocessing."
+        },
+        {
+          "text": "PaddleOCR, because its deep-learning detection handles rotated, curved and noisy text better",
+          "why": "Correct. That is where PaddleOCR is usually much stronger."
+        },
+        {
+          "text": "Either: OCR engines give the same accuracy on photos",
+          "why": "Accuracy differs a lot between engines on photos."
+        },
+        {
+          "text": "Neither: open-source OCR can't read photos at all",
+          "why": "Both can; PaddleOCR is usually stronger on them."
+        }
+      ],
+      "correct": 1,
+      "answer": "PaddleOCR detects text regions with a deep-learning model and returns a polygon per line, so tilted and curved lines are handled, and a direction classifier flips upside-down lines. Tesseract expects clean, straight, high-contrast scans and needs heavy preprocessing to cope with photos. I'd still test both on a sample.",
+      "followups": [
+        "q-09-113"
+      ],
+      "learn": [
+        "9.1.2"
+      ]
+    },
+    {
+      "id": "q-09-111",
+      "topic": "9.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How do you choose between Tesseract, PaddleOCR, a cloud service like Azure Document Intelligence or Textract, and a vision LLM?",
+      "answer": "First I check whether OCR is needed at all: digital PDFs have a text layer, so I read it directly. For pages that need OCR, I decide on five things:\n\n- **Document quality:** clean printed scans suit Tesseract; photos and rotated or noisy text favour PaddleOCR; handwriting and poor scans favour a cloud service.\n- **Structure needed:** Tesseract returns only words and lines. If I need tables, key-value pairs, checkboxes or invoice fields, Azure Document Intelligence or Textract return them directly. A vision LLM understands layout and can extract fields zero-shot.\n- **Data residency:** if documents may not leave the client's network, I self-host Tesseract or PaddleOCR (Azure also offers some models as containers). Otherwise, a cloud region the client approves.\n- **Cost and volume:** open-source has no per-page fee but I run the hardware; cloud services charge per page and feature; vision LLMs charge image and output tokens per page.\n- **Verifiability:** OCR gives word boxes and confidence. A vision LLM doesn't reliably, and can return plausible wrong values, so I verify its output against OCR.\n\nThen I test two or three candidates on a labelled sample of our real documents, measuring accuracy on the fields that matter, cost per page and latency. Often the answer is a router: cheap OCR for clean pages, a stronger service or LLM only where needed.",
+      "checklist": [
+        "Text layer first: skip OCR for digital PDFs",
+        "Document quality and handwriting",
+        "Structure needed: tables, forms, fields",
+        "Data residency and self-hosting",
+        "Cost per page and volume",
+        "Boxes and confidence vs LLM hallucination",
+        "Test on a labelled sample; route by page"
+      ],
+      "followups": [
+        "q-09-119"
+      ],
+      "learn": [
+        "9.1.1",
+        "9.1.2",
+        "9.1.3",
+        "9.1.4"
+      ]
+    },
+    {
+      "id": "q-09-112",
+      "topic": "9.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Our Tesseract pipeline works on office scans, but on invoices photographed with phones the output is mostly garbage. What do you do?",
+      "answer": "**Clarify.** I'd look at twenty failing images and their OCR output side by side. Is the text missing entirely, garbled, or right but in the wrong order? Are the photos tilted, shadowed, low resolution, curved?\n\n**Find the stage.** Phone photos usually break preprocessing assumptions, not the recogniser:\n- **Uneven lighting and shadows:** Tesseract's global threshold turns shaded areas black. I switch to adaptive thresholding.\n- **Tilt, perspective and rotation:** I deskew, correct the perspective of the page outline, and fix orientation.\n- **Resolution:** I check the effective DPI of the text and rescale small text up towards about 300 DPI.\n- **Wrong segmentation mode:** a receipt is a single column, so `--psm 4` may beat the default.\n\n**Fix and compare.** I run the improved preprocessing, and also PaddleOCR (stronger on photos) and a cloud OCR service if the client allows data to leave, on the same sample.\n\n**Prove it.** I hand-type ground truth for the sample and compare character error rate and, more importantly, accuracy on key fields (invoice number, date, total) per engine, separately for scans and photos so the scan accuracy doesn't regress.",
+      "checklist": [
+        "Inspects failing samples first",
+        "Adaptive thresholding for uneven light",
+        "Deskew, perspective and orientation",
+        "Resolution near 300 DPI",
+        "Page segmentation mode",
+        "Compares PaddleOCR or cloud OCR",
+        "Measures CER and key-field accuracy, per input type"
+      ],
+      "followups": [
+        "q-09-113"
+      ],
+      "learn": [
+        "9.1.1",
+        "9.1.2"
+      ]
+    },
+    {
+      "id": "q-09-113",
+      "topic": "9.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How would you measure which OCR engine is better for your documents?",
+      "answer": "I don't trust published benchmarks; I build a test set from our documents.\n\n1. **Sample** a few dozen pages covering every input we really get: clean scans, phone photos, faxes, stamped pages, handwriting, every language.\n2. **Create ground truth** by typing the text exactly, at least for the regions we extract.\n3. **Run each engine** with its best settings, including preprocessing for Tesseract.\n4. **Measure:**\n   - **Character error rate:** substitutions + deletions + insertions, divided by the number of ground-truth characters, from the edit distance. Word error rate is the same at word level.\n   - **Key-field accuracy:** whether amounts, dates, IDs and names are exactly right. A 2% CER on boilerplate is harmless; one wrong digit in a total is not.\n   - **Speed and cost per page** on the hardware or service we'd really use.\n5. **Report per document type,** because an engine can win on scans and lose on photos.\n\nThe decision then weighs those numbers with data residency and the structure each engine returns.",
+      "checklist": [
+        "Test set from own documents",
+        "Covers every input type",
+        "Ground-truth text",
+        "CER and WER defined",
+        "Key-field accuracy over overall CER",
+        "Speed and cost per page",
+        "Results per document type"
+      ],
+      "followups": [],
+      "learn": [
+        "9.1.2"
+      ]
+    },
+    {
+      "id": "q-09-114",
+      "topic": "9.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Our pipeline runs OCR on every incoming PDF. It's slow, and some extracted text has errors that aren't in the original document. What's wrong, and how do you fix it?",
+      "answer": "**Clarify.** Which documents show the errors? I'd guess digital PDFs: invoices exported from accounting software, which already contain exact text.\n\n**Cause.** OCR on a digital page re-reads a picture of characters the file already stores, so it adds errors (a 0 read as O, a dropped decimal point) and costs time. Nothing failed, so nobody noticed.\n\n**Fix: detect the text layer per page.**\n- Extract text with PyMuPDF or pdfplumber. If a page has a reasonable amount of text, use it; if it has almost none and contains an image, it's scanned and goes to OCR.\n- Decide **per page**, because one PDF can mix digital pages with a scanned signed page.\n- Check the **quality** of the text layer too: some scanners embed their own poor OCR layer, and some fonts extract as garbage. A high share of replacement or non-printable characters, or few real words, sends the page to OCR again.\n\n**Prove it.** On a labelled sample, compare field accuracy and time per document before and after, and log how many pages took each route, so a sudden shift (say, a new scanner producing broken layers) shows up.",
+      "checklist": [
+        "Digital PDFs needlessly OCRed",
+        "OCR adds errors to exact text",
+        "Text-layer check with PyMuPDF or pdfplumber",
+        "Decide per page, not per file",
+        "Detects broken text layers",
+        "Measures accuracy and time; logs routes"
+      ],
+      "followups": [],
+      "learn": [
+        "9.1.1"
+      ]
+    },
+    {
+      "id": "q-09-115",
+      "topic": "9.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How would you build invoice extraction on Azure AI Document Intelligence, and when would you move to a custom model?",
+      "answer": "I'd start with **`prebuilt-invoice`**. I submit each document as a long-running operation (`begin_analyze_document` in the Python SDK, which returns a poller) and read the `analyzeResult`. Each field, such as vendor name, invoice id, invoice date, total and line items, comes with a typed value, a `confidence`, and `boundingRegions` giving the page and polygon.\n\nFrom that I:\n- map the fields into **our own schema**, so we aren't tied to Azure's JSON;\n- keep the page and polygon for every field, so reviewers see it highlighted (converting units: pixels for images, inches for PDFs);\n- validate values and route low-confidence or failing fields to review.\n\n**Before committing,** I run it on a labelled sample of the client's real invoices. A prebuilt model may not return Indian GST details in the shape we need, such as the CGST/SGST/IGST split or HSN codes, so I check that before promising anything.\n\n**I move to a custom model** when required fields are consistently missing or wrong. I label samples in Document Intelligence Studio: a **custom template** model if layouts are fixed (one supplier, one form), a **custom neural** model if they vary. If several document types arrive together, a **custom classification** model identifies and splits them first. I compare the custom model against prebuilt on a held-out sample before switching.",
+      "checklist": [
+        "Starts with prebuilt-invoice",
+        "Long-running operation and polling",
+        "Fields with confidence and bounding regions",
+        "Maps to own schema",
+        "Tests prebuilt on real client samples",
+        "Custom template vs neural",
+        "Classification model for mixed files",
+        "Compares on held-out sample"
+      ],
+      "followups": [],
+      "learn": [
+        "9.1.3"
+      ]
+    },
+    {
+      "id": "q-09-116",
+      "topic": "9.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Walk me through AWS Textract's main APIs and when you'd use each.",
+      "answer": "- **`DetectDocumentText`:** OCR only, lines and words with geometry and confidence. For when I only need the text, for example to feed an LLM or a search index.\n- **`AnalyzeDocument`** with features I choose: **FORMS** for key-value pairs, **TABLES** for tables and cells, **QUERIES** to ask for a specific field in plain language (\"What is the policy number?\"). I request only the features I need, because cost is per page per feature.\n- **`AnalyzeExpense`:** invoices and receipts, returning summary fields (vendor, date, total) and line items.\n- **`AnalyzeID`:** identity documents, mainly US passports and driving licences. It isn't built for Indian PAN or Aadhaar cards, so for those I'd use OCR plus extraction and test on real samples.\n\nThe synchronous calls take one image or a single-page document. For **multi-page PDFs** I upload to S3 and use the asynchronous pairs, such as `StartDocumentAnalysis` then `GetDocumentAnalysis`, with SNS for completion and `NextToken` to page through results.\n\nThe output is a flat list of **Blocks** (PAGE, LINE, WORD, TABLE, CELL, KEY_VALUE_SET and so on) linked by `Relationships`, with bounding boxes as ratios of page size. Rebuilding tables means walking TABLE to CELL to WORD, so I'd use AWS's Textractor library or a small parser, then convert into our own format.",
+      "checklist": [
+        "DetectDocumentText for plain OCR",
+        "AnalyzeDocument with FORMS, TABLES, QUERIES",
+        "Request only needed features: cost per feature",
+        "AnalyzeExpense and AnalyzeID",
+        "Async Start/Get for multi-page PDFs via S3",
+        "Blocks and Relationships; ratio bounding boxes",
+        "Converts to own format"
+      ],
+      "followups": [],
+      "learn": [
+        "9.1.3"
+      ]
+    },
+    {
+      "id": "q-09-117",
+      "topic": "9.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What are the strengths and risks of using a vision LLM for document extraction?",
+      "answer": "**Strengths.**\n- It understands **layout** the way a person does: two columns, borderless tables, labels above values.\n- It copes with **messy documents:** stamps, mixed print and handwriting, unusual layouts.\n- **Zero-shot:** I describe the fields and get them back, with no training data and no template per supplier.\n- It can normalise values (dates to ISO format) in the same step.\n\n**Risks.**\n- **Hallucinated or \"corrected\" values:** a misread digit, an invoice number fixed to look normal, a missing field filled with something believable, a total computed rather than read. These look clean, so they're harder to catch than garbled OCR.\n- **No reliable word-level confidence or bounding boxes,** so I can't easily route uncertain values or highlight the source.\n- **Non-determinism:** temperature 0 reduces variation but doesn't remove it.\n- **Cost and latency:** image tokens per page, more for higher resolution, which small print needs.\n- **Skipped content** on long tables or dense pages.\n- **Data leaves the network,** including any PII on the page.\n\nSo I use it with guard rails: OCR alongside it, verification that each value appears in the OCR text, validation rules, and review for anything that fails.",
+      "checklist": [
+        "Layout understanding",
+        "Messy documents",
+        "Zero-shot extraction",
+        "Hallucinated or corrected values look plausible",
+        "No reliable confidence or boxes",
+        "Non-determinism",
+        "Image token cost",
+        "Mitigation: verify against OCR"
+      ],
+      "followups": [
+        "q-09-118",
+        "q-09-120"
+      ],
+      "learn": [
+        "9.1.4"
+      ]
+    },
+    {
+      "id": "q-09-118",
+      "topic": "9.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Explain a hybrid OCR plus LLM design for extraction. Why not just send the image to the LLM?",
+      "answer": "Sending only the image gives me values I can't trace or verify. A hybrid keeps the LLM's understanding and adds OCR's grounding.\n\n1. **OCR or layout first.** Azure Document Intelligence layout, Textract, or a self-hosted engine gives words with boxes and confidence, ideally as layout-preserving Markdown with tables.\n2. **LLM maps to the schema.** I pass the OCR text, and the page image too if layout is hard, and instruct the model to copy values exactly as printed. Schema enforcement and retries follow the usual structured-output approach.\n3. **Verify every value.** Each extracted value must appear verbatim, after simple normalisation such as removing spaces in numbers, in the OCR text of the page it came from. If it does, I can attach that word's box and confidence; if not, the field is flagged for review.\n4. **Route by page.** Clean pages with known layouts may need only OCR and rules; the LLM handles varied layouts, and the image path handles pages OCR reads badly.\n\nThe benefits: values are traceable to the page, \"corrected\" or invented values are caught, review screens can highlight sources, and OCR text is often far fewer tokens than the image.",
+      "checklist": [
+        "OCR first with boxes and confidence",
+        "LLM maps OCR text to schema",
+        "Image added when layout is hard",
+        "Copy values exactly as printed",
+        "Verbatim check against page OCR text",
+        "Route by page",
+        "Traceability and lower token cost"
+      ],
+      "followups": [],
+      "learn": [
+        "9.1.4",
+        "6.3.5"
+      ]
+    },
+    {
+      "id": "q-09-119",
+      "topic": "9.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "A hospital client says scanned medical records must not leave their own servers. How does that change your OCR choice?",
+      "answer": "**Clarify.** Does \"not leave\" mean no third-party processing at all, or that an approved cloud region under their agreement is acceptable? Is there a GPU? What volume, which document types, and is there handwriting?\n\n**If nothing may leave their servers:**\n- Self-host **Tesseract** for clean printed scans, with proper preprocessing, or **PaddleOCR** for photos and noisier pages (GPU helps for volume).\n- Check **Azure Document Intelligence containers**: Azure offers some models as containers that run in the customer's environment, which gives layout and tables without sending documents out. Standard containers still connect to Azure to report usage for billing, though not the documents themselves; fully disconnected use needs Microsoft's approval. I'd confirm which models are available that way and whether that connection is acceptable to the client.\n- For LLM steps, a **self-hosted open-weight model**, not a third-party API.\n\n**If an approved cloud deployment is allowed,** Azure Document Intelligence or Textract in the required region, under the client's agreement, with redaction of anything not needed for extraction (Module 12 covers the compliance side).\n\n**Trade-off to state openly:** self-hosted OCR is weaker on handwriting and gives no tables or fields, so I plan for more layout code and more human review, and I measure accuracy on a labelled sample of their records before promising numbers.",
+      "checklist": [
+        "Clarifies what 'not leave' allows",
+        "Self-hosted Tesseract or PaddleOCR",
+        "Azure containers; billing connection caveat",
+        "Self-hosted LLM if one is needed",
+        "Approved region plus redaction if allowed",
+        "States the accuracy trade-off; measures it"
+      ],
+      "followups": [],
+      "learn": [
+        "9.1.1",
+        "9.1.2",
+        "9.1.3",
+        "12.3.5"
+      ]
+    },
+    {
+      "id": "q-09-120",
+      "topic": "9.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Our vision-LLM extractor returned a vendor GSTIN that doesn't exist on the invoice: it differs from the printed one by one character. How did that happen, and how do you stop it?",
+      "answer": "**What happened.** A vision LLM generates a plausible string; it doesn't copy characters with a confidence score. A blurred character was read as a similar one, or the model \"fixed\" what looked like a typo. The output was valid JSON and looked like a real GSTIN, so nothing failed.\n\n**Fixes, in layers:**\n1. **Ground it in OCR.** Run OCR on the page and require every identifier to appear verbatim in that page's OCR text. A mismatch goes to review instead of downstream.\n2. **Validate the format and check character.** A GSTIN has a fixed 15-character structure whose last character is a check character computed from the rest, and characters 3 to 12 are the vendor's PAN. Validating the check character would most likely have caught this one-character misread. It can't catch a misread that happens to form another valid GSTIN.\n3. **Cross-check with known data.** Match the GSTIN against the client's vendor master; an unknown vendor is a flag.\n4. **Prompt for exact copying,** with temperature 0, and the OCR text alongside the image. This reduces the problem but doesn't remove it.\n5. **Show reviewers the source,** with the OCR word's box highlighted on the page.\n\n**Prove it.** On a labelled set of invoices, measure exact-match accuracy for identifier fields before and after, and track how many fields the verbatim check flags in production.",
+      "checklist": [
+        "Explains plausible generation, not copying",
+        "Valid JSON doesn't mean correct",
+        "Verbatim check against OCR text",
+        "Format and check-character validation, and its limit",
+        "Cross-check against vendor master",
+        "Prompt for exact copying, temperature 0",
+        "Measures exact-match accuracy"
+      ],
+      "followups": [
+        "q-09-118"
+      ],
+      "learn": [
+        "9.1.4"
+      ]
+    },
+    {
+      "id": "q-09-201",
+      "topic": "9.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is layout analysis, and why does extraction need it on top of OCR?",
+      "answer": "OCR gives me words with positions. **Layout analysis** turns them into structure: it finds the regions on a page (titles, paragraphs, lists, tables, figures, headers, footers, form fields) and the order a person would read them in.\n\nExtraction needs it because most business documents aren't plain prose. A two-column page read straight across mixes both columns; a table read as loose words loses which number belongs to which column; a form needs each label paired with its value; and running headers and footers repeat noise on every page.\n\nWith layout, I can give an LLM clean Markdown with headings and tables, and keep each element's type, page and bounding box so every extracted value can be traced back to where it came from.",
+      "checklist": [
+        "Regions: titles, paragraphs, tables, headers, footers, form fields",
+        "Reading order",
+        "Multi-column and tables break without it",
+        "Key-value pairing on forms",
+        "Markdown for the LLM; geometry for tracing"
+      ],
+      "followups": [
+        "q-09-211"
+      ],
+      "learn": [
+        "9.2.1"
+      ]
+    },
+    {
+      "id": "q-09-202",
+      "topic": "9.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Text extracted from a two-column research report reads as mixed-up sentences, alternating between unrelated topics. What is the most likely cause?",
+      "options": [
+        {
+          "text": "OCR misread most of the characters",
+          "why": "The words themselves are right; only their order is wrong."
+        },
+        {
+          "text": "The extractor read across both columns line by line instead of one column at a time",
+          "why": "Correct. Reading order was taken across the full width of the page."
+        },
+        {
+          "text": "The PDF's fonts are not embedded",
+          "why": "Missing fonts can garble characters, not interleave columns."
+        },
+        {
+          "text": "The chunk size was too small",
+          "why": "Chunking happens after extraction; the text was already mixed up."
+        }
+      ],
+      "correct": 1,
+      "answer": "The extractor sorted words top to bottom, left to right across the full page width, so each output line joins a line from the left column with the matching line from the right column. A layout-aware tool, or column detection before sorting, fixes the reading order.",
+      "followups": [
+        "q-09-211"
+      ],
+      "learn": [
+        "9.2.1"
+      ]
+    },
+    {
+      "id": "q-09-203",
+      "topic": "9.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A price table has a header cell spanning two columns and category labels spanning several rows. You want to pass it to an LLM with its structure intact. Which format fits best?",
+      "options": [
+        {
+          "text": "A Markdown table",
+          "why": "Compact, but Markdown can't express merged cells, so spans are lost or misaligned."
+        },
+        {
+          "text": "An HTML table with `rowspan` and `colspan`",
+          "why": "Correct. HTML represents merged cells exactly, at the cost of more tokens."
+        },
+        {
+          "text": "The plain text the PDF extractor returns",
+          "why": "Flat text loses the grid entirely."
+        },
+        {
+          "text": "A screenshot description written by a vision LLM",
+          "why": "A description is a paraphrase, not the table's values in structure."
+        }
+      ],
+      "correct": 1,
+      "answer": "HTML tables express merged cells with `colspan` and `rowspan`, so the structure survives exactly. A Markdown table has no way to show a span. If the rows are going to code rather than an LLM, filling the merged values down into each row is the other good option.",
+      "followups": [
+        "q-09-214"
+      ],
+      "learn": [
+        "9.2.2"
+      ]
+    },
+    {
+      "id": "q-09-204",
+      "topic": "9.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A digital PDF statement has a table with no ruling lines: columns are aligned only by whitespace. pdfplumber's default table extraction finds nothing. What do you try next?",
+      "options": [
+        {
+          "text": "OCR the page with Tesseract",
+          "why": "The page is digital; OCR would re-read text the file already has and still return no table structure."
+        },
+        {
+          "text": "Set pdfplumber's table strategies to `\"text\"` (or use Camelot's `stream` flavour) so columns are inferred from alignment",
+          "why": "Correct. These modes are built for whitespace-aligned tables."
+        },
+        {
+          "text": "Use Camelot's `lattice` flavour",
+          "why": "Lattice relies on ruling lines, which this table doesn't have."
+        },
+        {
+          "text": "Split the page text on every double space",
+          "why": "Brittle: wrapped cells, empty cells and varying gaps break it."
+        }
+      ],
+      "correct": 1,
+      "answer": "By default pdfplumber builds cells from ruling lines, so a table with no lines yields nothing. Setting the vertical and horizontal strategies to `\"text\"` makes it infer columns and rows from how words line up. Camelot's `stream` flavour does the same. Borderless tables are harder, so I'd check the column count and numbers on the output.",
+      "followups": [
+        "q-09-208"
+      ],
+      "learn": [
+        "9.2.2"
+      ]
+    },
+    {
+      "id": "q-09-205",
+      "topic": "9.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A Textract WORD block has a bounding box with `Left` = 0.42 and `Width` = 0.10. What do these numbers mean?",
+      "options": [
+        {
+          "text": "Inches from the left edge of the page",
+          "why": "Azure uses inches for PDFs; Textract uses ratios."
+        },
+        {
+          "text": "Fractions of the page width, from the left edge",
+          "why": "Correct. 0.42 of the page width from the left, 0.10 of the page width wide."
+        },
+        {
+          "text": "PDF points from the bottom-left corner",
+          "why": "That's the raw PDF convention, not Textract's."
+        },
+        {
+          "text": "Confidence scores for the word's left and right edges",
+          "why": "Confidence is a separate field."
+        }
+      ],
+      "correct": 1,
+      "answer": "Textract expresses geometry as ratios of the page's width and height, measured from the top-left corner. To draw the box on a 2,000-pixel-wide image, multiply: left edge at 0.42 × 2,000 = 840 px, width 0.10 × 2,000 = 200 px. Other tools use other conventions (Azure uses pixels or inches), so convert everything into one internal convention.",
+      "followups": [],
+      "learn": [
+        "9.2.1"
+      ]
+    },
+    {
+      "id": "q-09-206",
+      "topic": "9.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Why should every extracted field record its page number and bounding box?",
+      "answer": "That's the field's **provenance**: where it came from. I store the page number, the bounding box and the source text for every field because:\n\n- **Review:** a reviewer sees the value highlighted on the right page and checks it quickly.\n- **Audit:** clients ask where a figure came from.\n- **Debugging:** when a value is wrong, I can see whether OCR misread it, layout put it in the wrong column, or the extractor picked the wrong occurrence.\n- **Verification:** if an LLM claims a value came from page 3, I can check that it really appears in page 3's OCR text.\n\nI use the physical page index in the file, and store the printed page number separately if needed, since they differ when there's a cover page.",
+      "checklist": [
+        "Page, box and source text per field",
+        "Faster human review",
+        "Audit trail",
+        "Debugging wrong values",
+        "Verifying LLM claims",
+        "Physical page index vs printed number"
+      ],
+      "followups": [
+        "q-09-216"
+      ],
+      "learn": [
+        "9.2.3"
+      ]
+    },
+    {
+      "id": "q-09-207",
+      "topic": "9.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In extracted invoice line items, some rows have the amount under the Rate column and the rate under Qty. Which table problem most likely caused this?",
+      "options": [
+        {
+          "text": "Empty cells vanished, shifting later values one column left",
+          "why": "Correct. A missing cell shifts every value to its right."
+        },
+        {
+          "text": "The OCR engine misread the digits",
+          "why": "Misread digits give wrong numbers, not numbers in the wrong column."
+        },
+        {
+          "text": "The table was in HTML instead of Markdown",
+          "why": "Output format doesn't move values between columns."
+        },
+        {
+          "text": "The LLM's temperature was too high",
+          "why": "This pattern is caused by the table structure before any LLM sees it."
+        }
+      ],
+      "correct": 0,
+      "answer": "When a cell is empty (no HSN code, no discount), a flat or loosely aligned extraction simply has no word there, so every value to its right moves one column left. The output still looks like a valid table, which is why arithmetic checks such as quantity × rate = amount are needed to catch it.",
+      "followups": [
+        "q-09-215"
+      ],
+      "learn": [
+        "9.2.2"
+      ]
+    },
+    {
+      "id": "q-09-208",
+      "topic": "9.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Why does plain text extraction scramble tables, and how do you extract tables properly?",
+      "answer": "**Why.** A plain extractor or OCR returns words line by line, so the grid is lost: column boundaries disappear, wrapped cells look like extra rows, empty cells vanish so values shift left under the wrong header, merged cells have nowhere to go, and on multi-column pages a table can be interleaved with neighbouring text.\n\n**How, by source:**\n- **Digital, bordered tables:** pdfplumber's `extract_tables()` with its default line-based strategy, or Camelot's `lattice` flavour.\n- **Digital, borderless tables:** pdfplumber's `\"text\"` strategies or Camelot's `stream`, which infer columns from alignment; harder, so check the output closely.\n- **Scanned pages:** Azure Document Intelligence layout or Textract TABLES, which return cells with row and column indexes, spans and header flags; or PaddleOCR's PP-Structure or Table Transformer if self-hosted.\n- **Messy or borderless tables, low volume:** a vision LLM, with its row count checked against OCR because it can drop or duplicate rows.\n\n**Then validate:** column count per row, numbers that parse (including Indian and European separators), quantity × rate = amount, line items summing to the subtotal, and the expected row count. An arithmetic failure usually means a shifted column or a missed row.",
+      "checklist": [
+        "Grid lost: columns, wrapped cells, empty cells shift, merged cells",
+        "Lattice vs stream for digital PDFs",
+        "Cloud table services for scans",
+        "Self-hosted options",
+        "Vision LLM with row-count check",
+        "Validation: columns, numbers, arithmetic, row count"
+      ],
+      "followups": [
+        "q-09-214",
+        "q-09-215"
+      ],
+      "learn": [
+        "9.2.2"
+      ]
+    },
+    {
+      "id": "q-09-209",
+      "topic": "9.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "For LLM extraction from multi-page documents, would you process page by page or send the whole document?",
+      "answer": "It depends on where the fields are and how long the documents are, and usually I combine the two.\n\n**Page by page:** small calls in parallel, per-page retries, bounded cost, and the page number of each value is known by construction. But fields spread across pages (vendor on page 1, total on the last page) need merging afterwards, and tables crossing a page break get split.\n\n**Whole document:** the model sees everything together, so cross-page fields and continued tables are easier. But long documents can exceed the context window, models miss details in long inputs, one failure redoes everything, and I have to ask for each field's page and then verify it.\n\n**What I'd build:** OCR and layout page by page, with per-page status and retries. Then document-level assembly: merge tables that continue across pages and carry headers and identifiers forward. Then extraction on only the relevant pages: classify pages first and send, say, the first and last pages of an invoice or the schedule of a contract, not all 200 pages. Every field keeps its page, box and source text.\n\nI'd confirm the choice on a labelled sample: field accuracy, cost per document and latency for both approaches.",
+      "checklist": [
+        "Page by page: parallel, retries, known page",
+        "Page by page: needs merging across pages",
+        "Whole document: context, but window and missed details",
+        "Whole document: provenance must be verified",
+        "Hybrid: per-page OCR, document assembly",
+        "Send only relevant pages",
+        "Compares on labelled sample"
+      ],
+      "followups": [
+        "q-09-216",
+        "q-09-210"
+      ],
+      "learn": [
+        "9.2.3"
+      ]
+    },
+    {
+      "id": "q-09-210",
+      "topic": "9.2",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "We need to extract all tables from scanned 200-page contracts, and many tables run across two or three pages. How would you do it?",
+      "answer": "**Clarify.** What do we need from the tables: every row into a database, or specific values for an LLM? Are tables bordered? Can the documents go to a cloud service?\n\n**Pipeline.**\n1. **Page-level OCR and table detection** in parallel: Azure Document Intelligence layout or Textract TABLES if cloud is allowed, PP-Structure or Table Transformer if self-hosted. Each table comes back as cells with row and column indexes, spans and header flags. Fix page orientation first, since landscape tables are often scanned sideways.\n2. **Stitch continued tables.** I don't assume the service merged them. A table at the top of page n+1 continues the one at the bottom of page n if it has the same column count and similar column positions, has no header or repeats the same header, or says \"continued\". I merge them, drop repeated header rows, re-join a row split across the break, and record the page range.\n3. **Normalise** into rows and cells as the source of truth: fill merged values down, parse numbers and dates.\n4. **Represent** for an LLM as Markdown, or HTML where cells are merged, with the table's heading and page range.\n\n**Validate and prove it.** Check column counts and totals, and hand-label a few contracts' tables to measure cell-level accuracy and whether every continued table was stitched correctly. Uncertain stitches go to review.",
+      "checklist": [
+        "Clarifies use, borders, cloud allowed",
+        "Per-page OCR and table structure",
+        "Orientation fix",
+        "Continuation detection rules",
+        "Drops repeated headers; rejoins split rows; records page range",
+        "Rows as source of truth; Markdown or HTML for LLM",
+        "Measures cell accuracy and stitching"
+      ],
+      "followups": [
+        "q-09-213"
+      ],
+      "learn": [
+        "9.2.2",
+        "9.2.3"
+      ]
+    },
+    {
+      "id": "q-09-211",
+      "topic": "9.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How do you get reading order right on multi-column pages, sidebars and forms?",
+      "answer": "First I look at the raw output on a sample of pages, because a top-to-bottom, left-to-right sort reads two-column pages straight across both columns and the result looks fluent.\n\n**Options:**\n- **Layout-aware tools:** Azure Document Intelligence's layout model returns paragraphs in reading order with roles such as title, section heading, page header and footer. Textract's layout feature, PP-Structure, Docling and Unstructured return typed elements.\n- **Geometric rules when I parse myself:** group words into lines and blocks, detect columns by clustering block x-positions or with **XY-cut** (recursively split the page at the widest horizontal or vertical whitespace band), then read each column top to bottom.\n- **Separate regions:** sidebars, callout boxes and footnotes are read as their own elements, not spliced into the middle of a paragraph.\n- **Headers and footers** are removed from body text but kept as context, because they can carry a document title or ID that later pages need.\n- **Rotated pages** get orientation fixed before any of this.\n\n**Prove it:** on pages labelled with the correct order, compare the outputs, and check extraction accuracy on fields from multi-column pages specifically.",
+      "checklist": [
+        "Inspects output; explains straight-across failure",
+        "Layout-aware tools with reading order and roles",
+        "Column detection: clustering or XY-cut",
+        "Sidebars and footnotes as separate regions",
+        "Headers and footers kept as context",
+        "Rotation fixed first",
+        "Measures on labelled pages"
+      ],
+      "followups": [],
+      "learn": [
+        "9.2.1"
+      ]
+    },
+    {
+      "id": "q-09-212",
+      "topic": "9.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How would you extract key-value pairs and checkboxes from scanned forms, and what goes wrong?",
+      "answer": "**With a service:** Azure Document Intelligence's layout model returns selection marks (whether each checkbox is selected), and key-value pairs when I request that add-on feature; Textract's FORMS feature returns KEY_VALUE_SET blocks and SELECTION_ELEMENT blocks. Each pair comes with confidence and boxes. If I need named fields across many layouts, Textract QUERIES or an Azure custom model is the next step.\n\n**Pairing myself** from OCR words and boxes: look for the value to the right of the label on the same line, then directly below it.\n\n**What goes wrong:**\n- **Empty values:** the pairer grabs the next label's value instead. I treat \"nothing found nearby\" as a valid empty result.\n- **Wrapped values** across two lines get cut off.\n- **Repeated labels:** \"Address\" appears under both billing and shipping, so I need the section heading as context.\n- **Different labels for the same field** across form versions (\"DOB\", \"Date of Birth\"), so I map synonyms into one schema field.\n- **Checkboxes:** ticks that overrun the box, crossed-out marks, or handwriting near the box.\n\n**Validate** with format rules (dates, IDs) and route low-confidence or failing fields to review, showing the reviewer the highlighted region.",
+      "checklist": [
+        "Azure key-value pairs and selection marks",
+        "Textract FORMS",
+        "QUERIES or custom model for named fields",
+        "Manual pairing: right, then below",
+        "Empty values and wrapped values",
+        "Repeated labels need section context",
+        "Label synonyms mapped to schema",
+        "Validate and route to review"
+      ],
+      "followups": [],
+      "learn": [
+        "9.2.1",
+        "9.1.3"
+      ]
+    },
+    {
+      "id": "q-09-213",
+      "topic": "9.2",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "An invoice's line items run onto page 3. Items from pages 1 and 2 are extracted correctly, but page 3's come out with amounts in the wrong fields and no invoice number. What happened?",
+      "answer": "**Clarify.** Are pages processed separately? Does page 3 repeat the table's column headers?\n\n**Cause.** Most likely the pipeline sends each page or chunk to the extractor on its own. Page 3 has a continuation of the table with **no header row** and none of the document-level identifiers, so the model guesses which column is which and can't attach the rows to the invoice.\n\n**Fix.**\n1. **Stitch the table** at document level before extraction: same column count and positions as the table ending on page 2, so merge them and keep page 2's headers.\n2. **Carry context forward** when pages are processed separately: prepend document identifiers (invoice number, vendor) and the table's column headers to later pages, for example `Table columns (from page 2): Item | HSN | Qty | Rate | Amount`.\n3. Keep **each row's page number**, so a reviewer can find it.\n\n**Prove it.** Validate that line items sum to the invoice subtotal; this failure showed up as a mismatch. Then measure line-item accuracy on a labelled set of multi-page invoices, comparing before and after.",
+      "checklist": [
+        "Pages processed independently",
+        "Missing header row on continuation",
+        "Stitches table at document level",
+        "Carries identifiers and column headers forward",
+        "Keeps page per row",
+        "Sum check detects it; measures on multi-page set"
+      ],
+      "followups": [],
+      "learn": [
+        "9.2.3",
+        "9.2.2"
+      ]
+    },
+    {
+      "id": "q-09-214",
+      "topic": "9.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "An invoice table has a two-level header, with CGST and SGST each spanning Rate and Amount, and a category label merged down several rows. How do you turn it into rows your code can validate?",
+      "answer": "I start from cell-level output that keeps the spans. Azure Document Intelligence layout and Textract TABLES give each cell's row and column index and its row and column span; for a digital PDF I check what the tool did with merged cells rather than assume.\n\n- **Expand spans into a full grid.** A cell spanning two columns fills both positions; a label spanning three rows fills all three. Now every row has the same number of cells.\n- **Flatten the header levels** into one name per column: `CGST Rate`, `CGST Amount`, `SGST Rate`, `SGST Amount`. Without this, two columns are both called \"Rate\" and the values get mixed up.\n- **Fill down** the merged category, so each row carries `Category: Electronics` and stands alone.\n- **Map** the flattened names to schema fields (`cgst_rate`, `cgst_amount`), with synonyms for vendors who label them differently.\n- **Validate** each row: the expected number of columns, numbers that parse, taxable value × CGST rate ≈ CGST amount within a rounding tolerance, and line amounts adding up to the totals.\n\nThese rows are the source of truth. If an LLM needs to see the table, I generate HTML with `rowspan` and `colspan` from them, because a Markdown table can't show spans.",
+      "checklist": [
+        "Cell output with row and column spans",
+        "Spans expanded into a full grid",
+        "Multi-level headers flattened into unique names",
+        "Merged row labels filled down",
+        "Mapped to schema with synonyms",
+        "Row validation including tax arithmetic",
+        "Rows as source of truth; HTML for the LLM"
+      ],
+      "followups": [],
+      "learn": [
+        "9.2.2"
+      ]
+    },
+    {
+      "id": "q-09-215",
+      "topic": "9.2",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "For bank statements with borderless tables, about 5% of transactions have the amount in the balance column or the debit in the credit column. How do you find and fix the cause?",
+      "answer": "**Clarify.** Which banks' statements, digital or scanned, and which tool extracts the table?\n\n**Find the stage.** I pull the failing rows and look at the page. In borderless tables the usual causes are:\n- **Empty cells:** a transaction has a debit but no credit, the empty credit cell vanishes, and values shift left.\n- **Wrapped descriptions:** a long narration splits across two lines and looks like an extra row with numbers in the wrong places.\n- **Column inference** that drifts when right-aligned numbers have different widths.\n\n**Fix.**\n- Define columns from the **header positions** (the x-range under \"Debit\", \"Credit\", \"Balance\") and assign each number by where it sits, instead of by its order in the line.\n- Merge continuation lines into the previous row when they have text but no date or amount.\n- If digital, try pdfplumber's `\"text\"` strategy or Camelot `stream`; if scanned, compare a table service that returns cells with column indexes.\n\n**Validate every row:** previous balance − debit + credit = new balance. This catches exactly this failure, row by row, and failing rows go to review.\n\n**Prove it.** Measure the share of rows passing the balance check and cell accuracy on a labelled set, per bank format, before and after.",
+      "checklist": [
+        "Inspects failing rows on the page",
+        "Empty cells shift values",
+        "Wrapped descriptions as fake rows",
+        "Assigns columns by header x-positions",
+        "Merges continuation lines",
+        "Running-balance check per row",
+        "Measures per bank format"
+      ],
+      "followups": [],
+      "learn": [
+        "9.2.2"
+      ]
+    },
+    {
+      "id": "q-09-216",
+      "topic": "9.2",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Our whole-document LLM extractor returns a page number for each field, but reviewers say some page numbers are wrong, and some fields appear on several pages with different values. How do you make provenance reliable?",
+      "answer": "**Clarify.** Are the wrong page numbers off by a fixed amount (a cover page, roman-numbered front matter), or random?\n\n**Causes.**\n- The model may be reporting **printed page numbers** instead of the physical page index, or simply guessing: page numbers from a whole-document call are a claim, not a fact.\n- Fields such as totals or dates genuinely **appear several times** (a summary page and the last page), and the model picks one arbitrarily.\n\n**Fix.**\n1. **Verify every claimed page:** search for the value in that page's OCR text (after simple normalisation). If it's found, attach the OCR word's box; if it's on another page, correct the page; if it's nowhere, flag the field, because the value itself may be invented.\n2. **Use the physical page index** throughout, and store the printed page number separately.\n3. **Keep every occurrence** of multi-occurrence fields with its page, apply an explicit rule for which wins (for example, the final totals page), and flag disagreements for review.\n4. Where possible, extract **page by page** or from page-labelled chunks (`--- page 7 ---` markers), so the page is known by construction.\n\n**Prove it.** On a labelled set, measure the share of fields whose page and box are correct, before and after.",
+      "checklist": [
+        "Printed vs physical page index",
+        "LLM page numbers are claims",
+        "Verify value in that page's OCR text",
+        "Attach OCR box; flag values not found",
+        "Keep all occurrences; explicit rule; flag conflicts",
+        "Page markers or page-by-page extraction",
+        "Measures provenance accuracy"
+      ],
+      "followups": [],
+      "learn": [
+        "9.2.3"
+      ]
+    },
+    {
+      "id": "q-09-217",
+      "topic": "9.2",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "A lender's branch scans each customer's loan file as one PDF: application form, PAN card, Aadhaar card, salary slips and bank statements, in any order. How do you extract from it?",
+      "answer": "**Clarify.** Which document types can appear, what fields does each need, how many pages per file, and may pages go to a cloud service? (KYC documents are sensitive, so redaction and agreements matter; Module 12 covers that.)\n\n**Split first, because every later step depends on it.**\n1. **Classify each page** by type: a small classifier or an LLM on the page's OCR text, or an Azure Document Intelligence custom classification model, which can also split the file.\n2. **Find boundaries:** a change of type, \"Page 1 of N\" markers, a new statement header or account number, a page that looks like a first page. Consecutive pages of one bank statement belong together.\n3. **Group pages** into documents and record each document's page range.\n\n**Then extract per document** with its own schema and the right tool: OCR plus an LLM or a trained extractor for PAN and Aadhaar (I'd check whether a provider's ID model supports them before relying on it), tables for statements, key-value pairs for the form. Every field keeps its page and box.\n\n**Check the split.** Page counts that don't match \"Page x of N\", or a statement with no closing balance, signal a wrong split; uncertain splits go to review, because a wrong split makes every field after it wrong.\n\n**Prove it.** Measure page-classification accuracy and boundary accuracy on labelled files, then field accuracy per document type.",
+      "checklist": [
+        "Clarifies types, fields, cloud allowed, sensitivity",
+        "Classifies each page",
+        "Boundary signals",
+        "Groups pages with page ranges",
+        "Per-document schema and tool",
+        "Checks split; uncertain splits to review",
+        "Measures classification, boundary and field accuracy"
+      ],
+      "followups": [],
+      "learn": [
+        "9.2.3",
+        "9.1.3",
+        "12.2.2"
+      ]
+    },
+    {
+      "id": "q-09-301",
+      "topic": "9.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your invoice extractor uses constrained decoding against a JSON schema. What does that guarantee?",
+      "answer": "Constrained decoding only lets the model generate tokens that keep the output valid against the schema, so the result always parses with the right keys and types. It cannot know what the invoice says, so a misread or invented value is still possible. That is why semantic validation and grounding checks run after it.",
+      "checklist": [
+        "Guarantees syntax and types",
+        "Not correctness of values",
+        "Semantic checks still needed"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.2",
+        "6.3.3"
+      ],
+      "options": [
+        {
+          "text": "The output parses and matches the schema's keys and types",
+          "why": "Correct. That is exactly the guarantee: well-formed output, nothing about its truth."
+        },
+        {
+          "text": "The extracted values match what is printed on the invoice",
+          "why": "Wrong. A schema-valid total can still be a misread or an invented number."
+        },
+        {
+          "text": "The line items add up to the total",
+          "why": "Wrong. A JSON schema can't express arithmetic between fields; that needs a semantic check in code."
+        },
+        {
+          "text": "The model will not hallucinate fields that aren't on the document",
+          "why": "Wrong. It will fill a required field with something plausible if the value is absent."
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "id": "q-09-302",
+      "topic": "9.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What are the main stages of a document extraction pipeline?",
+      "answer": "Four stages after OCR or layout analysis:\n\n1. **Classify:** what the document is (invoice, credit note, PO, other), where each document starts in a multi-document PDF, and often which vendor or template.\n2. **Extract:** pull the fields for that type's schema, keeping where each value came from on the page.\n3. **Validate:** schema checks for types and format, then semantic checks: totals add up, dates in order, values present in the source.\n4. **Route:** auto-approve when everything passes and critical fields are confident; otherwise human review, or reject for duplicates and unreadable scans.\n\nKeeping them separate means I can log and debug each one, and use cheap rules where an LLM isn't needed.",
+      "checklist": [
+        "Classify",
+        "Extract with provenance",
+        "Validate: schema then semantic",
+        "Route: auto-approve, review, reject",
+        "Separate stages are debuggable"
+      ],
+      "followups": [
+        "q-09-308",
+        "q-09-315"
+      ],
+      "learn": [
+        "9.3.1"
+      ]
+    },
+    {
+      "id": "q-09-303",
+      "topic": "9.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "An Indian vendor's invoice says `Invoice Date: 04/03/2026`. Your model returned `2026-04-03`. What is the best fix?",
+      "answer": "Both readings are real dates, so no schema can reject the wrong one. The reliable fix is deterministic: extract the date as printed and parse it in code with the vendor's known format (DD/MM for an Indian vendor), then cross-check with other dates on the document.",
+      "checklist": [
+        "Ambiguous date passes any schema",
+        "Parse raw string in code",
+        "Use the vendor's known format"
+      ],
+      "followups": [
+        "q-09-320"
+      ],
+      "learn": [
+        "9.3.2"
+      ],
+      "options": [
+        {
+          "text": "Add a regex to the schema that requires YYYY-MM-DD",
+          "why": "Wrong. `2026-04-03` already matches; the format is fine, the reading is wrong."
+        },
+        {
+          "text": "Extract the raw date string and parse it in code using the vendor's known DD/MM format",
+          "why": "Correct. The ambiguity is resolved by knowledge of the vendor, not by the model's guess."
+        },
+        {
+          "text": "Ask the model to report its confidence in the date",
+          "why": "Wrong. Self-reported confidence is uncalibrated and will be high either way."
+        },
+        {
+          "text": "Retry the extraction until two runs agree",
+          "why": "Wrong. The same model on the same text will usually make the same guess twice."
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "id": "q-09-304",
+      "topic": "9.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your client receives 100,000 invoices a month. 3% go to human review, and a review takes about 2 minutes. Roughly how many reviewer hours a month is that?",
+      "answer": "Reviewer load is review rate × volume × minutes per document: 3% of 100,000 is 3,000 documents, × 2 minutes = 6,000 minutes, which is 100 hours a month. This is why the review rate is a cost number: each extra percentage point here adds about 33 hours, and a new vendor batch that pushes the rate up can overwhelm the reviewers within days.",
+      "checklist": [
+        "Review rate × volume × minutes per document",
+        "3,000 documents × 2 minutes = 6,000 minutes",
+        "About 100 hours a month",
+        "Each point of review rate is reviewer time"
+      ],
+      "followups": [
+        "q-09-325"
+      ],
+      "learn": [
+        "9.3.4"
+      ],
+      "options": [
+        {
+          "text": "About 100 hours",
+          "why": "Correct. 3,000 reviews × 2 minutes = 6,000 minutes = 100 hours."
+        },
+        {
+          "text": "About 6,000 hours",
+          "why": "Wrong. 6,000 is the number of minutes, not hours."
+        },
+        {
+          "text": "About 3,333 hours",
+          "why": "Wrong. That treats every one of the 100,000 invoices as reviewed (200,000 minutes) and ignores the 3% review rate."
+        },
+        {
+          "text": "About 10 hours",
+          "why": "Wrong. Off by a factor of ten: 3% of 100,000 is 3,000 documents, not 300."
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "id": "q-09-305",
+      "topic": "9.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "An Indian invoice prints a total of `1,23,456.00`. What is the value?",
+      "answer": "Indian digit grouping puts a comma after the first three digits from the right and then every two digits (lakh and crore), so `1,23,456.00` is 123,456.00 in the international style: one lakh twenty-three thousand four hundred fifty-six. A parser that assumes groups of three must not reject or misread it.",
+      "checklist": [
+        "Indian lakh grouping",
+        "Equals 123456.00",
+        "Parser must handle two-digit groups"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.2"
+      ],
+      "options": [
+        {
+          "text": "123,456.00",
+          "why": "Correct. One lakh twenty-three thousand four hundred fifty-six."
+        },
+        {
+          "text": "1,234,560.00",
+          "why": "Wrong. The commas are grouping marks only; no digits are added."
+        },
+        {
+          "text": "12,345.60",
+          "why": "Wrong. The decimal point is after 456, so there are two decimal places, not a shifted value."
+        },
+        {
+          "text": "It is malformed and should be rejected",
+          "why": "Wrong. It is standard Indian grouping; rejecting it would fail most Indian invoices."
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "id": "q-09-306",
+      "topic": "9.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "In a human review queue for extracted invoices, what should the reviewer see?",
+      "answer": "Everything needed to confirm or fix a field in seconds:\n\n- The **page image** with the current field's source region highlighted.\n- The **extracted value**, editable, next to the raw text as printed.\n- **Why it is in the queue:** the failed checks and low-confidence fields, shown first.\n- **Context:** the vendor master record and the matching PO.\n- **Actions:** approve, correct, reject (duplicate, not an invoice, unreadable) or escalate.\n\nBy default I show only the fields that need attention; making people re-check every field wastes time and trains them to approve without looking.",
+      "checklist": [
+        "Page image with highlighted box",
+        "Extracted value and raw text",
+        "Failed checks shown first",
+        "Vendor and PO context",
+        "Approve, correct, reject actions",
+        "Only flagged fields by default"
+      ],
+      "followups": [
+        "q-09-313"
+      ],
+      "learn": [
+        "9.3.4"
+      ]
+    },
+    {
+      "id": "q-09-307",
+      "topic": "9.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which signal is the weakest basis for auto-approving an extracted invoice total?",
+      "answer": "An LLM's self-reported confidence is text it generates, not a measurement; it clusters at high values and is not calibrated on your documents. Arithmetic checks, grounding in the OCR text and agreement between independent extractions are all checkable evidence.",
+      "checklist": [
+        "Self-reported confidence is generated text",
+        "Uncalibrated, clusters high",
+        "Prefer checkable signals"
+      ],
+      "followups": [
+        "q-09-311"
+      ],
+      "learn": [
+        "9.3.3"
+      ],
+      "options": [
+        {
+          "text": "The total equals subtotal plus tax within one paisa",
+          "why": "Wrong. Arithmetic across independently read fields is strong evidence."
+        },
+        {
+          "text": "The total appears verbatim among the numbers in the OCR text",
+          "why": "Wrong. Grounding shows the value was read, not invented."
+        },
+        {
+          "text": "The model's own `\"confidence\": 0.97` field",
+          "why": "Correct. It is generated like any other text and is poorly calibrated."
+        },
+        {
+          "text": "A cloud prebuilt invoice model and the LLM extracted the same total",
+          "why": "Wrong. Agreement between two different methods is good evidence."
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "id": "q-09-308",
+      "topic": "9.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Your extractor always returns schema-valid JSON. Why can the data still be wrong, and what do you check?",
+      "answer": "Schema validation and constrained decoding guarantee syntax: the JSON parses, keys exist, the date is a date. They say nothing about whether the values match the paper. `\"total\": 30423.20` is valid even when the invoice says 30,432.20, and `2026-04-03` is a valid date even if the vendor meant 4 March.\n\nSo after the schema I run semantic checks in plain code, and collect every failure:\n\n- **Arithmetic:** quantity × unit price = line amount; lines sum to subtotal; subtotal + tax (+ round-off) = total, with small tolerances, using `Decimal`.\n- **Cross-field:** due date on or after invoice date; CGST + SGST or IGST, not both.\n- **Format:** GSTIN and PAN shapes, and the PAN inside the GSTIN matches the vendor's PAN.\n- **Reference data:** vendor and GSTIN in the vendor master, PO exists and amounts match.\n- **Grounding:** the invoice number and total actually appear in the OCR text.\n\nAny failure routes the document to review with the reasons attached.",
+      "checklist": [
+        "Schema guarantees syntax, not meaning",
+        "Arithmetic checks with tolerance",
+        "Cross-field date and tax checks",
+        "Format plus vendor master",
+        "Grounding in the OCR text",
+        "Failures route to review with reasons"
+      ],
+      "followups": [
+        "q-09-309",
+        "q-09-312"
+      ],
+      "learn": [
+        "9.3.2",
+        "6.3.3"
+      ]
+    },
+    {
+      "id": "q-09-309",
+      "topic": "9.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How do you set tolerances for the arithmetic checks on an invoice?",
+      "answer": "First, money is `Decimal`, never `float`, or the checks fail on representation errors like `0.1 + 0.2 = 0.30000000000000004`.\n\nThen the tolerance should match rounding that really appears on the page:\n\n- **Line amount:** quantity × unit price rounded to two decimals may differ from the printed amount by 0.01.\n- **Sum of lines vs subtotal:** up to about 0.01 per line, since each line was rounded separately.\n- **Total:** many Indian invoices print a **Round Off** line to the nearest rupee, so the total can differ by up to 0.50. I extract round-off as its own field and include it, rather than widening the tolerance for every vendor.\n- **Other charges:** discounts, freight and packing must be fields too, otherwise the sum fails on every invoice that has them.\n\nI'd keep tolerances tight and add fields for real adjustments: a loose tolerance like ±10 would hide a misread digit in the tens place.",
+      "checklist": [
+        "Decimal not float",
+        "0.01 per line amount",
+        "Sum tolerance scales with line count",
+        "Round Off as a field",
+        "Discounts and charges as fields",
+        "Tight tolerances catch digit misreads"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.2"
+      ]
+    },
+    {
+      "id": "q-09-311",
+      "topic": "9.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Which confidence signals do you trust for routing: the LLM's own confidence, OCR confidence, or token log-probabilities?",
+      "answer": "**LLM self-reported confidence:** I don't gate on it. It's generated text, clusters around 0.9–0.95 whatever the field, and isn't calibrated on our documents.\n\n**OCR and cloud field confidence:** useful. OCR word confidence tells me if the characters were hard to read; Azure Document Intelligence gives a 0–1 confidence per field and Textract a 0–100 confidence on its blocks. They're calibrated on the vendor's data, not ours, so I check them on a labelled sample.\n\n**Log-probabilities:** a real model quantity where the API exposes them, but a value spans several tokens so I have to combine them, and they measure confidence in copying the text the model saw. If OCR misread the total, the model copies the wrong number with high probability.\n\nWhat I trust most is checkable evidence: validation passes, the value is grounded in the source, and two independent extractions agree. I combine those per critical field and calibrate the threshold on labelled data.",
+      "checklist": [
+        "Self-reported confidence not used as gate",
+        "OCR and cloud confidence useful but vendor-calibrated",
+        "Log-probs: multi-token, measure copying",
+        "Validation, grounding and agreement",
+        "Calibrate on labelled data"
+      ],
+      "followups": [
+        "q-09-323"
+      ],
+      "learn": [
+        "9.3.3"
+      ]
+    },
+    {
+      "id": "q-09-312",
+      "topic": "9.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What is a grounding check in document extraction, and how would you implement it?",
+      "answer": "Grounding (provenance) checks that a value was read from the document, not generated. LLMs fill required fields with plausible values, and they sometimes \"correct\" numbers, so I check critical values against the source:\n\n- **Text values** such as the invoice number or GSTIN: the exact string appears in the OCR text, after normalising whitespace.\n- **Numbers:** pull every number out of the OCR text, remove grouping separators using the vendor's locale (so `1,23,456.00` becomes 123456.00), and check the extracted total is among them, compared as `Decimal`.\n- **With bounding boxes:** check that the OCR text inside the box the field claims to come from matches the value. That is stronger, because a number that appears elsewhere on the page can pass a whole-text search.\n\nA failed grounding check routes to review. It catches invented values and silent \"fixes\", which arithmetic checks miss when the model makes the numbers agree.",
+      "checklist": [
+        "Value read, not generated",
+        "Exact string match for identifiers",
+        "Number match after separator normalisation",
+        "Bounding box check is stronger",
+        "Catches invented and fixed values"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.2",
+        "9.3.1"
+      ]
+    },
+    {
+      "id": "q-09-313",
+      "topic": "9.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What do you do with the corrections reviewers make?",
+      "answer": "I store each correction as a record: document id, field, extracted value, corrected value, reviewer, time, and which checks had fired. That makes the review queue the pipeline's main source of labels:\n\n- **Measurement:** a growing labelled set for field-level accuracy and for recalibrating confidence thresholds.\n- **Error analysis:** group by vendor, field and failure type. \"Vendor X's dates are always swapped\" becomes a one-line fix in the vendor master.\n- **Improvement:** good examples for prompts, and data for fine-tuning or a custom model once there's enough.\n\nI also record when a reviewer approves without changes. A check that keeps firing on values that turn out right is a false alarm costing reviewer time, so it needs tuning. One caveat: corrections only cover queued documents, so they're a biased sample; the random audit of auto-approved documents covers the rest.",
+      "checklist": [
+        "Correction stored as a structured record",
+        "Labels for accuracy and calibration",
+        "Error analysis by vendor and field",
+        "Examples for prompts or fine-tuning",
+        "Unchanged approvals reveal noisy checks",
+        "Queue sample is biased; audit covers the rest"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.4",
+        "9.3.3"
+      ]
+    },
+    {
+      "id": "q-09-314",
+      "topic": "9.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How do you stop the same invoice being paid twice by your pipeline?",
+      "answer": "Duplicates come from two places: the business (the vendor emails the invoice twice, or someone rescans it) and the pipeline itself (a job retries after a timeout).\n\n- **Same file:** hash the file bytes and skip a hash already processed.\n- **Same invoice, different file:** after extraction, look up vendor id plus normalised invoice number (trim spaces and case); also flag vendor + date + total matches, which catch a misread invoice number.\n- **Pipeline retries:** use the document id as an idempotency key when posting to the ERP and record each stage's result, so a retry doesn't create a second entry.\n\nPossible duplicates go to review rather than being silently dropped, because some vendors reuse invoice numbers across financial years and a genuine second invoice must still be paid.",
+      "checklist": [
+        "File hash for exact re-uploads",
+        "Vendor plus normalised invoice number",
+        "Vendor, date and total match",
+        "Idempotency key on ERP post",
+        "Possible duplicates go to review"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.4",
+        "9.3.1"
+      ]
+    },
+    {
+      "id": "q-09-315",
+      "topic": "9.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Why classify documents before extracting? What goes wrong without it?",
+      "answer": "Classification decides which schema and rules apply, so an error there poisons everything after.\n\n- **Wrong type:** a credit note extracted as an invoice turns a refund into a payment. A delivery challan has no tax totals, so it fails every check or, worse, gets fields invented.\n- **Multi-document PDFs:** a scan with three invoices extracted as one gives a merged mess. Splitting on new headers, new invoice numbers or \"Page 1 of\" markers fixes it.\n- **Vendor or template:** knowing the vendor gives its date format, expected GSTIN and past error rate, which the later checks need.\n- **Unsupported documents** go to an \"other\" class and to review, not to the nearest schema.\n\nI start cheap: keywords like \"TAX INVOICE\" or \"CREDIT NOTE\" in the first lines handle most documents, and an LLM call or trained classifier handles the rest. Low-confidence classes go to review.",
+      "checklist": [
+        "Picks schema and rules",
+        "Credit note vs invoice risk",
+        "Splitting multi-document PDFs",
+        "Vendor drives format and checks",
+        "Other class goes to review",
+        "Cheap rules first"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.1"
+      ]
+    },
+    {
+      "id": "q-09-316",
+      "topic": "9.3",
+      "level": "L2",
+      "type": "mcq",
+      "prompt": "You want a second extraction of the invoice total to compare with the first. Which pair gives the most useful agreement signal?",
+      "answer": "Agreement is evidence only when the two extractions could fail differently. A cloud prebuilt invoice model and an LLM reading the OCR text are different methods with different blind spots, so their agreement means more. Two runs of the same model on the same text tend to repeat the same mistake.",
+      "checklist": [
+        "Agreement needs independent methods",
+        "Same model repeats its errors",
+        "Self-rating is not a second extraction"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.3"
+      ],
+      "options": [
+        {
+          "text": "The same model and prompt, run twice at temperature 0",
+          "why": "Wrong. It will usually return the same output, including the same error."
+        },
+        {
+          "text": "The same model run twice at a high temperature",
+          "why": "Wrong. Randomness adds noise, not independence; both runs still see the same text with the same blind spots."
+        },
+        {
+          "text": "A cloud prebuilt invoice model and an LLM reading the OCR text",
+          "why": "Correct. Different methods fail in different ways, so agreement is real evidence."
+        },
+        {
+          "text": "The LLM's extraction and the LLM's rating of its own extraction",
+          "why": "Wrong. A self-rating is uncalibrated text, not an independent reading of the document."
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "id": "q-09-317",
+      "topic": "9.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Your team estimates the extraction error rate from the corrections reviewers make in the queue. Why is that the wrong number for auto-approved invoices, and how do you measure it instead?",
+      "answer": "**Why it's wrong.** Documents reach the queue *because* a check failed or a field had low confidence, so the queue is a biased sample: its error rate says how often flagged documents are wrong. Auto-approved documents passed every check, so their errors are a different kind (a wrong field that no check covers, a misread that still adds up), and nobody ever sees them. Corrections can't tell you how many there are.\n\n**How to measure it.**\n- Every week, take a **random** sample of auto-approved documents (random, not the ones that look odd, or the estimate is biased again) and have reviewers check them exactly as if they had been queued.\n- The share with any wrong critical field is the **auto-approved error rate**, reported next to the STP rate.\n- The sample must be large enough for the estimate to mean something (11.1.4): with a 1% target, a few dozen documents can't tell 1% from 3%.\n- Errors found go into error analysis by field and vendor, and the corrected documents join the labelled set.\n\nIf the audited rate rises above target, I tighten thresholds or add the missing check.",
+      "checklist": [
+        "Queue is selected by failed checks, so biased",
+        "Auto-approved errors are a different kind, never seen",
+        "Random sample of auto-approved documents",
+        "Reviewed as if queued",
+        "Auto-approved error rate reported with STP",
+        "Sample large enough"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.4",
+        "11.1.4"
+      ]
+    },
+    {
+      "id": "q-09-318",
+      "topic": "9.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Do you route documents to review per document or per field?",
+      "answer": "I score per field and route per document, using different rules for different fields.\n\n**Critical fields** (total, tax, invoice number, vendor GSTIN, bank details, due date) must each be grounded, pass validation and clear their confidence threshold; any one failing sends the document to review. **Non-critical fields** (vendor address, line descriptions) can be low-confidence without blocking: they're flagged or left for later correction.\n\nSome **risk rules** override everything: an amount above a limit, a new vendor, or changed bank details always go to a person, whatever the confidence.\n\nIn the queue, the reviewer sees only the flagged fields first, so per-field scoring also cuts review time. Treating every field equally would send most documents to review over an uncertain address line, which raises cost without reducing risk.",
+      "checklist": [
+        "Critical vs non-critical fields",
+        "Critical fields: grounded, valid, confident",
+        "Non-critical fields don't block",
+        "Risk rules always route to review",
+        "Reviewer sees flagged fields",
+        "Equal treatment inflates review rate"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.3",
+        "9.3.1",
+        "9.3.4"
+      ]
+    },
+    {
+      "id": "q-09-319",
+      "topic": "9.3",
+      "level": "L2",
+      "type": "mcq",
+      "prompt": "An extracted vendor GSTIN passes your format regex, and characters 3 to 12 equal the vendor's PAN. What have you established?",
+      "answer": "Format and cross-field checks show the string is shaped like a GSTIN and consistent with the PAN. They can't show that it's the GSTIN on file for this vendor, or that the extraction didn't misread a different valid-looking value. That needs a comparison against the vendor master.",
+      "checklist": [
+        "Format check proves shape only",
+        "PAN segment is a cross-field check",
+        "Compare with vendor master"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.2"
+      ],
+      "options": [
+        {
+          "text": "The GSTIN is correct and the field can be auto-approved",
+          "why": "Wrong. A misread can still produce a well-formed string."
+        },
+        {
+          "text": "The string is well-formed and consistent with the PAN, but must still be matched against the vendor master",
+          "why": "Correct. Shape and internal consistency are necessary, not sufficient."
+        },
+        {
+          "text": "The vendor charged the correct type of GST",
+          "why": "Wrong. Whether CGST/SGST or IGST applies is a separate cross-field check."
+        },
+        {
+          "text": "Nothing useful; format checks should be dropped",
+          "why": "Wrong. They cheaply catch many OCR errors and invented values."
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "id": "p-09-330",
+      "topic": "9.3",
+      "level": "L3",
+      "type": "practical",
+      "prompt": "Build an invoice extractor: OCR text in, validated Pydantic object out, with capped repair retries, semantic validation and routing to auto-approve or human review.",
+      "answer": "```python\nimport json\nimport re\nfrom dataclasses import dataclass, field\nfrom datetime import date\nfrom decimal import Decimal\nfrom typing import Callable, Literal\n\nfrom pydantic import BaseModel, Field, ValidationError, field_validator\n\nMAX_REPAIRS = 2              # at most 3 LLM calls per document\nMIN_OCR_CHARS = 80           # shorter OCR text = unreadable scan; a starting point\nCENT = Decimal(\"0.01\")\n\n\nclass LineItem(BaseModel):\n    description: str = Field(min_length=1)\n    quantity: Decimal = Field(gt=0)\n    unit_price: Decimal = Field(ge=0)\n    amount: Decimal\n\n\nclass Invoice(BaseModel):\n    invoice_number: str\n    vendor_name: str = Field(min_length=1)\n    invoice_date: date                       # \"2026-03-04\" -> date; \"04/03/2026\" fails\n    due_date: date | None                    # key required, null allowed\n    currency: Literal[\"INR\", \"USD\", \"EUR\"]\n    line_items: list[LineItem] = Field(min_length=1)\n    subtotal: Decimal\n    tax: Decimal = Field(ge=0)\n    total: Decimal\n\n    @field_validator(\"invoice_number\")\n    @classmethod\n    def not_blank(cls, v: str) -> str:\n        v = v.strip()\n        if not v:\n            raise ValueError(\"must not be blank\")\n        return v\n\n\n@dataclass\nclass Result:\n    route: Literal[\"auto_approve\", \"human_review\"]\n    reasons: list[str]\n    invoice: Invoice | None\n    llm_calls: int\n    raw_replies: list[str] = field(default_factory=list)\n\n\nSYSTEM_PROMPT = (\n    \"Extract the invoice in the user message as one JSON object with keys: invoice_number, \"\n    \"vendor_name, invoice_date, due_date, currency (INR, USD or EUR), line_items (list of \"\n    \"{description, quantity, unit_price, amount}), subtotal, tax, total. Dates on this vendor's \"\n    \"invoices are DD/MM/YYYY: output them as YYYY-MM-DD. Numbers without thousands separators. \"\n    \"Copy every value exactly as printed; use null if a value is not on the document. \"\n    \"Return only the JSON object.\"\n)\n\n\ndef parse_reply(raw: str) -> Invoice:\n    \"\"\"JSON text -> Invoice. Raises json.JSONDecodeError or ValidationError.\"\"\"\n    start, end = raw.find(\"{\"), raw.rfind(\"}\")\n    if start == -1 or end < start:\n        raise json.JSONDecodeError(\"no JSON object found\", raw, 0)\n    data = json.loads(raw[start:end + 1], parse_float=Decimal)  # money never becomes a float\n    return Invoice.model_validate(data)\n\n\ndef describe(err: Exception) -> list[str]:\n    if isinstance(err, ValidationError):\n        return [f\"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}\" for e in err.errors()]\n    return [f\"invalid JSON: {err}\"]\n\n\nNUMBER_RE = re.compile(r\"\\d[\\d,]*(?:\\.\\d+)?\")\n\n\ndef printed_as_token(value: str, text: str) -> bool:\n    \"\"\"value appears as a whole token: SP/2026/041 must not match inside SP/2026/0417.\"\"\"\n    return re.search(rf\"(?<![\\w/-]){re.escape(value)}(?![\\w/-])\", text) is not None\n\n\ndef numbers_in(text: str) -> set[Decimal]:\n    \"\"\"Every number printed in the OCR text, with grouping commas removed (1,23,456.00 -> 123456.00).\"\"\"\n    return {Decimal(tok.replace(\",\", \"\")) for tok in NUMBER_RE.findall(text)}\n\n\ndef semantic_issues(inv: Invoice, ocr_text: str) -> list[str]:\n    \"\"\"Checks the schema can't express. Returns every problem found, not just the first.\"\"\"\n    issues = []\n    for i, li in enumerate(inv.line_items, start=1):\n        expected = (li.quantity * li.unit_price).quantize(CENT)\n        if abs(expected - li.amount) > CENT:\n            issues.append(f\"line {i}: quantity x unit price = {expected}, but amount = {li.amount}\")\n    lines_sum = sum((li.amount for li in inv.line_items), Decimal(\"0\"))\n    if abs(lines_sum - inv.subtotal) > CENT * len(inv.line_items):  # one cent of rounding per line\n        issues.append(f\"line amounts sum to {lines_sum}, but subtotal = {inv.subtotal}\")\n    if abs(inv.subtotal + inv.tax - inv.total) > CENT:\n        issues.append(f\"subtotal + tax = {inv.subtotal + inv.tax}, but total = {inv.total}\")\n    if inv.due_date is not None and inv.due_date < inv.invoice_date:\n        issues.append(f\"due date {inv.due_date} is before invoice date {inv.invoice_date}\")\n    # Grounding: critical values must be printed on the document, not invented.\n    if not printed_as_token(inv.invoice_number, ocr_text):\n        issues.append(f\"invoice number {inv.invoice_number!r} not found in the OCR text\")\n    printed = numbers_in(ocr_text)\n    for name in (\"subtotal\", \"tax\", \"total\"):\n        value = getattr(inv, name)\n        if value not in printed:\n            issues.append(f\"{name} {value} not found in the OCR text\")\n    return issues\n\n\ndef extract_invoice(ocr_text: str, call_llm: Callable[[list[dict]], str],\n                    max_repairs: int = MAX_REPAIRS) -> Result:\n    if len(ocr_text.strip()) < MIN_OCR_CHARS:  # bad scan: don't pay for calls that can't succeed\n        return Result(\"human_review\", [\"OCR text too short: unreadable or blank scan\"], None, 0)\n\n    base = [{\"role\": \"system\", \"content\": SYSTEM_PROMPT}, {\"role\": \"user\", \"content\": ocr_text}]\n    messages, replies, errors = base, [], []\n    for _ in range(max_repairs + 1):\n        raw = call_llm(messages)\n        replies.append(raw)\n        try:\n            inv = parse_reply(raw)\n        except (json.JSONDecodeError, ValidationError) as err:\n            errors = describe(err)\n            messages = base + [  # repair: the bad reply + its errors; history doesn't grow\n                {\"role\": \"assistant\", \"content\": raw},\n                {\"role\": \"user\", \"content\": \"Your JSON was rejected:\\n- \" + \"\\n- \".join(errors)\n                 + \"\\nReturn only the corrected JSON object.\"},\n            ]\n            continue\n        # Schema passed. Semantic failures are not retried: a re-ask invites the model to\n        # change numbers until they add up. A human compares them with the page instead.\n        issues = semantic_issues(inv, ocr_text)\n        if issues:\n            return Result(\"human_review\", issues, inv, len(replies), replies)\n        return Result(\"auto_approve\", [], inv, len(replies), replies)\n    return Result(\"human_review\", [f\"schema still invalid after {max_repairs} repairs\"] + errors,\n                  None, len(replies), replies)\n\n\n# ---------------------------------------------------------------- tests with a stub LLM\n\nOCR_TEXT = \"\"\"TAX INVOICE\nShree Packaging Pvt Ltd, Naroda GIDC, Ahmedabad\nInvoice No: SP/2026/0417\nInvoice Date: 04/03/2026          Due Date: 03/04/2026\nBill To: Kavya Foods LLP, Pune\n\nSr  Description              Qty     Rate        Amount\n1   Corrugated box 5-ply     500     18.50     9,250.00\n2   Packing tape 48mm        120     42.00     5,040.00\n3   Stretch film roll         10  1,150.00    11,500.00\n\nSub Total                                     25,790.00\nIGST @ 18%                                     4,642.20\nGrand Total (INR)                             30,432.20\n\"\"\"\n\nGOOD = {\n    \"invoice_number\": \"SP/2026/0417\", \"vendor_name\": \"Shree Packaging Pvt Ltd\",\n    \"invoice_date\": \"2026-03-04\", \"due_date\": \"2026-04-03\", \"currency\": \"INR\",\n    \"line_items\": [\n        {\"description\": \"Corrugated box 5-ply\", \"quantity\": 500, \"unit_price\": 18.50, \"amount\": 9250.00},\n        {\"description\": \"Packing tape 48mm\", \"quantity\": 120, \"unit_price\": 42.00, \"amount\": 5040.00},\n        {\"description\": \"Stretch film roll\", \"quantity\": 10, \"unit_price\": 1150.00, \"amount\": 11500.00},\n    ],\n    \"subtotal\": 25790.00, \"tax\": 4642.20, \"total\": 30432.20,\n}\n\n\ndef variant(**changes) -> str:\n    d = json.loads(json.dumps(GOOD))\n    d.update(changes)\n    return json.dumps(d)\n\n\ndef stub_llm(replies: list[str]):\n    \"\"\"Fake LLM: returns scripted replies in order, repeating the last one.\"\"\"\n    calls = []\n\n    def call_llm(messages: list[dict]) -> str:\n        calls.append(messages)\n        return replies[min(len(calls), len(replies)) - 1]\n    return call_llm\n\n\nGOOD_JSON = json.dumps(GOOD)\ncases = [\n    (\"clean\", OCR_TEXT, [GOOD_JSON]),\n    (\"bad date, then repaired\", OCR_TEXT, [variant(invoice_date=\"04/03/2026\"), GOOD_JSON]),\n    (\"dates read as MM/DD\", OCR_TEXT, [variant(invoice_date=\"2026-04-03\", due_date=\"2026-03-04\")]),\n    (\"total misread\", OCR_TEXT, [variant(total=30423.20)]),\n    (\"invoice number invented\", OCR_TEXT, [variant(invoice_number=\"SP/2026/0471\")]),\n    (\"invoice number truncated\", OCR_TEXT, [variant(invoice_number=\"SP/2026/041\")]),\n    (\"no due date\", OCR_TEXT, [variant(due_date=None)]),\n    (\"never valid\", OCR_TEXT, [\"Sorry, I cannot read this invoice.\"]),\n    (\"blank scan\", \"Inv0ice ~~ ##\", [GOOD_JSON]),\n]\nfor name, text, replies in cases:\n    r = extract_invoice(text, stub_llm(replies))\n    print(f\"{name}: route={r.route} calls={r.llm_calls}\")\n    for reason in r.reasons:\n        print(f\"  - {reason}\")\n```\n\nRunning it prints:\n\n```text\nclean: route=auto_approve calls=1\nbad date, then repaired: route=auto_approve calls=2\ndates read as MM/DD: route=human_review calls=1\n  - due date 2026-03-04 is before invoice date 2026-04-03\ntotal misread: route=human_review calls=1\n  - subtotal + tax = 30432.2, but total = 30423.2\n  - total 30423.2 not found in the OCR text\ninvoice number invented: route=human_review calls=1\n  - invoice number 'SP/2026/0471' not found in the OCR text\ninvoice number truncated: route=human_review calls=1\n  - invoice number 'SP/2026/041' not found in the OCR text\nno due date: route=auto_approve calls=1\nnever valid: route=human_review calls=3\n  - schema still invalid after 2 repairs\n  - invalid JSON: no JSON object found: line 1 column 1 (char 0)\nblank scan: route=human_review calls=0\n  - OCR text too short: unreadable or blank scan\n```\n\n**Design decisions to explain**\n\n- **Two kinds of failure, two treatments.** A schema failure (bad JSON, a date like `04/03/2026` where ISO is required) is a *format* problem: the model knows the value and wrote it wrongly, so re-asking with the exact errors usually fixes it. The loop is capped at 2 repairs, and the repair prompt is the original messages plus only the last bad reply and its errors, so the context doesn't grow.\n- **Semantic failures are not retried.** If the totals don't add up, a re-ask tells the model what must add up, and it will change numbers, often a correct one, until the arithmetic works. The output then passes every check while disagreeing with the paper, and a genuine arithmetic error by the vendor is hidden too. A person compares the values with the page instead.\n- **Money never touches `float`.** `json.loads(..., parse_float=Decimal)` keeps `4642.20` exact, and Pydantic `Decimal` fields keep it that way.\n- **`due_date` is required but nullable** (`date | None` with no default): the model must say \"null\" explicitly, so a forgotten key is a schema error, not a silent null.\n- **Tolerances match real rounding:** one paisa per line amount, one paisa per line for the sum, one paisa for the total.\n- **Grounding** catches what arithmetic can't: an invented or truncated invoice number, or a misread total. The invoice number must appear as a whole token: a plain substring test (`in`) would accept `SP/2026/041` or `0417`, because both sit inside `SP/2026/0417`. `numbers_in` removes grouping commas, so `30,432.20` and Indian grouping like `1,23,456.00` both match, and `Decimal` compares `30432.2` equal to `30432.20`.\n- **All failures are collected**, because the reviewer needs the full list, and they become the routing reasons.\n- **The short-text guard** saves three paid calls on a blank or unreadable scan that cannot succeed.\n\n**What I'd change for production**\n\n- Extract dates as printed and parse them in code with the vendor's known format, rather than trusting the prompt hint (which also contradicts \"copy every value exactly as printed\"); add invoice-date-not-in-future and payment-terms checks. Pydantic's default lax mode also turns a bare number into a date (as a Unix timestamp), so a strict date type or the raw-string approach is safer.\n- Make number parsing locale-aware per vendor (`12.450,00` for a German vendor would be read wrongly by `numbers_in`).\n- Add round-off, discount and per-rate tax fields (CGST/SGST/IGST), GSTIN format and vendor-master checks, and a duplicate check on vendor plus invoice number.\n- Ground against the field's bounding box, not anywhere in the text: a correct-looking number printed elsewhere on the page can pass.\n- Log every call, reply and reason per document, and record the route for STP and review-rate metrics.",
+      "checklist": [
+        "Pydantic schema with Decimal money and ISO dates",
+        "Repair retries for schema errors only, capped at 2",
+        "Line, subtotal and total arithmetic with paisa tolerances",
+        "Due date not before invoice date",
+        "Grounding: whole-token invoice number, amounts with Indian grouping",
+        "Collects all failures as routing reasons",
+        "Semantic failures routed to review, not retried, with the reason",
+        "Short-OCR guard and call count"
+      ],
+      "followups": [
+        "q-09-321"
+      ],
+      "learn": [
+        "9.3.1",
+        "9.3.2",
+        "6.3.5",
+        "6.3.4"
+      ],
+      "time_limit_min": 60,
+      "meta": {
+        "Round": "Timed LLM build",
+        "Time limit": "60 minutes",
+        "Allowed": "Own laptop, Python, Pydantic, official documentation; no AI coding assistants"
+      },
+      "brief": "Build `extract_invoice(ocr_text, call_llm)` that turns the OCR text of one invoice into a validated `Invoice` and decides whether it can be **auto-approved** or must go to **human review**.\n\nYou are given `call_llm(messages: list[dict]) -> str`, which sends chat messages (`{\"role\": ..., \"content\": ...}`) to a model and returns its text reply. In the interview it is a stub that returns scripted replies, so your code must not depend on a particular provider.\n\n**Requirements**\n\n1. A Pydantic `Invoice` model: `invoice_number`, `vendor_name`, `invoice_date`, `due_date` (may be null), `currency` (INR, USD or EUR), `line_items` (description, quantity, unit_price, amount), `subtotal`, `tax`, `total`. Money must not pass through `float`.\n2. If the reply is not valid JSON or fails the schema, re-ask with the validation errors. **At most 2 repair retries** (3 calls in total); then route to review.\n3. Semantic checks on a schema-valid invoice, reporting **every** failure:\n   - each line: quantity × unit price = amount (to the paisa);\n   - line amounts sum to the subtotal;\n   - subtotal + tax = total;\n   - due date not before invoice date;\n   - the invoice number, subtotal, tax and total appear in the OCR text (the invoice number as a whole token, so `SP/2026/041` does not match inside `SP/2026/0417`; Indian digit grouping such as `1,23,456.00` must work).\n4. Route: `auto_approve` only if the schema and every semantic check pass; otherwise `human_review` with the reasons.\n5. OCR text shorter than 80 characters is an unreadable scan: route to review without calling the model.\n6. Return the route, the reasons, the parsed invoice (or `None`) and the number of LLM calls.\n\n**Sample OCR text** (the vendor prints dates as DD/MM/YYYY)\n\n```text\nTAX INVOICE\nShree Packaging Pvt Ltd, Naroda GIDC, Ahmedabad\nInvoice No: SP/2026/0417\nInvoice Date: 04/03/2026          Due Date: 03/04/2026\nBill To: Kavya Foods LLP, Pune\n\nSr  Description              Qty     Rate        Amount\n1   Corrugated box 5-ply     500     18.50     9,250.00\n2   Packing tape 48mm        120     42.00     5,040.00\n3   Stretch film roll         10  1,150.00    11,500.00\n\nSub Total                                     25,790.00\nIGST @ 18%                                     4,642.20\nGrand Total (INR)                             30,432.20\n```\n\n**Expected behaviour with a stub LLM**\n\n| Stub reply | Route | LLM calls | Reasons |\n|---|---|---|---|\n| Correct JSON | auto_approve | 1 | none |\n| `invoice_date` as `\"04/03/2026\"`, then correct JSON | auto_approve | 2 | none |\n| Dates read as MM/DD: invoice `2026-04-03`, due `2026-03-04` | human_review | 1 | due date before invoice date |\n| `total` 30423.20 | human_review | 1 | subtotal + tax ≠ total; total not in OCR text |\n| `invoice_number` `SP/2026/0471` | human_review | 1 | invoice number not in OCR text |\n| `invoice_number` `SP/2026/041` (truncated) | human_review | 1 | invoice number not in OCR text |\n| Never JSON (\"Sorry, I cannot read this invoice.\") | human_review | 3 | schema still invalid after 2 repairs |\n| OCR text `\"Inv0ice ~~ ##\"` | human_review | 0 | OCR text too short |\n\nBe ready to explain why a semantic failure is not sent back to the model for another try."
+    },
+    {
+      "id": "q-09-320",
+      "topic": "9.3",
+      "level": "L3",
+      "type": "scenario",
+      "prompt": "Finance says payments to one vendor are being scheduled months late. The extracted due dates are wrong, but no validation check failed. What happened and what do you do?",
+      "context": "Vendor is in Gujarat; invoices print dates as DD/MM/YYYY. Example: invoice date `05/02/2026`, due date `07/03/2026`, terms \"Net 30\". The documents were processed in February 2026. The LLM outputs ISO dates directly.",
+      "answer": "**Clarify.** I'd pull a few affected invoices and compare the paper with what we stored. Invoice date `05/02/2026` was stored as 2 May and due date `07/03/2026` as 3 July: the model read DD/MM as MM/DD.\n\n**Why no check fired.** Both readings are valid dates, so the schema passed. Both dates were swapped the same way, so the due date was still after the invoice date. The pipeline had no check that would notice.\n\n**Find the broken stage.** Extraction: we let the model choose the date format. When the day was above 12 only one reading was possible; when it was 12 or less, the model could silently swap day and month.\n\n**Fix.**\n1. Extract the **raw date string**, and parse it in code with the vendor's format from the vendor master (DD/MM for this vendor).\n2. Add the checks that would have caught it: **invoice date not in the future** (2 May was in the future when processed in February); **payment terms**: with Net 30, 5 Feb + 30 days = 7 March, which matches the printed due date only under DD/MM.\n3. When the format is unknown and both readings are possible, route to review.\n\n**Repair the damage.** Find all affected documents: every invoice from DD/MM vendors with a date whose day was 12 or less and different from the month, since the model's reading decided those. Because raw strings weren't stored, re-run extraction for this vendor's history, re-parse, and send finance a list of corrected due dates.\n\n**Prove it.** Add ambiguous-date invoices from several locales to the labelled set and regression tests; date-field accuracy on them should be 100%. Track how many dates each week are resolved by vendor format versus sent to review.",
+      "checklist": [
+        "Both readings are valid dates",
+        "Same swap kept due after invoice date",
+        "Model choosing format was the broken stage",
+        "Raw string parsed with vendor format",
+        "Future-date and payment-terms checks",
+        "Ambiguous with unknown format goes to review",
+        "Backfill affected invoices",
+        "Regression tests with ambiguous dates"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.2",
+        "9.3.1"
+      ]
+    },
+    {
+      "id": "q-09-321",
+      "topic": "9.3",
+      "level": "L3",
+      "type": "scenario",
+      "prompt": "A month after a teammate added a retry that re-asks the model whenever the totals don't add up, the audit finds auto-approved invoices whose amounts don't match the paper. What went wrong?",
+      "context": "The retry was added to cut the review rate: up to three re-asks, each including the failed check. The review rate dropped from 12% to 4%.",
+      "answer": "**What went wrong.** The retry asked the model to make the numbers consistent, and it did, by changing them. A misread line amount or total was \"fixed\" by adjusting a different, correct value until the arithmetic worked. The output then passed every check, so documents that should have gone to a person were auto-approved with wrong amounts. Sometimes the vendor's own arithmetic was wrong, and the retry hid that too.\n\nThe arithmetic checks were being used as a target instead of a test. Once the model is told what has to add up, passing the check no longer means the values were read correctly.\n\n**Fix.**\n1. **Remove the semantic retry.** Keep capped repair retries only for schema errors (bad JSON, missing keys, unparseable dates), where the model is fixing format, not facts.\n2. **Semantic failures go to review** with the failed checks shown, so a person compares the values with the page.\n3. **Add grounding for every amount**, not just the total: each line amount, the subtotal, tax and total must appear in the OCR text, ideally inside the field's bounding box. A \"fixed\" number that isn't on the page now fails.\n\n**Repair the damage.** We log the number of calls per document, so I'd list every document that needed a semantic retry since the change and send them all to review, starting with those already posted.\n\n**Prove it.** Re-run the labelled set: auto-approved error rate should be back within target, and the review rate will go back up, close to the old 12%. To bring it down honestly, I'd look at why those documents fail: missing round-off or discount fields, or OCR quality on certain vendors.",
+      "checklist": [
+        "Model changed numbers to satisfy the check",
+        "Check became a target, not a test",
+        "Hid vendor arithmetic errors too",
+        "Retry only schema errors, capped",
+        "Semantic failures to review",
+        "Grounding for every amount",
+        "Re-review documents that were retried",
+        "Measure error rate and accept higher review rate"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.2",
+        "9.3.1",
+        "6.3.5"
+      ]
+    },
+    {
+      "id": "q-09-322",
+      "topic": "9.3",
+      "level": "L3",
+      "type": "question",
+      "prompt": "Walk me through how you'd build an invoice extraction pipeline for a client, end to end.",
+      "context": "Invoices arrive by email and upload as digital PDFs and scans from a few hundred vendors, mostly Indian GST invoices. The client wants the data in their ERP.",
+      "answer": "**Intake.** Each file gets an id from its content hash; an already-seen hash is skipped. Pages are rendered and OCRed (or text-extracted for digital PDFs), keeping word bounding boxes and OCR confidence. If a third-party model will see the documents, redact or use an enterprise endpoint with the right agreements (12.2.2).\n\n**Classify.** Invoice, credit note, other; split multi-invoice PDFs; identify the vendor. Keyword rules first, an LLM for the rest. Unknown types go to review.\n\n**Extract.** A Pydantic schema per type: invoice number, vendor GSTIN, dates, line items, subtotal, tax (CGST/SGST or IGST), round-off, total. The model copies values as printed; dates come back as raw strings and are parsed in code with the vendor's format. Each field keeps its page and source region. Schema failures get at most two repair retries, then review.\n\n**Validate.** In code, with `Decimal`: line and total arithmetic within tolerance, due date after invoice date, GST type consistency, GSTIN format and match with the vendor master, PO match, grounding of critical values in the OCR text, duplicate check on vendor plus invoice number. Every failure is recorded.\n\n**Route.** Auto-approve only if all checks pass and critical fields are grounded and confident; risk rules (new vendor, changed bank details, high amount) always go to review. Semantic failures are never retried by the model.\n\n**Review queue.** Page image with highlighted box, the value, the failed checks. Corrections are stored as labels.\n\n**Post.** To the ERP API with the document id as idempotency key.\n\n**Measure.** STP rate, review rate, auto-approved error rate from a weekly random audit, field-level accuracy on a labelled set, queue age. Thresholds are tuned on the labelled set and rechecked when vendors or models change.",
+      "checklist": [
+        "Content-hash ids and dedupe at intake",
+        "OCR with boxes and confidence",
+        "Classify and split",
+        "Schema extraction, raw dates parsed in code",
+        "Capped schema repair retries",
+        "Semantic validation with Decimal and grounding",
+        "Routing with risk rules",
+        "Review queue, ERP idempotency, metrics"
+      ],
+      "followups": [
+        "q-09-321",
+        "q-09-323",
+        "q-09-325"
+      ],
+      "learn": [
+        "9.3.1",
+        "9.3.2",
+        "9.3.3",
+        "9.3.4"
+      ]
+    },
+    {
+      "id": "q-09-323",
+      "topic": "9.3",
+      "level": "L3",
+      "type": "question",
+      "prompt": "How do you choose the confidence threshold that decides auto-approve versus human review?",
+      "answer": "**Data first.** I need a labelled set: a few hundred documents with correct field values, covering the main vendors, scan qualities and document types. I run the full pipeline on it and record, for each critical field, its signals (OCR or extraction confidence, grounding, validation results, agreement) and whether the value was right.\n\n**Check calibration.** Bin fields by score and compare each bin's score with its actual accuracy. If fields scored 0.9 are right only 75% of the time, the raw number can't be taken at face value; I pick thresholds from measured accuracy, not from the score's nominal meaning.\n\n**Trace the trade-off.** For each candidate threshold, compute the review rate and the error rate among documents that would be auto-approved. Illustrative, on 1,000 invoices:\n\n| Threshold | Review | Wrong among auto-approved |\n|---|---|---|\n| 0.80 | 8% | 18 of 920 (2.0%) |\n| 0.90 | 15% | 6 of 850 (0.7%) |\n| 0.95 | 26% | 2 of 740 (0.3%) |\n\n**Pick with the client.** The client sets the error target: under 1% wrong means 0.90 here. Each extra point of review rate is reviewer time (review rate × volume × minutes per document), so I show the curve rather than choose silently. Critical fields like the total and bank details can have stricter thresholds than the rest.\n\n**Keep it honest.** Thresholds only hold for the data they were tuned on. A weekly random audit of auto-approved documents tracks the real error rate, and I recalibrate when it moves, or when vendors, OCR or the model change.",
+      "checklist": [
+        "Labelled set covering vendors and scans",
+        "Record signals and correctness per field",
+        "Check calibration by binning",
+        "Review rate vs auto-approved error rate",
+        "Client sets the error target",
+        "Stricter thresholds for critical fields",
+        "Audit and recalibrate on change"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.3",
+        "9.3.4"
+      ]
+    },
+    {
+      "id": "q-09-324",
+      "topic": "9.3",
+      "level": "L3",
+      "type": "scenario",
+      "prompt": "After onboarding German vendors, some invoices were posted to the ERP at one-thousandth of their real value. Arithmetic and grounding checks all passed. Why, and how do you fix it?",
+      "context": "A typical affected invoice prints `Gesamtbetrag 12.450,00 EUR`, with line prices like `1.245,00`. The prompt says \"numbers without thousands separators\". Grounding normalises numbers by removing commas.",
+      "answer": "**What happened.** German invoices use `.` for thousands and `,` for decimals, so `12.450,00` is 12,450.00. The model read the dot as a decimal point and returned 12.45. Every amount on the invoice was misread the same way (unit price 1.245, line amount 12.45), and quantities weren't affected, so quantity × price = amount and the sums still worked: the error scaled everything by the same factor.\n\n**Why grounding passed.** The grounding check used one, US-style normalisation for everyone. On `12.450,00` a pattern that strips commas and treats `.` as the decimal point matched `12.450`, which as a `Decimal` equals 12.45. The check agreed with the misread because it shared the same wrong assumption.\n\n**Fix.**\n1. Store a **locale per vendor** (decimal mark and grouping) in the vendor master, set at onboarding from the country and confirmed on a sample invoice.\n2. Extract amounts as **printed strings** and parse them in code with that locale, so the model never decides the decimal mark. Grounding uses the same locale-aware parser.\n3. Add **plausibility checks:** amount within the vendor's usual range, or the PO amount; a total 1,000× off the PO fails.\n4. Check **currency** against the currencies the vendor master expects for this vendor (EUR here).\n\n**Repair the damage.** Find every posted invoice from the new vendors, re-parse with the correct locale, and give finance a list of corrected amounts; underpaid invoices need follow-up.\n\n**Prove it.** Add invoices in each locale we handle (Indian `1,23,456.00`, US `123,456.00`, German `123.456,00`) to the labelled set and regression tests, and check amount accuracy per locale. For each new vendor, review its first few invoices before letting it auto-approve.",
+      "checklist": [
+        "Dot read as decimal point",
+        "Consistent scaling keeps arithmetic valid",
+        "Grounding shared the wrong normalisation",
+        "Locale per vendor",
+        "Parse printed strings in code",
+        "Plausibility vs vendor history or PO",
+        "Backfill posted invoices",
+        "Per-locale regression tests"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.2",
+        "9.3.4"
+      ]
+    },
+    {
+      "id": "q-09-325",
+      "topic": "9.3",
+      "level": "L3",
+      "type": "scenario",
+      "prompt": "The review queue is two days behind and payments are being missed. Reviewers approve about 90% of queued invoices without changing anything. What do you do?",
+      "context": "40,000 invoices a month. Review rate is 25%. Two reviewers, 160 hours a month each. About 2 minutes per review.",
+      "answer": "**Size the gap.** 25% of 40,000 is 10,000 reviews × 2 minutes = 20,000 minutes, about 333 hours, against 320 reviewer hours. The queue can only grow.\n\n**Stop the bleeding.** Order the queue by payment due date, not arrival, so nothing misses a payment run while I fix the cause.\n\n**Find out why documents are queued.** 90% approved unchanged means most routing reasons are false alarms. I'd count reasons for queued documents and, per check, how often the reviewer changed something. Typical culprits:\n\n- A sum check with no **Round Off** or discount field, failing on correct invoices.\n- Dates flagged as ambiguous for vendors whose format is known but not recorded in the vendor master.\n- A whole document queued because one **non-critical field** (address) was low-confidence.\n- A confidence threshold set higher than the labelled data justifies.\n\n**Fix the causes, not the threshold blindly.** Add the missing fields, record vendor formats, route per field so only critical fields block, and re-tune thresholds on the labelled set. In the review screen, show only the flagged fields with the page highlighted, which also cuts minutes per document.\n\n**Check the reviewers too.** A 90% unchanged rate can also mean people are approving without looking under pressure, so I'd have a second person re-check a small random sample of reviewed documents too.\n\n**Prove it.** On the labelled set, show the review rate falls while the auto-approved error rate stays within target; then watch the live review rate, audit error rate and queue age. At a 10% review rate it would be 4,000 × 2 = 8,000 minutes, about 133 hours, well within capacity.",
+      "checklist": [
+        "Capacity arithmetic shows the gap",
+        "Prioritise by due date",
+        "Count routing reasons and unchanged rate per check",
+        "Missing round-off or discount fields",
+        "Vendor formats and per-field routing",
+        "Fix causes, re-tune on labelled set",
+        "Check reviewers are actually reviewing",
+        "Review rate down, audit error rate within target"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.4",
+        "9.3.3",
+        "9.3.2"
+      ]
+    },
+    {
+      "id": "q-09-326",
+      "topic": "9.3",
+      "level": "L3",
+      "type": "scenario",
+      "prompt": "Your weekly audit of 200 auto-approved invoices finds 8 with a wrong field, against a 1% target. Every one of them passed validation. How do you investigate?",
+      "answer": "**Is it real?** 8 of 200 is 4%. Even allowing for sampling error (11.1.4), that is well above 1%, so I treat it as a real problem, and compare with earlier weeks to see when it started.\n\n**Error analysis.** For each of the 8: which field, which vendor, and which stage went wrong: OCR misread, wrong field chosen, or a parse error. Typical patterns when validation passes:\n\n- **Fields no check covers.** Invoice number, PO number, vendor name or due date can be wrong while all the arithmetic holds. Totals are tied together by sums; identifiers aren't.\n- **Right value, wrong label.** The model took the PO date or delivery date as the invoice date, or the buyer's GSTIN as the vendor's. Those values are on the page and well-formed, and no arithmetic involves them, so every check passes.\n- **A change in the inputs.** A new vendor layout, a scanner change, or a model or prompt update in the same week.\n\n**Fix by pattern.**\n- Add checks for uncovered fields: invoice number and PO against the vendor master and open POs, due date against payment terms.\n- Tighten grounding to the field's **bounding box and label** (\"Invoice Date\" next to the value), not just \"the number is somewhere on the page\".\n- For critical fields with no arithmetic tie, use **agreement** with a second, different extraction method, or a stricter threshold.\n- If one vendor dominates, route that vendor to review until its accuracy recovers.\n\n**Prove it.** Add the 8 documents and similar ones to the labelled set, re-run, and confirm the fixed fields are right. Then watch the next audits: the error rate should return under 1% without a large rise in review rate.",
+      "checklist": [
+        "Check against sampling error and trend",
+        "Error analysis by field, vendor and stage",
+        "Fields not covered by any check",
+        "Right number, wrong label",
+        "Changes in vendors, scans or model",
+        "Reference-data checks for identifiers",
+        "Box-and-label grounding and agreement",
+        "Labelled set and subsequent audits"
+      ],
+      "followups": [],
+      "learn": [
+        "9.3.4",
+        "9.3.2",
+        "9.3.3",
+        "11.1.4"
+      ]
+    },
+    {
+      "id": "q-09-401",
+      "topic": "9.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What do you extract from an invoice, and which part is hardest to get right?",
+      "answer": "I split it into three groups. **Header fields** have one value per invoice: invoice number, invoice date, due date, vendor name and tax id, buyer, PO number, currency, subtotal, tax and total. **Line items** are a table: description, quantity, unit price, line amount, tax rate and item code. **Payment details**: bank account, IFSC or IBAN, payment terms.\n\nLine items are the hardest. The number of rows varies, rows wrap onto two lines, descriptions merge with the next row, and the table often continues onto the next page while the total sits on the last page. Payment details are the most sensitive: a changed bank account is a classic fraud signal, so I'd never auto-accept one.",
+      "checklist": [
+        "Header fields: one value per invoice",
+        "Line items as a variable table",
+        "Payment details",
+        "Line items hardest: wrapping rows, page breaks",
+        "Bank details sensitive: fraud signal"
+      ],
+      "followups": [
+        "q-09-405",
+        "q-09-404"
+      ],
+      "learn": [
+        "9.4.1"
+      ]
+    },
+    {
+      "id": "q-09-402",
+      "topic": "9.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A supplier registered in Gujarat invoices a buyer registered in Maharashtra for goods. Which GST should the invoice show?",
+      "options": [
+        {
+          "text": "IGST",
+          "why": "Correct. A supply between two states is inter-state, so integrated GST applies."
+        },
+        {
+          "text": "CGST and SGST in equal halves",
+          "why": "That split applies to a supply within one state."
+        },
+        {
+          "text": "CGST, SGST and IGST together",
+          "why": "An invoice carries either the CGST and SGST pair or IGST, not both kinds; seeing both is a validation failure."
+        },
+        {
+          "text": "No GST, because inter-state supplies are exempt",
+          "why": "Inter-state supplies are taxed, through IGST."
+        }
+      ],
+      "correct": 0,
+      "answer": "Supplier and buyer are in different states, so it is an inter-state supply and IGST applies. Within one state, the invoice would show CGST and SGST as equal halves of the rate. In an extractor this becomes a validation rule: compare the state codes at the start of the two GSTINs, and flag for review an invoice whose tax type doesn't match. Strictly the test is the place of supply, which is usually, but not always, the buyer's state.",
+      "followups": [
+        "q-09-407"
+      ],
+      "learn": [
+        "9.4.1"
+      ]
+    },
+    {
+      "id": "q-09-403",
+      "topic": "9.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In accounts payable, what does a 3-way match compare?",
+      "options": [
+        {
+          "text": "The invoice, the purchase order and the goods receipt note",
+          "why": "Correct. You pay only for what was ordered and actually received."
+        },
+        {
+          "text": "The invoice, the payment and the bank statement",
+          "why": "That is payment reconciliation, done after paying."
+        },
+        {
+          "text": "Three independent OCR readings of the same invoice",
+          "why": "Comparing extractions is a confidence technique, not an AP match."
+        },
+        {
+          "text": "The invoice header, line items and total",
+          "why": "That is an arithmetic check on one document."
+        }
+      ],
+      "correct": 0,
+      "answer": "A 2-way match compares the invoice with the purchase order (items, quantities, prices within tolerance). A 3-way match adds the goods receipt note, the record that the goods arrived. For extraction this means the PO number and line quantities and prices must be read correctly, or a clean invoice becomes an exception for a person.",
+      "followups": [
+        "q-09-404"
+      ],
+      "learn": [
+        "9.4.1"
+      ]
+    },
+    {
+      "id": "q-09-408",
+      "topic": "9.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What would you extract from a commercial contract, and why is it harder than extracting an invoice?",
+      "answer": "The usual fields are the parties, effective date and term, renewal terms and notice period, termination rights, liability cap, governing law and jurisdiction, payment terms, indemnity and confidentiality.\n\nIt's harder for four reasons. Contracts are long, tens to hundreds of pages. The facts live in sentences, not labelled boxes, and clauses refer to each other (\"Subject to Clause 14.2\") and to defined terms like \"the Supplier\". Amendments can change the term or price later, so the current position is the original plus every amendment. And absence is a real answer: \"this contract has no liability cap\" is an important finding, so the system must be able to say \"not found\" rather than produce something plausible.",
+      "checklist": [
+        "Parties, dates, term and renewal",
+        "Termination, liability cap, governing law",
+        "Long documents",
+        "Free text with cross-references and defined terms",
+        "Amendments change the current position",
+        "Not found is a valid answer"
+      ],
+      "followups": [
+        "q-09-409",
+        "q-09-411"
+      ],
+      "learn": [
+        "9.4.2"
+      ]
+    },
+    {
+      "id": "q-09-411",
+      "topic": "9.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You ask the contract extractor for the governing law, and this contract has no governing-law clause. What is the correct output?",
+      "options": [
+        {
+          "text": "A not-found value, with no clause cited",
+          "why": "Correct. Absence is a real finding, and the schema should allow it."
+        },
+        {
+          "text": "The governing law most common for contracts in the parties' countries",
+          "why": "That invents a clause the contract doesn't have."
+        },
+        {
+          "text": "The governing law of the other contracts with the same vendor",
+          "why": "Each contract stands on its own; another contract's terms don't apply."
+        },
+        {
+          "text": "An error, so the pipeline retries until a value is found",
+          "why": "Retrying pushes the model towards inventing a value."
+        }
+      ],
+      "correct": 0,
+      "answer": "\"Not found\" is a valid and important answer: a contract without a governing-law clause is something a lawyer needs to know. The schema makes the field nullable with an explicit not-found value, the prompt permits it, and the evaluation includes contracts that lack the clause so this behaviour is measured.",
+      "followups": [
+        "q-09-410"
+      ],
+      "learn": [
+        "9.4.2"
+      ]
+    },
+    {
+      "id": "q-09-413",
+      "topic": "9.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Walk me through a pipeline that reads Aadhaar, PAN and passport images for customer onboarding.",
+      "answer": "1. **Classify** the upload: which ID, which side, and is it an ID at all.\n2. **Extract** fields, preferring structured parts: parse and check the passport's machine-readable zone, decode a QR code where present.\n3. **Validate**: PAN format (5 letters, 4 digits, 1 letter), the Aadhaar check digit, plausible date of birth, not expired, and the name consistent across documents and with what the customer typed.\n4. **Verify with the issuer** where the client has a licensed route; that beats a clean read.\n5. **Route** mismatches and poor images to a human reviewer.\n\nFace matching against a selfie is a separate face-verification model, and Aadhaar numbers are masked before storage unless the client is authorised to keep them.",
+      "checklist": [
+        "Classify document type and side",
+        "Prefer MRZ and QR over OCR",
+        "Format and check-digit validation",
+        "Name consistency across documents",
+        "Issuer verification where licensed",
+        "Review queue; separate face model; masking"
+      ],
+      "followups": [
+        "q-09-415",
+        "q-09-416"
+      ],
+      "learn": [
+        "9.4.3"
+      ]
+    },
+    {
+      "id": "q-09-414",
+      "topic": "9.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In a KYC onboarding pipeline, which task is a reasonable job for an LLM or vision LLM?",
+      "options": [
+        {
+          "text": "Reading the name and date of birth from a clear PAN card image into a schema",
+          "why": "Correct. Field extraction is what document AI is for, followed by validation."
+        },
+        {
+          "text": "Deciding whether the ID photo and the customer's selfie show the same person",
+          "why": "That needs a dedicated face-verification model, usually with a liveness check."
+        },
+        {
+          "text": "Deciding whether the card has been digitally altered",
+          "why": "Tampering detection needs forensic checks and issuer verification; an LLM reads forged values confidently."
+        },
+        {
+          "text": "Approving the customer once the fields look plausible",
+          "why": "Plausible-looking fields are not verification; approval rests on validation, issuer checks and policy."
+        }
+      ],
+      "correct": 0,
+      "answer": "Extraction is the LLM's job; verification is not. Face matching uses a separate face-verification model with a liveness check, forgery detection needs forensic checks and verification against the issuer, and the approval decision rests on those checks and the client's policy.",
+      "followups": [
+        "q-09-415"
+      ],
+      "learn": [
+        "9.4.3"
+      ]
+    },
+    {
+      "id": "q-09-417",
+      "topic": "9.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your KYC extractor read four PAN values from card images. Which one fails the PAN format check?",
+      "options": [
+        {
+          "text": "ABCPE1234F",
+          "why": "Five letters, four digits, one letter: the valid pattern."
+        },
+        {
+          "text": "AAKPL9081Q",
+          "why": "Five letters, four digits, one letter: the valid pattern."
+        },
+        {
+          "text": "BQRPS12O4K",
+          "why": "Correct. The 8th character is the letter O, not the digit 0, so the four-digit block breaks; a typical OCR confusion."
+        },
+        {
+          "text": "ZXCPM5567T",
+          "why": "Five letters, four digits, one letter: the valid pattern."
+        }
+      ],
+      "correct": 2,
+      "answer": "A PAN is 10 characters: 5 letters, 4 digits, then 1 letter (`[A-Z]{5}[0-9]{4}[A-Z]`). `BQRPS12O4K` has the letter `O` where a digit must be, a common OCR confusion with `0`. A format check catches it; the right response is to flag it for review or re-read, not to silently swap the character, because the fix might be wrong.",
+      "followups": [
+        "q-09-413"
+      ],
+      "learn": [
+        "9.4.3"
+      ]
+    },
+    {
+      "id": "q-09-404",
+      "topic": "9.4",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "After go-live, 40% of invoices fail the 3-way match and land in the exception queue, but AP says most of them are fine. How do you find out why?",
+      "answer": "First I'd sample the exceptions, say a hundred, and label each with why it failed and whether AP considered it a real problem. The reasons usually fall into a few buckets, each with its own fix:\n\n1. **PO number missing or mis-formatted.** The extractor missed it, or read `PO-00451` where the ERP holds `451`. Fix extraction on that field, and normalise prefixes and leading zeros before lookup.\n2. **Unit of measure.** The PO orders 10 boxes and the invoice bills 500 pieces. Extract the unit with each quantity and convert using the item master.\n3. **Line matching.** Invoice descriptions rarely match PO wording. Match lines on the vendor's item code where printed, plus quantity and price, not on description text.\n4. **Timing.** The invoice arrived before the goods receipt note was posted, or covers a partial delivery. Hold it and re-try the match when the GRN arrives instead of raising an exception at once.\n5. **Tolerances.** Rounding or small price differences fail a zero-tolerance rule. Tolerances are finance policy, so I'd agree them with AP rather than loosen them myself.\n\nI'd fix the largest buckets first. To prove it, I'd track the exception rate by reason before and after, and keep known real mismatches, such as billing for goods not received, in the test set to show they are still caught.",
+      "checklist": [
+        "Sample exceptions and label the reasons",
+        "PO number extraction and normalisation",
+        "Unit-of-measure conversion",
+        "Line matching on item code, quantity and price",
+        "Wait for the GRN on timing and partial deliveries",
+        "Tolerances agreed with finance",
+        "Exception rate by reason; real mismatches still caught"
+      ],
+      "followups": [],
+      "learn": [
+        "9.4.1"
+      ]
+    },
+    {
+      "id": "q-09-405",
+      "topic": "9.4",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Our client gets invoices from 3,000 vendors, each with its own layout. Why does a template-based extractor struggle, and what would you use instead?",
+      "answer": "A template-based extractor reads fixed positions or labels per vendor layout. With 3,000 vendors that's thousands of templates, every new vendor needs a new one, and a vendor redesigning its invoice silently breaks extraction. Labels vary too: the invoice number can be \"Invoice No\", \"Bill #\" or \"Ref\", and the total \"Grand Total\", \"Amount Due\" or \"Net Payable\".\n\nInstead I'd use something that reads by meaning rather than position: a prebuilt invoice model such as Azure Document Intelligence's invoice model or AWS Textract's AnalyzeExpense, or an LLM or vision LLM filling a fixed schema. I'd pick between them by running both on a labelled sample from our real vendors and comparing field-level accuracy and cost per page.\n\nWhatever extracts, I'd keep the same safety net: nullable fields so a missing value isn't invented, arithmetic checks that line items plus tax equal the total, and review for anything that fails. I'd also report accuracy per vendor, because a model can be excellent on average and consistently wrong on one vendor's layout.",
+      "checklist": [
+        "Templates per vendor don't scale and break on redesign",
+        "Label variety for the same field",
+        "Prebuilt invoice models or LLM extraction read by meaning",
+        "Choose on a labelled sample: accuracy and cost",
+        "Nullable fields and arithmetic checks",
+        "Accuracy per vendor"
+      ],
+      "followups": [
+        "q-09-406"
+      ],
+      "learn": [
+        "9.4.1",
+        "9.5.1",
+        "9.3.2"
+      ]
+    },
+    {
+      "id": "q-09-406",
+      "topic": "9.4",
+      "level": "L2",
+      "type": "question",
+      "prompt": "An invoice from a Singapore vendor shows only `$ 12,400.00`, and your extractor recorded the currency as USD. What's wrong, and how should your extractor handle currency?",
+      "answer": "`$` alone doesn't identify a currency: the US, Singapore, Australian, Canadian and Hong Kong dollars all use it. The model picked the most common one, which is a guess recorded as a fact. Here it may well be SGD.\n\nHow I'd handle it:\n\n- **Extract the currency explicitly** as an ISO code, from evidence on the document: `SGD` or `S$` near the total, a currency line in the header, or the bank details.\n- **Allow \"unknown\".** If the document doesn't settle it, the value is unknown and the invoice goes to review. Never default it.\n- **Cross-check, don't assume.** The vendor master's billing currency and the PO currency are good checks, and a mismatch is a review reason. But the vendor's country alone isn't evidence: a Singapore vendor may well bill in USD.\n- **Keep the original amount and currency.** Conversion is the ERP's job, at the rate its rules specify; the extractor never converts.\n- **Treat it as a critical field.** A wrong currency on an otherwise perfect invoice is a wrong payment, so I'd add invoices with ambiguous symbols to the labelled set and measure currency accuracy on its own.",
+      "checklist": [
+        "`$` is ambiguous across currencies",
+        "ISO code from evidence on the document",
+        "Unknown goes to review, no default",
+        "Vendor master and PO currency as cross-checks",
+        "Vendor country alone is not evidence",
+        "No conversion in the extractor"
+      ],
+      "followups": [],
+      "learn": [
+        "9.4.1",
+        "9.3.2"
+      ]
+    },
+    {
+      "id": "q-09-407",
+      "topic": "9.4",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What checks would you run on the GST details extracted from an Indian invoice?",
+      "answer": "**GSTIN format.** It's 15 characters: a 2-digit state code, the business's 10-character PAN, an entity code, a character that is usually `Z`, and a check character. A regular expression plus the check character catches most OCR misreads, like `0` read as `O`.\n\n**Cross-checks from the GSTIN.** The PAN embedded in it should match the vendor's PAN if we hold it in the vendor master, and the GSTIN should match the one on file for that vendor. A changed GSTIN for a known vendor is worth a look.\n\n**Tax type.** Compare the supplier's state code with the place of supply, which is usually the buyer's state from its GSTIN. Same state means CGST plus SGST in equal halves; different states means IGST. An invoice with both kinds fails. A tax type that doesn't match the state codes goes to review rather than being rejected outright, because there are exceptions: supplies to SEZ units, for example, are inter-state even within one state.\n\n**Arithmetic.** Taxable value times the rate gives the tax per line, within a rounding tolerance, and taxable value plus taxes equals the total.\n\n**Line codes.** HSN or SAC codes present on lines where expected.\n\nIf the invoice is an e-invoice with a signed QR code, I'd decode the QR and compare it with the OCR values; the QR is the more reliable source.",
+      "checklist": [
+        "15-character GSTIN structure and check character",
+        "Embedded PAN and vendor master cross-check",
+        "Supplier state vs place of supply decides CGST+SGST or IGST",
+        "Tax arithmetic within rounding tolerance",
+        "HSN/SAC codes",
+        "E-invoice QR as a more reliable source"
+      ],
+      "followups": [],
+      "learn": [
+        "9.4.1",
+        "9.3.2"
+      ]
+    },
+    {
+      "id": "q-09-409",
+      "topic": "9.4",
+      "level": "L2",
+      "type": "question",
+      "prompt": "For question answering over contracts, would you use RAG or put the whole contract in a long-context prompt?",
+      "answer": "It depends on how many contracts the question spans and how the questions look.\n\n**One contract, many detailed questions:** full context works well, because clauses that depend on each other (\"subject to Clause 14.2\") are all visible. The costs are tokens per question and the fact that models use the middle of very long inputs less reliably.\n\n**Many contracts:** RAG. I'd chunk on clause boundaries, attach the contract id, clause number, heading and page to every chunk, and use hybrid search, because exact terms like \"indemnify\" or \"Clause 12.3\" matter. The risk is that the relevant clause isn't retrieved because it's worded differently, and the answer becomes wrong or \"not found\".\n\n**Portfolio questions** like \"which supplier contracts auto-renew in the next 90 days?\" need neither. I'd extract a fixed set of key fields from every contract once at ingestion, store them in a database, and query that.\n\nIn practice I'd combine them: key fields extracted at ingestion, retrieval over clause chunks for open questions. Whichever path answers, it cites clause number and page with the quoted text, so a lawyer can check it in seconds.",
+      "checklist": [
+        "Full context for one contract with interdependent clauses",
+        "Cost and long-context reliability limits",
+        "RAG with clause-boundary chunks and metadata",
+        "Hybrid search for exact legal terms",
+        "Key fields extracted at ingestion for portfolio queries",
+        "Citations with clause and page"
+      ],
+      "followups": [
+        "q-09-418",
+        "q-09-410"
+      ],
+      "learn": [
+        "9.4.2"
+      ]
+    },
+    {
+      "id": "q-09-410",
+      "topic": "9.4",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "A lawyer reports that your contract assistant stated a liability cap of 12 months' fees for a contract that has no liability cap at all. What went wrong and how do you fix it?",
+      "answer": "The model produced a plausible standard clause instead of saying it wasn't there. Models have read thousands of contracts, and if the schema or prompt forces a value, they fill it.\n\n**Find the cause.** I'd look at the trace: was a liability clause retrieved from another contract or another section, was the field required in the schema, and did the prompt allow \"not found\"?\n\n**Fix.**\n- Make every clause field nullable with an explicit not-found value, and say in the prompt that the contract may not contain the clause.\n- Require a quote and clause number with every value, and check in code that the quoted text actually occurs in this contract. No verifiable quote means the value is treated as not found.\n- Retrieve only from the contract asked about, filtering on contract id.\n- Route fields that fail the quote check to review.\n\n**Prove it.** The eval set must include contracts that lack each clause type. Without them, a model that always answers scores well. I'd measure how often the system invents a value when the answer is \"not found\", alongside normal accuracy, before and after the change.",
+      "checklist": [
+        "Model filled a required field with a typical clause",
+        "Check trace: retrieval, schema, prompt",
+        "Nullable fields with explicit not found",
+        "Quote plus clause number, verified in code",
+        "Filter retrieval to the contract asked about",
+        "Eval includes contracts lacking each clause"
+      ],
+      "followups": [],
+      "learn": [
+        "9.4.2",
+        "6.3.6",
+        "9.5.1"
+      ]
+    },
+    {
+      "id": "q-09-412",
+      "topic": "9.4",
+      "level": "L2",
+      "type": "question",
+      "prompt": "The legal team wants every incoming supplier contract checked against their standard positions. How would you build that?",
+      "answer": "Their standard positions are a *playbook*: for each clause type, what's acceptable, such as liability capped at 12 months' fees, termination for convenience with at least 30 days' notice, Indian governing law.\n\n1. **Split into clauses** using the numbering and headings, keeping each clause's number and page. Scanned contracts go through OCR first, keeping page numbers.\n2. **Classify each clause** by type (termination, indemnity, liability, confidentiality, governing law…). I'd test the classifier on a labelled set; public datasets such as CUAD label clause types in commercial contracts and help with that.\n3. **Extract the values** that the playbook rules need: the cap amount, the notice period, the law.\n4. **Compare with the playbook.** Simple rules in code where the value is structured (notice period of at least 30 days); an LLM comparison where the wording matters, asked to quote both the clause and the playbook position.\n5. **Report deviations** with clause number, page and quoted text, including *missing* clauses, such as no liability cap at all.\n\nIt's decision support for the lawyers, not legal advice, so every flag links to the source, and anything the model is unsure about goes to review. I'd measure recall of deviations on contracts the lawyers have already reviewed, because a missed risky clause costs more than a false flag.",
+      "checklist": [
+        "Playbook of standard positions",
+        "Split into clauses with number and page",
+        "Classify clauses by type, tested on labelled data",
+        "Rules in code for structured values; LLM for wording",
+        "Missing clauses flagged",
+        "Decision support with citations; measure recall of deviations"
+      ],
+      "followups": [],
+      "learn": [
+        "9.4.2"
+      ]
+    },
+    {
+      "id": "q-09-415",
+      "topic": "9.4",
+      "level": "L2",
+      "type": "question",
+      "prompt": "A fintech client asks whether your vision-LLM extractor can also confirm that the uploaded Aadhaar card is genuine and that the selfie matches it. What do you tell them?",
+      "answer": "I'd say no to both, and explain what we'd use instead.\n\n**Genuineness.** Extraction is not verification. A forged card with an edited digit or a pasted photo is read just as confidently as a real one, because the model reads what is printed. Tampering detection needs specialised forensic checks and document-security features, and the strongest evidence is confirming the details against the issuer through a licensed verification route. I'd also prefer sources that are harder to fake than the printed text, such as Aadhaar's secure QR code, whose UIDAI signature can be verified and its data compared with the printed card.\n\n**Selfie match.** That's a face-verification model, compared against the ID photo, normally with a liveness check so a photo of a photo doesn't pass. A general LLM saying \"these look like the same person\" is not a reliable or auditable decision.\n\nSo the LLM's job stays narrow: classify the document, extract fields, and let validation (check digit, dates, name consistency) and the review queue handle the rest. I'd also flag that the client's compliance team decides what is acceptable evidence, and that Aadhaar numbers get masked before storage unless they're authorised to keep them.",
+      "checklist": [
+        "Extraction is not verification",
+        "Forged values read confidently",
+        "Forensic checks and issuer verification for genuineness",
+        "Separate face-verification model with liveness",
+        "LLM limited to classification and extraction",
+        "Compliance team decides acceptable evidence"
+      ],
+      "followups": [],
+      "learn": [
+        "9.4.3"
+      ]
+    },
+    {
+      "id": "q-09-416",
+      "topic": "9.4",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What privacy measures would you design into a KYC document-extraction system?",
+      "answer": "**Data minimisation.** Extract only the fields onboarding needs. Don't keep full images longer than the client's retention policy allows.\n\n**Aadhaar masking.** Rules restrict who may store full Aadhaar numbers, so unless the client is authorised to keep them, I'd mask the first 8 digits so only the last 4 show, in both the stored image and the extracted text. The client's compliance team sets the rule; we implement it.\n\n**Where data goes.** ID images are personal data. Either redact before sending anything to a third-party model, or use an endpoint covered by the right agreement and data-residency terms. I'd confirm this with the client before the first test call, not after.\n\n**Logs and traces.** ID numbers and images must not end up in application logs, LLM traces or prompts saved for debugging. I'd mask them at the logging layer and test that.\n\n**Access.** Reviewers see only the documents in their queue, and access is logged.\n\n**Errors are asymmetric**, so I'd measure both: wrong values among auto-approved applications, which is a compliance problem, and the false-rejection rate, which loses customers.\n\nThe legal detail, such as DPDP obligations, belongs to the client's compliance team, but the system has to make these rules easy to follow.",
+      "checklist": [
+        "Data minimisation and retention",
+        "Aadhaar masked to last 4 digits unless authorised",
+        "Redaction or covered endpoint for third-party models",
+        "No ID numbers in logs or traces",
+        "Reviewer access controlled and logged",
+        "Measure wrong auto-approvals and false rejections"
+      ],
+      "followups": [],
+      "learn": [
+        "9.4.3",
+        "12.2.2",
+        "12.3.4"
+      ]
+    },
+    {
+      "id": "q-09-418",
+      "topic": "9.4",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "A user asks when a supplier contract expires. Your system answers \"31 March 2026\", but an amendment signed last year extended it to 2027. What went wrong?",
+      "answer": "The answer came from the original contract alone. The current position of a contract is the original plus every amendment, in order, and the system didn't treat them as one.\n\n**Find the cause.** I'd check whether the amendment was ingested at all, whether it was linked to the parent contract, and whether retrieval returned it. Often it's ingested as a separate document with no link, so its chunks don't share the contract id the query filters on, or the original's term clause simply ranks higher because it matches the question's wording better.\n\n**Fix.**\n- At ingestion, classify each document as original or amendment, and link amendments to their parent contract with an effective date.\n- For fields that amendments change (term, price, parties), extract them per document and compute the current value in code by applying amendments in date order.\n- In RAG, retrieve across the contract and all its amendments, and tell the model that later amendments override earlier terms.\n- Cite both the original clause and the amendment that changed it: \"term in Clause 3.1 of the original, extended to 2027 by Amendment 2, clause 1, page 1\".\n\n**Prove it.** I'd add contracts with amendments to the eval set and measure accuracy on the changed fields specifically.",
+      "checklist": [
+        "Current position is original plus amendments",
+        "Check ingestion, linking and retrieval",
+        "Link amendments to parent with effective dates",
+        "Apply amendments in date order",
+        "Cite the amendment",
+        "Eval set with amended contracts"
+      ],
+      "followups": [],
+      "learn": [
+        "9.4.2"
+      ]
+    },
+    {
+      "id": "q-09-501",
+      "topic": "9.5",
+      "level": "L1",
+      "type": "question",
+      "prompt": "How would you evaluate an invoice-extraction system?",
+      "answer": "I'd build a labelled set: real invoices from the vendors and scan qualities we actually get, with the correct value of every field written down by people, including invoices where fields are genuinely absent.\n\nThen I'd measure **per field**: precision (when it outputs a value, how often it's right), recall (of the values that exist, how many it got) and F1, after normalising dates, amounts and whitespace so format differences don't count as errors. Line items are compared after aligning predicted rows to gold rows. I'd also report document-level accuracy, the share of invoices with every field right, and the straight-through-processing rate, with the error rate among the invoices that auto-post. Critical fields like total and bank account get a higher bar than the vendor address.",
+      "checklist": [
+        "Labelled set from real documents, with absent fields",
+        "Per-field precision and recall",
+        "Normalised comparison",
+        "Line items aligned before scoring",
+        "Document-level accuracy and STP rate",
+        "Critical fields held to a higher bar"
+      ],
+      "followups": [
+        "q-09-503",
+        "q-09-504",
+        "q-09-506"
+      ],
+      "learn": [
+        "9.5.1"
+      ]
+    },
+    {
+      "id": "q-09-502",
+      "topic": "9.5",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "For `vendor_gstin` over 200 labelled invoices: 180 have a GSTIN and 20 don't. On the 180, the extractor is right on 171, wrong on 4, and returns null on 5. On the 20, it returns null on 18 and invents a value on 2. Counting a wrong value as both a false positive and a false negative, what is the recall?",
+      "options": [
+        {
+          "text": "95.0%",
+          "why": "Correct. TP = 171, FN = 4 wrong + 5 missed = 9, so recall = 171 / 180 = 95.0%."
+        },
+        {
+          "text": "96.6%",
+          "why": "That is precision: 171 / (171 + 4 wrong + 2 invented) = 171 / 177."
+        },
+        {
+          "text": "97.2%",
+          "why": "This leaves the 4 wrong values out of the false negatives: 171 / 176. Under the stated convention they count."
+        },
+        {
+          "text": "85.5%",
+          "why": "171 / 200 divides by all invoices, including the 20 with no GSTIN, which recall excludes."
+        }
+      ],
+      "correct": 0,
+      "answer": "TP = 171. FN = 4 (wrong value, so the right one was missed) + 5 (null where a value exists) = 9. Recall = TP / (TP + FN) = 171 / 180 = 95.0%. FP = 4 wrong + 2 invented = 6, so precision = 171 / 177 = 96.6%. The 18 correct nulls count in neither, which is why the invented-value rate on absent fields (2 of 20) is reported separately.",
+      "followups": [
+        "q-09-503"
+      ],
+      "learn": [
+        "9.5.1"
+      ]
+    },
+    {
+      "id": "q-09-509",
+      "topic": "9.5",
+      "level": "L1",
+      "type": "question",
+      "prompt": "How would you estimate the cost per page of a document-extraction pipeline?",
+      "answer": "I work in tokens and calls, then apply the current price list:\n\n**cost per page = calls per page × (input tokens × input price + output tokens × output price) + OCR cost per page + review rate × review cost per page.**\n\nCalls per page includes classification calls and retries on invalid output. Input tokens are the instructions, schema and examples plus the page as text or as an image; output tokens are the JSON, which grows with line items. The OCR term applies if a separate OCR service runs. Human review is often the largest term, so the review rate matters as much as the model choice.\n\nI'd take token counts from the API's usage figures on a pilot of real pages rather than guess.",
+      "checklist": [
+        "Formula: calls × (input and output tokens × prices)",
+        "OCR cost per page",
+        "Review rate × review cost",
+        "Retries and classification in calls per page",
+        "Review often the largest term",
+        "Measure tokens on a pilot"
+      ],
+      "followups": [
+        "q-09-511",
+        "q-09-514"
+      ],
+      "learn": [
+        "9.5.2"
+      ]
+    },
+    {
+      "id": "q-09-510",
+      "topic": "9.5",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which change does NOT reduce cost per page in a document-extraction pipeline?",
+      "options": [
+        {
+          "text": "Sending every page to the vision LLM at the highest image resolution",
+          "why": "Correct. More pixels mean more image tokens, up to the provider's size limits; it never lowers cost, and is only worth it where small print needs it."
+        },
+        {
+          "text": "Using the text layer of digital PDFs instead of running OCR on them",
+          "why": "Saves the OCR cost, and text is often fewer tokens than an image."
+        },
+        {
+          "text": "Sending overnight backlogs through the provider's batch API",
+          "why": "Batch processing is cheaper when results can wait."
+        },
+        {
+          "text": "Classifying pages with a cheap model first and extracting only the relevant ones",
+          "why": "Avoids paying the expensive model for pages that need no extraction."
+        }
+      ],
+      "correct": 0,
+      "answer": "Image tokens grow with resolution, so sending every page at maximum resolution increases input tokens. The other three are standard levers: skip OCR for digital PDFs, use batch APIs for work that can wait, and classify first so only relevant pages reach the expensive extractor.",
+      "followups": [
+        "q-09-512"
+      ],
+      "learn": [
+        "9.5.2"
+      ]
+    },
+    {
+      "id": "q-09-503",
+      "topic": "9.5",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How do you count a field the document doesn't have when computing precision and recall, and why does it matter?",
+      "answer": "I compare each prediction with the gold value and count:\n\n- Gold has a value, prediction matches: true positive.\n- Gold has a value, prediction is different: false positive and false negative, because a wrong value was output and the right one missed. Some teams count it once; I state the convention because it moves the numbers.\n- Gold has a value, prediction is null: false negative.\n- **Gold is null, prediction has a value: false positive. The model invented it.**\n- Both null: correct, but it doesn't enter precision or recall.\n\nIt matters because invented values are the failure clients fear most: a PO number copied from another reference, or a liability cap that isn't in the contract. If the eval set has no documents with absent fields, a model that always fills every field can't be penalised and looks great. So I deliberately include documents where each field is missing, and report the invented-value rate on absent fields as its own number, next to precision and recall. For example, on 100 invoices with 5 lacking a date, inventing one date is a 20% invented-value rate even though precision barely moves.",
+      "checklist": [
+        "Five cases: match, wrong, missed, invented, both null",
+        "Wrong value as FP and FN; state convention",
+        "Gold null with prediction is an invented value",
+        "Both null excluded from P and R",
+        "Eval set must include absent fields",
+        "Invented-value rate reported separately"
+      ],
+      "followups": [
+        "q-09-505"
+      ],
+      "learn": [
+        "9.5.1"
+      ]
+    },
+    {
+      "id": "q-09-504",
+      "topic": "9.5",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Should your extraction eval use exact string match or something looser?",
+      "answer": "Neither alone. Exact match punishes differences that don't matter, and loose matching hides real errors. I'd normalise both gold and prediction **per field type**, then compare exactly:\n\n- **Dates** parsed to ISO 8601, so `03-Apr-2026` equals `2026-04-03`.\n- **Amounts** parsed to a decimal with fixed decimal places, so `1,23,456.00` equals `123456`.\n- **Text** trimmed, whitespace collapsed, case-folded.\n- **Identifiers** with spaces and hyphens removed only if the business treats them as the same.\n\nWhat I wouldn't do is fuzzy-match identifiers or amounts: `INV-1081` and `INV-1018` differ only by two swapped digits, so they score high on string similarity, yet they are different invoices, and a total off by one digit is a wrong payment. Fuzzy similarity with a threshold is reasonable only for free-text fields like addresses, and I'd report it next to the exact number, never instead of it.\n\nThe normaliser itself must be tested, since a date parser that silently swaps day and month makes the eval lie. I'd keep the normalisation code shared between the eval and the production pipeline where possible, so both treat values the same way.",
+      "checklist": [
+        "Normalise per field type, then compare exactly",
+        "Dates to ISO 8601; amounts to decimals",
+        "Text trimmed and case-folded",
+        "No fuzzy match on identifiers or amounts",
+        "Fuzzy only for free text, reported alongside exact",
+        "Test the normaliser itself"
+      ],
+      "followups": [
+        "q-09-505"
+      ],
+      "learn": [
+        "9.5.1"
+      ]
+    },
+    {
+      "id": "q-09-505",
+      "topic": "9.5",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Your eval says line-item accuracy is 40%, but when you open the invoices the extracted tables look nearly right. What's going on?",
+      "answer": "I'd suspect the scoring before the model: rows are probably being compared by position. If the model misses one row near the top, or turns a wrapped description line into an extra row, every row after it is shifted, and a positional comparison marks all of them wrong even though they were extracted correctly.\n\n**Check.** Take a few low-scoring invoices and compare predicted and gold rows side by side. If the values are right but offset by one, it's alignment.\n\n**Fix the metric.** Align predicted rows to gold rows first, matching on description similarity and amount, then count matched rows as correct, unmatched gold rows as missed (FN) and unmatched predicted rows as extra (FP). Example: gold has 4 rows, the model misses row 2 and turns row 4's wrapped description line into an extra row. Positionally, rows 2 to 4 are all wrong; aligned, it's 3 correct, 1 missed, 1 extra, so row precision and recall are both 75%. Then score fields within the matched rows.\n\n**Then fix the model's real errors**, which are now visible: wrapped lines becoming rows and rows lost at page breaks are table-extraction problems. I'd re-run the aligned eval to confirm the real number and track it per vendor.",
+      "checklist": [
+        "Suspect the metric first: positional comparison",
+        "One missed or extra row shifts the rest",
+        "Inspect predicted vs gold rows",
+        "Align rows on description and amount",
+        "Row-level FP and FN, then field scores",
+        "Remaining real errors: wrapped lines, page breaks"
+      ],
+      "followups": [],
+      "learn": [
+        "9.5.1",
+        "9.2.2"
+      ]
+    },
+    {
+      "id": "q-09-506",
+      "topic": "9.5",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Every field in your extractor is about 98% accurate, yet the client says too many invoices need fixing. How can both be true?",
+      "answer": "Because they're measuring different things. Field-level accuracy is per field; the client feels **document-level** accuracy: an invoice needs fixing if *any* field is wrong.\n\nIf an invoice has 10 fields and each were independently right 98% of the time, all 10 would be right on only 0.98 to the power 10, about 81.7% of invoices. So nearly one invoice in five needs a fix, from a system whose every field \"is 98%\". With line items included there are even more chances to be wrong. Errors aren't really independent, since a bad scan tends to break several fields at once, so I'd measure document-level accuracy directly rather than compute it.\n\nWhat I'd do:\n- Report document-level accuracy and the straight-through-processing rate alongside field metrics, so we're talking about the same number.\n- Find which fields cause most of the fixes. Often one or two fields, say the due date or the PO number, account for most broken documents.\n- Break results down by vendor and scan quality, because the average may hide a few vendors that fail every time.\n\nThat turns \"too many\" into a ranked list of fields and vendors to work on.",
+      "checklist": [
+        "Field-level vs document-level accuracy",
+        "0.98^10 ≈ 81.7% under independence",
+        "Errors correlated: measure directly",
+        "Report document-level and STP",
+        "Find the fields causing most fixes",
+        "Break down by vendor and scan quality"
+      ],
+      "followups": [
+        "q-09-507"
+      ],
+      "learn": [
+        "9.5.1"
+      ]
+    },
+    {
+      "id": "q-09-507",
+      "topic": "9.5",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "You switch to a new OCR service, and on your labelled set overall field F1 rises from 94% to 95%. Do you ship it?",
+      "answer": "Not on the average alone. A one-point gain says nothing about where the change landed.\n\n**Same documents, side by side.** I'd run the old and new pipelines on the same labelled set, with the same normalisation and the same counting convention, and list the fields and documents whose result changed in each direction. An average can rise while some documents get worse.\n\n**Critical fields first.** Total, invoice number, tax id and bank account have their own targets. If the new service gains on vendor addresses but loses on totals, it's worse for the business.\n\n**Invented values.** I'd check the invented-value rate on absent fields separately, because precision and recall can improve while it gets worse.\n\n**Slices.** Break results down by vendor, layout and scan quality. A large vendor or phone photos dropping sharply is a reason not to ship, or to keep that slice on the old path.\n\n**Is it real?** One point on a few hundred documents may be a handful of values. I'd count how many actually changed and, if it's only a few, add labelled documents before deciding.\n\nIf it holds up, including document-level accuracy, I ship, and the same labelled set stays as the regression test for every later change to the model, prompt, OCR or rules.",
+      "checklist": [
+        "Average alone isn't enough",
+        "Same labelled set and convention; diff per document",
+        "Critical fields judged separately",
+        "Invented-value rate checked",
+        "Slices by vendor, layout and scan quality",
+        "Small differences may be noise",
+        "Labelled set kept as a regression test"
+      ],
+      "followups": [
+        "q-09-508"
+      ],
+      "learn": [
+        "9.5.1",
+        "11.1.4"
+      ]
+    },
+    {
+      "id": "q-09-508",
+      "topic": "9.5",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "On the same 500 invoices, model A gets 2 totals and 10 vendor addresses wrong, and model B gets 6 totals wrong and no addresses. Which do you ship?",
+      "answer": "Model A, even though B has half the errors, 6 against 12.\n\nThe errors don't cost the same. A wrong total means a wrong payment or a blocked match; a wrong vendor address usually affects nothing, because payments go to the vendor record in the ERP. If I weight a total error at 10 and an address error at 1, A scores 2 × 10 + 10 × 1 = 30 and B scores 6 × 10 = 60, so A is clearly better.\n\nThe weights aren't mine to invent. I'd agree them with the client's finance team, or more simply set per-field targets: critical fields such as total, invoice number, tax id and bank account must meet a high bar, and a model that misses it there doesn't ship regardless of its average.\n\nI'd also check whether B's total errors would be caught anyway. If the arithmetic check (line items plus tax equal the total) flags them for review, they cost review time rather than wrong payments, which changes the comparison. And 6 against 2 on 500 invoices is a small number of errors, so I'd look at more data before treating the difference as settled.",
+      "checklist": [
+        "Raw error counts mislead",
+        "Business impact differs by field",
+        "Weighted comparison: 30 vs 60",
+        "Weights or per-field targets agreed with client",
+        "Whether validation catches the errors",
+        "Small counts: more data before deciding"
+      ],
+      "followups": [],
+      "learn": [
+        "9.5.1",
+        "9.3.2",
+        "11.1.4"
+      ]
+    },
+    {
+      "id": "q-09-511",
+      "topic": "9.5",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "The client wants to replace a PyTesseract pipeline with a vision LLM and asks you to quote cost per page for 100,000 pages a month. Walk me through it.",
+      "answer": "I'd quote it as a formula with measured inputs, not a guess.\n\n**1. Pilot.** Run a few hundred real pages through the vision LLM and read the token counts from the API responses. Say, for illustration, 1,500 image tokens plus 1,000 tokens of instructions and schema, so 2,500 input and 400 output tokens per call, and 1.1 calls per page because of retries.\n\n**2. Tokens per month.** Input: 100,000 × 1.1 × 2,500 = 275 million. Output: 100,000 × 1.1 × 400 = 44 million. Model cost = 275M × input price + 44M × output price, at today's price list.\n\n**3. Review.** At 2 pages per document that's 50,000 documents; if 15% go to review at 3 minutes each, that's 7,500 documents and 375 reviewer hours a month. That may cost more than the model, so the review rate is part of the quote.\n\n**4. Compare with today.** Tesseract's compute is cheap, but its review rate is the real comparison. I'd measure field accuracy and review rate for both on the same labelled set.\n\n**5. Levers** to state: text instead of images for digital PDFs, only relevant pages, prompt caching for the fixed prefix, batch API for backlogs.\n\nI'd give cost per successfully processed document as the headline.",
+      "checklist": [
+        "Pilot to measure tokens per page",
+        "Token arithmetic: 275M in, 44M out",
+        "Review hours: 375 a month",
+        "Compare review rate and accuracy with the old pipeline",
+        "Levers listed",
+        "Cost per successfully processed document"
+      ],
+      "followups": [
+        "q-09-513"
+      ],
+      "learn": [
+        "9.5.2",
+        "9.5.1"
+      ]
+    },
+    {
+      "id": "q-09-512",
+      "topic": "9.5",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Your extraction bill tripled last month, but document volume was flat. How do you investigate?",
+      "answer": "Flat volume means more cost per page, so I'd break the formula down and see which term moved.\n\n**Calls per page.** The usual culprit. A new vendor with bad scans or a schema change can make validation fail often, and an uncapped repair-retry loop calls the model again and again on the same page. I'd chart calls per page by document type and vendor.\n\n**Tokens per call.** Did input grow? Someone may have raised the image resolution, added few-shot examples, or started sending whole multi-page files where only one page was needed. Output can grow if a new field or line-item format makes the JSON longer.\n\n**Routing.** Did classification break, so digital PDFs now go through OCR or images instead of text, or irrelevant pages like terms and conditions get extracted?\n\n**Prompt caching.** Did a prompt change move variable content in front of the fixed instructions, so the cached prefix stopped matching?\n\n**Fixes**: cap retries at one or two, then send to review; restore routing; pin the prompt and image settings. I'd add per-type cost-per-page tracking with an alert, so a spike shows up in days, not on the monthly bill, and confirm the fix by watching calls and tokens per page return to the old level.",
+      "checklist": [
+        "Flat volume: cost per page rose",
+        "Calls per page: uncapped retries",
+        "Tokens per call: resolution, examples, whole files",
+        "Routing: OCR or images for digital PDFs, irrelevant pages",
+        "Prompt-cache prefix broken",
+        "Cap retries; per-type cost tracking with alerts"
+      ],
+      "followups": [],
+      "learn": [
+        "9.5.2",
+        "6.3.5",
+        "11.6.3"
+      ]
+    },
+    {
+      "id": "q-09-513",
+      "topic": "9.5",
+      "level": "L2",
+      "type": "question",
+      "prompt": "A cheaper model costs a third as much per document but sends 25% of documents to review instead of 10%. How do you decide?",
+      "answer": "I compare **cost per successfully processed document**, counting model calls, retries and review, not the token price.\n\nCall the current model's cost per document *c* and the review cost per document *R*. Then:\n\n- Current model: c + 0.10 × R.\n- Cheaper model: c/3 + 0.25 × R.\n\nThe cheaper model wins only if c/3 + 0.25R < c + 0.10R, which simplifies to 0.15R < (2/3)c, so R < about 4.4 × c. In words: it's cheaper only if reviewing a document costs less than about 4.4 times the model cost per document. A person spending a few minutes per document usually costs far more than that, so the current model is likely cheaper overall despite the higher price per call.\n\nTwo more checks. Errors that slip *past* review matter too: I'd compare the error rate among auto-posted documents, because a cheaper model with more silent errors costs payments, not just time. And retries: if the cheaper model needs more repair retries, its real c/3 is higher. I'd run both on the same labelled set and put the real numbers into this comparison.",
+      "checklist": [
+        "Cost per successfully processed document",
+        "Model cost plus review rate × review cost",
+        "Break-even: R < about 4.4 × c",
+        "Review usually costs far more than model calls",
+        "Compare auto-posted error rates",
+        "Retries change the real model cost"
+      ],
+      "followups": [],
+      "learn": [
+        "9.5.2",
+        "9.5.1"
+      ]
+    },
+    {
+      "id": "q-09-514",
+      "topic": "9.5",
+      "level": "L2",
+      "type": "question",
+      "prompt": "For each document type, how do you decide whether to send pages to the LLM as images, as OCR text, or both?",
+      "answer": "It depends on the page, and on cost.\n\n**Text** suits digital PDFs, where the text layer is exact and free, and clean scans where OCR is reliable. It's often fewer tokens than the image, and the model can't misread characters that are already text. What it loses is layout: which value sits under which header, tables, checkboxes, stamps.\n\n**Image** suits scans with complex layouts, tables without ruling lines, handwriting, and forms where position carries meaning. The cost is image tokens, which depend on resolution and the provider's resizing and tiling rules. Downscaling saves tokens but can make small print unreadable, so I'd test the lowest resolution that keeps accuracy on our pages.\n\nOften the best is both: the image plus OCR text, so the model has layout and exact characters, at the price of more tokens. I'd decide per document type by running the options on a labelled sample and comparing field accuracy against tokens per page, measured from the API's usage numbers rather than estimated. Routing digital pages to text and scans to images is a common result.",
+      "checklist": [
+        "Text for digital PDFs and clean scans",
+        "Text loses layout",
+        "Images for complex layouts, handwriting, tables",
+        "Image tokens depend on resolution and provider rules",
+        "Image plus text as an option",
+        "Decide per document type on a labelled sample"
+      ],
+      "followups": [],
+      "learn": [
+        "9.5.2",
+        "9.1.4"
+      ]
+    }
+  ]
+}

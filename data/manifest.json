@@ -29,6 +29,10 @@
       "learning": "learning/m08.json",
       "interview": "interview/m08.json"
     },
+    "9": {
+      "learning": "learning/m09.json",
+      "interview": "interview/m09.json"
+    },
     "10": {
       "learning": "learning/m10.json",
       "interview": "interview/m10.json"
