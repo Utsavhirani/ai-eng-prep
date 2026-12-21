@@ -321,6 +321,9 @@ async function viewItem(id, params) {
     </div>`;
 
   const timerHtml = it.type === 'practical' && it.time_limit_min ? timerBlock(it) : '';
+  // The first paragraph is the heading; anything after it (code blocks etc.) renders as Markdown below.
+  const [promptHead, ...promptRest] = String(it.prompt || '').replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/);
+  const promptBody = promptRest.join('\n\n');
   const body = it.type === 'mcq' ? mcqBody(it, s) : it.type === 'practical' ? practicalBody(it, s) : answerBody(it, s);
 
   paint({
@@ -344,7 +347,8 @@ async function viewItem(id, params) {
           ${timerHtml || nav}
         </div>
         <div class="section" style="gap:8px">
-          <h2 class="qtitle">${inline(it.prompt)}</h2>
+          <h2 class="qtitle">${inline(promptHead)}</h2>
+          ${promptBody ? md(promptBody) : ''}
           ${it.context ? `<div class="context">${md(it.context)}</div>` : ''}
         </div>
         ${body}
