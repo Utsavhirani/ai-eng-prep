@@ -357,7 +357,7 @@ async function viewItem(id, params) {
         ${body}
         <div class="split">${followupsBlock(it)}${learnBlock(it)}</div>
       </article>
-      ${timerHtml ? `<div class="row between">${nav}</div>` : ''}
+      ${timerHtml ? `<div class="row between">${nav}</div>` : `<div class="row" style="justify-content:flex-end">${nav}</div>`}
     </div>`,
   });
 }
