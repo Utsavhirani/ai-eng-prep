@@ -277,3 +277,4 @@ a.mcard:hover{border-color:var(--border-strong);color:var(--text)}
   .tab{padding:8px 8px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+html.busy,html.busy *{cursor:progress}

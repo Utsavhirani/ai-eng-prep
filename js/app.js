@@ -1,6 +1,6 @@
 import { md, inline, esc, plain } from './md.js';
 import { store, applyTheme, effectiveTheme, LEVELS, isCleared, highestCleared, atTarget } from './store.js';
-import { idx, init, loadInterview, loadLearning, loadItemWithLinks, loadAll, itemsOfTopic, moduleOfItem } from './data.js';
+import { idx, init, loadInterview, loadLearning, loadItemWithLinks, loadAll, allReady, itemsOfTopic, moduleOfItem } from './data.js';
 
 const APP = document.getElementById('app');
 const LEVEL_NAMES = { L1: 'Screening', L2: 'Core', L3: 'Deep' };
@@ -10,7 +10,7 @@ const FU_VISIBLE = 3;
 const ROWS_VISIBLE = 10;
 
 // UI state for this visit only (not saved)
-const ui = { drawer: false, revealed: {}, fuAll: {}, more: {}, homeFilter: 'all', learnOpen: {}, learnAll: false, timer: null, lastPath: null };
+const ui = { drawer: false, revealed: {}, fuAll: {}, more: {}, homeFilter: 'all', learnOpen: {}, learnAll: false, timer: null, lastPath: null, shell: null };
 
 // ---------- Icons ----------
 const svg = (d, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -60,21 +60,33 @@ function parseRoute() {
   return { path, parts: path.split('/').filter(Boolean).map(decodeURIComponent), params: new URLSearchParams(query || '') };
 }
 
+// Each route() call gets a number. A view that waited for a download checks it before painting,
+// so a slow earlier page can't replace the page the visitor has since moved to.
+let routeSeq = 0;
+const stale = (seq) => seq !== routeSeq;
+
 async function route() {
+  const seq = ++routeSeq;
   const r = parseRoute();
   const [a, b, c] = r.parts;
   if (!a) { location.replace('#/interview'); return; }
+  // Show a busy cursor if the page has to wait for a download.
+  const busy = setTimeout(() => { if (!stale(seq)) document.documentElement.classList.add('busy'); }, 120);
   try {
     if (a === 'interview' && !b) return viewInterviewHome();
-    if (a === 'interview' && b) return await viewTopicList(b, r.params);
-    if (a === 'q' && b) return await viewItem(b, r.params);
+    if (a === 'interview' && b) return await viewTopicList(b, r.params, seq);
+    if (a === 'q' && b) return await viewItem(b, r.params, seq);
     if (a === 'learn' && !b) return viewLearnHome();
-    if (a === 'learn' && b) return await viewLearnTopic(b, c);
-    if (a === 'search') return await viewSearch(r.params.get('q') || '');
+    if (a === 'learn' && b) return await viewLearnTopic(b, c, seq);
+    if (a === 'search') return await viewSearch(r.params.get('q') || '', seq);
     return notFound();
   } catch (err) {
     console.error(err);
+    if (stale(seq)) return;
     return paint({ tab: a === 'learn' ? 'learn' : 'interview', title: 'Error', main: `<div class="narrow"><div class="empty">${esc(err.message)}</div></div>` });
+  } finally {
+    clearTimeout(busy);
+    if (!stale(seq)) document.documentElement.classList.remove('busy');
   }
 }
 
@@ -133,16 +145,39 @@ function sidebarHtml(tab, current) {
   return `<div class="side-label">Modules</div>${rows}`;
 }
 
-function paint({ tab, title, main, current = null, sidebar = true, after }) {
-  document.title = `${title} · AI Engineer Prep`;
-  const side = sidebar ? `<aside class="sidebar" aria-label="Modules">${sidebarHtml(tab, current)}</aside>` : '';
-  const drawer = ui.drawer ? `<div class="scrim" data-act="drawer-close"></div>
+function drawerHtml(tab, current) {
+  return `<div class="scrim" data-act="drawer-close"></div>
     <nav class="drawer" aria-label="Modules">
       <div class="drawer-head"><span class="side-label" style="padding:0">${tab === 'learn' ? 'Learning' : 'Interview'}</span>
       <button type="button" class="iconbtn" aria-label="Close menu" data-act="drawer-close">${I.close}</button></div>
       ${sidebarHtml(tab, current)}
-    </nav>` : '';
+    </nav>`;
+}
+
+// Open or close the phone menu without redrawing the page under it.
+function setDrawer(open) {
+  ui.drawer = open;
+  const shell = APP.querySelector('.app');
+  shell.querySelectorAll(':scope > .scrim, :scope > .drawer').forEach((n) => n.remove());
+  if (open && ui.shell) shell.insertAdjacentHTML('beforeend', drawerHtml(ui.shell.tab, ui.shell.current));
+}
+
+function paint({ tab, title, main, current = null, sidebar = true, after }) {
+  document.title = `${title} · AI Engineer Prep`;
+  ui.shell = { tab, current };
+  const side = sidebar ? `<aside class="sidebar" aria-label="Modules">${sidebarHtml(tab, current)}</aside>` : '';
+  const drawer = ui.drawer ? drawerHtml(tab, current) : '';
+  const sideY = APP.querySelector('.sidebar')?.scrollTop || 0;
   APP.innerHTML = `<div class="app">${header(tab)}<div class="layout">${side}<main class="content" id="main">${main}</main></div>${drawer}</div>`;
+  // The module list keeps its scroll position across pages; the current topic stays in view.
+  const sideEl = APP.querySelector('.sidebar');
+  if (sideEl) {
+    sideEl.scrollTop = sideY;
+    const on = sideEl.querySelector('.side-subitem.on') || sideEl.querySelector('.side-item.on');
+    if (on && (on.offsetTop < sideEl.scrollTop || on.offsetTop + on.offsetHeight > sideEl.scrollTop + sideEl.clientHeight)) {
+      sideEl.scrollTop = on.offsetTop - sideEl.clientHeight / 3;
+    }
+  }
   if (after) after();
 }
 
@@ -192,10 +227,11 @@ function viewInterviewHome() {
 }
 
 // ---------- Interview: topic list ----------
-async function viewTopicList(topicId, params) {
+async function viewTopicList(topicId, params, seq) {
   const t = idx.topic.get(topicId);
   if (!t) return notFound();
   await loadInterview(t.module.id);
+  if (stale(seq)) return;
   const s = store.get();
   const all = itemsOfTopic(t.id);
   const type = params.get('type') || 'all';
@@ -256,8 +292,9 @@ async function viewTopicList(topicId, params) {
 }
 
 // ---------- Interview: one item ----------
-async function viewItem(id, params) {
+async function viewItem(id, params, routeId) {
   const it = await loadItemWithLinks(id);
+  if (stale(routeId)) return;
   if (!it) return notFound();
   const t = idx.topic.get(it.topic);
   if (!t) return notFound();
@@ -267,6 +304,7 @@ async function viewItem(id, params) {
   // Sequence for prev / next
   const pid = params.get('parent');
   const parent = pid ? await loadItemWithLinks(pid) : null;
+  if (stale(routeId)) return;
   let seq, posLabel, navQuery;
   const level = params.get('level') || 'all';
   const type = params.get('type') || 'all';
@@ -283,6 +321,7 @@ async function viewItem(id, params) {
   const pos = seq.indexOf(id);
   const prevId = seq[pos - 1];
   const nextId = seq[pos + 1];
+  if (stale(routeId)) return;
 
   // Remember the visit
   store.update((st) => {
@@ -293,6 +332,7 @@ async function viewItem(id, params) {
   // Parent bar
   const parentId = parent ? pid : (idx.parents.get(id) || [])[0];
   if (parentId && !idx.item.has(parentId)) await loadItemWithLinks(parentId);
+  if (stale(routeId)) return;
   const p = parentId && idx.item.get(parentId);
   const parentBar = p ? `<a href="#/q/${esc(p.id)}" class="parent">${I.back}<span>Follow-up of</span>${badgeLv(p.level, true)}<span class="pt">${esc(titleOf(p))}</span></a>` : '';
 
@@ -506,10 +546,11 @@ function viewLearnHome() {
 }
 
 // ---------- Learning: topic ----------
-async function viewLearnTopic(topicId, subId) {
+async function viewLearnTopic(topicId, subId, seq) {
   const t = idx.topic.get(topicId);
   if (!t) return notFound();
   await loadLearning(t.module.id);
+  if (stale(seq)) return;
   const L = idx.learning.get(t.id) || {};
   const subs = L.subtopics || {};
   const written = t.subtopics.filter((s) => subs[s.id]).length;
@@ -603,10 +644,20 @@ window.addEventListener('resize', () => {
 });
 
 // ---------- Search ----------
+// Lower-cased search text per learning section and item, built once: the top-bar suggestions
+// search on every keystroke, and lower-casing every answer each time was the slow part.
+const hay = new WeakMap();
+function hayOf(obj, make) {
+  let h = hay.get(obj);
+  if (h === undefined) { h = make().toLowerCase(); hay.set(obj, h); }
+  return h;
+}
+
 // One search used by both the search page and the top-bar suggestions.
 function searchAll(q) {
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const hit = (text) => terms.length > 0 && terms.every((w) => text.toLowerCase().includes(w));
+  const has = (h) => terms.length > 0 && terms.every((w) => h.includes(w));
+  const hit = (text) => has(text.toLowerCase());
   const topics = [], learn = [], items = [];
   const perModule = new Map(); // moduleId -> { topics: Set, items: n }
   const bump = (mid) => { if (!perModule.has(mid)) perModule.set(mid, { topics: new Set(), items: 0 }); return perModule.get(mid); };
@@ -618,11 +669,13 @@ function searchAll(q) {
       if (hit(`${t.title} ${subTitles}`)) bump(t.module.id).topics.add(t.id);
       for (const s of t.subtopics) {
         const body = (L.subtopics || {})[s.id] || '';
-        if (hit(`${s.title} ${body}`)) { learn.push({ s, body }); bump(t.module.id).topics.add(t.id); }
+        // Cache only once the section's text has loaded, so a later search sees it.
+        const h = body ? hayOf(s, () => `${s.title} ${body}`) : s.title.toLowerCase();
+        if (has(h)) { learn.push({ s, body }); bump(t.module.id).topics.add(t.id); }
       }
     }
     for (const it of idx.item.values()) {
-      if (hit([it.prompt, it.context, it.answer, it.brief, ...(it.checklist || []), ...(it.options || []).map((o) => o.text)].join(' '))) {
+      if (has(hayOf(it, () => [it.prompt, it.context, it.answer, it.brief, ...(it.checklist || []), ...(it.options || []).map((o) => o.text)].join(' ')))) {
         items.push(it);
         const mid = moduleOfItem(it.id) || (it.topic || '').split('.')[0];
         if (mid) bump(mid).items++;
@@ -647,9 +700,12 @@ const moduleMeta = ({ m, topicCount, itemCount }) => {
   return bits.length ? bits.join(' · ') : `${plural(m.topics.length, 'topic')}`;
 };
 
-async function viewSearch(q) {
-  paint({ tab: 'interview', title: 'Search', sidebar: false, main: `<div class="narrow wide"><div class="loading">Searching…</div></div>` });
-  await loadAll();
+async function viewSearch(q, seq) {
+  if (!allReady()) {
+    paint({ tab: 'interview', title: 'Search', sidebar: false, main: `<div class="narrow wide"><div class="loading">Searching…</div></div>` });
+    await loadAll();
+    if (stale(seq)) return;
+  }
   const { terms, modules, topics, learn, items } = searchAll(q);
   const snippet = (text) => {
     const t = plain(text);
@@ -735,12 +791,17 @@ document.addEventListener('click', async (e) => {
   const act = el.dataset.act;
   const id = el.dataset.id;
   switch (act) {
-    case 'theme':
+    case 'theme': {
+      // Only the colours change: swap the button icon instead of redrawing the page.
       store.update((s) => { s.theme = effectiveTheme() === 'dark' ? 'light' : 'dark'; });
       applyTheme();
-      break;
-    case 'drawer-open': ui.drawer = true; break;
-    case 'drawer-close': ui.drawer = false; break;
+      const dark = effectiveTheme() === 'dark';
+      el.innerHTML = dark ? I.sun : I.moon;
+      el.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+      return;
+    }
+    case 'drawer-open': setDrawer(true); return;
+    case 'drawer-close': setDrawer(false); return;
     case 'reveal': ui.revealed[id] = true; break;
     case 'hide': ui.revealed[id] = false; break;
     case 'fu-more': ui.fuAll[id] = !ui.fuAll[id]; break;
@@ -804,7 +865,7 @@ document.addEventListener('keydown', (e) => {
       return;
     }
   }
-  if (e.key === 'Escape' && ui.drawer) { ui.drawer = false; rerender(); return; }
+  if (e.key === 'Escape' && ui.drawer) { setDrawer(false); return; }
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if (typing || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -823,8 +884,38 @@ document.addEventListener('submit', (e) => {
   location.hash = `#/search?q=${encodeURIComponent(q)}`;
 });
 
+// ---------- Prefetch ----------
+// When the pointer rests on a link (or a finger touches it, or it gets keyboard focus), start
+// downloading the content file that page needs, so it is usually ready by the time of the click.
+function prefetch(href) {
+  if (!idx.modules.length) return;
+  if (href.startsWith('#/search')) { loadAll().catch(() => {}); return; }
+  const m = /^#\/(q|interview|learn)\/([^/?]+)/.exec(href);
+  if (!m) return;
+  const key = decodeURIComponent(m[2]);
+  if (m[1] === 'q') { loadInterview(moduleOfItem(key)).catch(() => {}); return; }
+  const t = idx.topic.get(key);
+  if (t) (m[1] === 'learn' ? loadLearning : loadInterview)(t.module.id).catch(() => {});
+}
+for (const type of ['pointerover', 'touchstart', 'focusin']) {
+  document.addEventListener(type, (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    // Searching needs every file: start on focusing a search box, while the words are typed.
+    if (type === 'focusin' && (t.id === 'top-search' || t.id === 'big-search')) { prefetch('#/search'); return; }
+    const a = t.closest('a[href^="#/"]');
+    if (a) prefetch(a.getAttribute('href'));
+  }, { passive: true });
+}
+
 // Follow the device theme until the visitor picks one.
-if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (!store.get().theme) { applyTheme(); rerender(); } });
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
+  if (store.get().theme) return;
+  applyTheme();
+  const btn = document.querySelector('[data-act="theme"]');
+  const dark = effectiveTheme() === 'dark';
+  if (btn) { btn.innerHTML = dark ? I.sun : I.moon; btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); }
+});
 
 // ---------- Start ----------
 (async function start() {

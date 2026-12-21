@@ -13,10 +13,31 @@
     document.documentElement.className = dark ? 't-dark' : 't-light';
   } catch (e) {}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
+<!-- Start every file the first screen needs now, in parallel, instead of one after another. -->
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/md.js">
+<link rel="modulepreload" href="js/store.js">
+<link rel="modulepreload" href="js/data.js">
+<link rel="preload" href="data/syllabus.json" as="fetch" crossorigin>
+<link rel="preload" href="data/manifest.json" as="fetch" crossorigin>
+<script>
+  // Also start the content file the opening page needs (#/q/iq-08-..., #/interview/8.3, #/learn/8.3).
+  (function () {
+    var h = location.hash, m, kind;
+    if ((m = /^#\/q\/[a-z]+-0*(\d+)-/i.exec(h))) kind = 'interview';
+    else if ((m = /^#\/(interview|learn)\/(\d+)\./.exec(h))) { kind = m[1] === 'learn' ? 'learning' : 'interview'; m = [0, m[2]]; }
+    if (!kind) return;
+    var l = document.createElement('link');
+    l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous';
+    l.href = 'data/' + kind + '/m' + ('0' + m[1]).slice(-2) + '.json';
+    document.head.appendChild(l);
+  })();
+</script>
+<!-- Fonts load without holding up the page; text shows in the system font until they arrive. -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"></noscript>
 </head>
 <body>
 <div id="app"><div class="loading">Loading…</div></div>

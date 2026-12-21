@@ -19,8 +19,10 @@ export const idx = {
   learning: new Map(), // topicId -> { intro, subtopics: {id: md} }
 };
 
+// Default HTTP caching: GitHub Pages keeps files fresh for 10 minutes, and the <link rel=preload>
+// requests in index.html are only reused by a fetch with matching (default) options.
 async function getJSON(path) {
-  const res = await fetch(ROOT + path, { cache: 'no-cache' });
+  const res = await fetch(ROOT + path);
   if (!res.ok) throw new Error(`Could not load ${path} (${res.status})`);
   return res.json();
 }
@@ -65,6 +67,7 @@ export function loadInterview(moduleId) {
       }
       return items;
     });
+    p.catch(() => cache.interview.delete(moduleId)); // a failed download is retried next time
     cache.interview.set(moduleId, p);
   }
   return cache.interview.get(moduleId);
@@ -78,6 +81,7 @@ export function loadLearning(moduleId) {
       for (const [tid, t] of Object.entries(file.topics || {})) idx.learning.set(tid, t);
       return file;
     });
+    p.catch(() => cache.learning.delete(moduleId));
     cache.learning.set(moduleId, p);
   }
   return cache.learning.get(moduleId);
@@ -93,10 +97,16 @@ export async function loadItemWithLinks(id) {
   return it;
 }
 
-export async function loadAll() {
-  const ids = Object.keys(cache.manifest.modules || {});
-  await Promise.all(ids.flatMap((m) => [loadInterview(m), loadLearning(m)]));
+let allLoaded = null;
+export function loadAll() {
+  if (!allLoaded) {
+    const ids = Object.keys(cache.manifest.modules || {});
+    allLoaded = Promise.all(ids.flatMap((m) => [loadInterview(m), loadLearning(m)])).then(() => { allLoaded.done = true; });
+    allLoaded.catch(() => { allLoaded = null; });
+  }
+  return allLoaded;
 }
+export const allReady = () => !!(allLoaded && allLoaded.done);
 
 export const itemsOfModule = (moduleId) => [...idx.item.values()].filter((i) => moduleOfItem(i.id) === moduleId);
 export const itemsOfTopic = (topicId) => [...idx.item.values()].filter((i) => i.topic === topicId);
