@@ -13,6 +13,10 @@
       "learning": "learning/m03.json",
       "interview": "interview/m03.json"
     },
+    "4": {
+      "learning": "learning/m04.json",
+      "interview": "interview/m04.json"
+    },
     "5": {
       "learning": "learning/m05.json",
       "interview": "interview/m05.json"

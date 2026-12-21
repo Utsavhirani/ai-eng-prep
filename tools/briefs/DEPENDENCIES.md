@@ -2,28 +2,12 @@
 
 Interview answers in a written module sometimes link to Learning sections in modules not written yet. When writing those modules, make sure these sections cover the listed facts, so every answer stays answerable from its links.
 
-## Consistency with Module 5 (LLM fundamentals)
-
-Module 5's Learning states these in passing; the later modules should explain them fully and must not contradict them.
-
-| Section | Must explain | Used by |
-|---|---|---|
-| 4.2.2, 4.2.4 (RNN, BERT vs GPT) | RNNs pass information one step at a time; BERT uses bidirectional attention with no causal mask, GPT-style decoders use a causal mask | 5.2.1 Learning, q-05-202 |
-
 ## Consistency with Module 1 (Python)
 
 Module 1's answers link only to Module 1 Learning, which states these facts in passing. The later modules should explain them fully and must not contradict them.
 
 | Section | Must explain | Used by |
 |---|---|---|
-
-## Consistency with Module 7 (Embeddings)
-
-Module 7's Learning summarises these in passing; the later module should explain them fully and must not contradict them.
-
-| Section | Must explain | Used by |
-|---|---|---|
-| 4.3.3, 4.3.4 (word2vec, BERT) | Word2vec gives one static vector per word type; BERT gives contextual token vectors trained by masked-token prediction | 7.1.1 Learning |
 
 ## Needed by Module 6 (Prompting and structured outputs)
 

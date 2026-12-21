@@ -1,0 +1,2073 @@
+{
+  "module": "4",
+  "items": [
+    {
+      "id": "q-04-101",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is the difference between a perceptron and a multi-layer perceptron? Why can't a single perceptron learn XOR?",
+      "answer": "A **perceptron** is one neuron: a weighted sum of the inputs plus a bias, passed through a step function. Its decision boundary is a single straight line (a hyperplane), so it can only separate classes that are **linearly separable**.\n\nXOR isn't: (0,1) and (1,0) are class 1, (0,0) and (1,1) are class 0, on opposite diagonals of a square. No single line separates them.\n\nAn **MLP** adds one or more **hidden layers** with a **non-linear activation**. The hidden layer maps the inputs into a new space where the classes become separable, and the output layer draws a line there. Two hidden ReLU units are enough for XOR, e.g. `h1 = ReLU(x1 + x2)`, `h2 = ReLU(x1 + x2 − 1)`, output `h1 − 2·h2`.",
+      "checklist": [
+        "Perceptron: weighted sum, bias, step function",
+        "Linear decision boundary only",
+        "XOR not linearly separable",
+        "MLP: hidden layers with non-linear activation",
+        "Hidden layer makes the classes separable"
+      ],
+      "followups": [
+        "q-04-102"
+      ],
+      "learn": [
+        "4.1.1"
+      ]
+    },
+    {
+      "id": "q-04-102",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You stack five fully connected layers with no activation functions between them. What can the resulting network represent?",
+      "options": [
+        {
+          "text": "Only linear functions of the input, the same as a single linear layer",
+          "why": "Correct. W5(…(W1x + b1)…) + b5 multiplies out to one weight matrix and one bias."
+        },
+        {
+          "text": "Any continuous function, given enough units per layer",
+          "why": "Universal approximation needs a non-linear activation; without it depth adds nothing."
+        },
+        {
+          "text": "Polynomials up to degree five, one degree per layer",
+          "why": "Each layer is linear, and a composition of linear maps stays linear; no powers of x appear."
+        },
+        {
+          "text": "Non-linear functions, because the biases add a non-linear term",
+          "why": "Adding a bias gives an affine map, and a composition of affine maps is still affine."
+        }
+      ],
+      "correct": 0,
+      "answer": "Without activations, `W2(W1x + b1) + b2 = (W2W1)x + (W2b1 + b2)`: a single linear layer. However many layers you stack, the network can only draw straight-line (hyperplane) decision boundaries. The non-linearity between layers is what lets depth add expressive power.",
+      "followups": [],
+      "learn": [
+        "4.1.1",
+        "4.1.2"
+      ]
+    },
+    {
+      "id": "q-04-103",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Which activation functions do you know, and where would you use each one?",
+      "answer": "- **ReLU**, `max(0, z)`: the default hidden activation in MLPs and CNNs. Cheap, with gradient 1 for positive inputs.\n- **Leaky ReLU**: a small slope (often 0.01) for negative inputs, so units can't die.\n- **GELU**, `z · Φ(z)`: smooth and ReLU-like, used in transformer feed-forward layers such as BERT and GPT-2.\n- **Sigmoid**, output in (0, 1): binary and multi-label outputs, and LSTM gates. I avoid it in hidden layers because it saturates; its derivative is at most 0.25.\n- **Tanh**, output in (−1, 1): zero-centred, used for RNN hidden states. It also saturates.\n- **Softmax**: the output for single-label multi-class classification; logits become probabilities summing to 1.\n\nRegression outputs get no activation.",
+      "checklist": [
+        "ReLU as default hidden activation",
+        "Leaky ReLU avoids dead units",
+        "GELU in transformers",
+        "Sigmoid for binary/multi-label output and gates",
+        "Tanh zero-centred, RNNs",
+        "Softmax for multi-class output",
+        "Sigmoid and tanh saturate"
+      ],
+      "followups": [
+        "q-04-104",
+        "q-04-105"
+      ],
+      "learn": [
+        "4.1.2"
+      ]
+    },
+    {
+      "id": "q-04-104",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What is the maximum value of the derivative of the sigmoid function?",
+      "options": [
+        {
+          "text": "0.25",
+          "why": "Correct. σ'(z) = σ(z)(1 − σ(z)), largest at z = 0 where σ = 0.5, giving 0.5 × 0.5."
+        },
+        {
+          "text": "0.5",
+          "why": "That is the value of σ(0) itself, not its derivative."
+        },
+        {
+          "text": "1",
+          "why": "That is the maximum derivative of tanh (at z = 0), not sigmoid."
+        },
+        {
+          "text": "It has no maximum; it grows with z",
+          "why": "The sigmoid flattens out for large |z|, so its derivative falls towards 0."
+        }
+      ],
+      "correct": 0,
+      "answer": "`σ'(z) = σ(z)(1 − σ(z))` peaks at z = 0 with value 0.5 × 0.5 = 0.25 and falls towards 0 as |z| grows. Because backpropagation multiplies one such factor per layer, the activation's factor alone shrinks the gradient at least 4× per sigmoid layer: across ten layers it contributes at most 0.25¹⁰ ≈ 10⁻⁶. That is the classic cause of vanishing gradients.",
+      "followups": [],
+      "learn": [
+        "4.1.2",
+        "4.1.5"
+      ]
+    },
+    {
+      "id": "q-04-106",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "When do you use mean squared error and when do you use cross-entropy loss?",
+      "answer": "**MSE**, the average of `(ŷ − y)²`, is for **regression**: predicting a number such as a price or a delivery time. Squaring punishes large errors heavily, which also makes it sensitive to outliers.\n\n**Cross-entropy** is for **classification**, when the model outputs probabilities. It is the negative log of the probability the model gave the correct class: `−ln p_correct`. Putting 0.9 on the right class costs about 0.105; putting 0.01 on it costs about 4.6, so confident mistakes are punished hard. I use **binary cross-entropy** with a sigmoid output for yes/no or multi-label tasks, and **categorical cross-entropy** with softmax for single-label multi-class tasks.\n\nMinimising cross-entropy is the same as maximising the likelihood of the correct labels.",
+      "checklist": [
+        "MSE for regression",
+        "MSE sensitive to outliers",
+        "Cross-entropy for classification",
+        "Loss is −log of probability of correct class",
+        "Binary with sigmoid, categorical with softmax"
+      ],
+      "followups": [
+        "q-04-107",
+        "q-04-108",
+        "q-04-109"
+      ],
+      "learn": [
+        "4.1.3"
+      ]
+    },
+    {
+      "id": "q-04-107",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You build a 10-class classifier with roughly balanced classes. Before any training step, the cross-entropy loss on the first batch is about 2.3. What does that tell you?",
+      "options": [
+        {
+          "text": "The model is confidently wrong on most examples",
+          "why": "Confident mistakes cost far more: putting 0.01 on the correct class costs about 4.6 per example."
+        },
+        {
+          "text": "There is a bug, because cross-entropy should start near 0",
+          "why": "A loss near 0 means near-certain correct predictions, which an untrained model can't make."
+        },
+        {
+          "text": "Nothing is wrong: an untrained model predicts roughly uniform probabilities, and −ln(1/10) ≈ 2.30",
+          "why": "Correct. With p ≈ 1/K on the correct class, the starting loss is about ln K."
+        },
+        {
+          "text": "The learning rate is too high",
+          "why": "No update has happened yet, so the learning rate can't have affected the loss."
+        }
+      ],
+      "correct": 2,
+      "answer": "Cross-entropy is −ln p(correct). An untrained network gives roughly equal probability to all K classes, so p ≈ 1/K and the loss starts near ln K: ln 10 ≈ 2.30. That makes the starting loss a cheap sanity check. A starting loss far above ln K points to bad initialisation or a bug in the labels or loss.",
+      "followups": [],
+      "learn": [
+        "4.1.3"
+      ]
+    },
+    {
+      "id": "q-04-109",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A model tags support tickets, and one ticket can have several tags at once (for example both \"billing\" and \"urgent\"). Which output layer and loss fit best?",
+      "options": [
+        {
+          "text": "Softmax over all tags with categorical cross-entropy",
+          "why": "Softmax makes tags compete for a total probability of 1, which suits exactly one label per example, not several."
+        },
+        {
+          "text": "One sigmoid per tag with binary cross-entropy on each",
+          "why": "Correct. Each tag gets an independent yes/no probability, so any number can be on."
+        },
+        {
+          "text": "A linear output per tag with mean squared error",
+          "why": "Treats labels as regression targets; outputs aren't probabilities and MSE gives weak gradients for classification."
+        },
+        {
+          "text": "Softmax over all tags, then take every tag above 0.5",
+          "why": "With several true tags their softmax probabilities split the total, so often none clears 0.5."
+        }
+      ],
+      "correct": 1,
+      "answer": "This is **multi-label** classification. Each tag is its own binary decision, so the output layer has one unit per tag with a sigmoid, trained with binary cross-entropy summed or averaged over tags. At inference each tag is switched on if its probability passes a threshold (0.5 by default, often tuned per tag). Softmax is for single-label problems where the classes are mutually exclusive.",
+      "followups": [],
+      "learn": [
+        "4.1.3",
+        "4.1.2"
+      ]
+    },
+    {
+      "id": "q-04-110",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is backpropagation?",
+      "answer": "Backpropagation is the algorithm that computes the **gradient of the loss with respect to every weight** in the network. It is the **chain rule** applied from the loss backwards.\n\nIt works in two passes. The **forward pass** computes the output and the loss and stores the intermediate activations. The **backward pass** starts at the loss and, operation by operation, multiplies the incoming gradient by that operation's local derivative and passes it back towards the input. Each weight's gradient comes out along the way.\n\nBackprop only computes gradients. The **optimiser**, such as SGD or Adam, then uses them to update the weights. Frameworks do this automatically with reverse-mode automatic differentiation over the recorded computation graph.",
+      "checklist": [
+        "Computes gradient of loss for every weight",
+        "Chain rule from the loss backwards",
+        "Forward pass stores activations",
+        "Backward pass multiplies local derivatives",
+        "Optimiser, not backprop, updates weights"
+      ],
+      "followups": [
+        "q-04-111"
+      ],
+      "learn": [
+        "4.1.4"
+      ]
+    },
+    {
+      "id": "q-04-113",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Gradient clipping by norm is mainly used to address which problem?",
+      "options": [
+        {
+          "text": "Vanishing gradients",
+          "why": "Clipping only ever shrinks gradients, so it can't help when they are already too small."
+        },
+        {
+          "text": "Exploding gradients",
+          "why": "Correct. It caps the gradient's length so one bad batch can't make a huge update."
+        },
+        {
+          "text": "Overfitting to the training set",
+          "why": "Clipping limits step size, not model capacity; use regularisation or more data for overfitting."
+        },
+        {
+          "text": "Dead ReLU units",
+          "why": "A dead unit has zero gradient; clipping can't revive it."
+        }
+      ],
+      "correct": 1,
+      "answer": "Clip by norm computes the total gradient norm `‖g‖`; if it exceeds a threshold c, the gradient is rescaled to `g · c / ‖g‖`. The direction is kept and only the length is capped. For example, `g = [3, 4]` (norm 5) with c = 1 becomes `[0.6, 0.8]`. A max norm of 1.0 is a common starting point for transformer training and fine-tuning.",
+      "followups": [],
+      "learn": [
+        "4.1.5"
+      ]
+    },
+    {
+      "id": "q-04-115",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Compare SGD, SGD with momentum and Adam.",
+      "answer": "- **SGD** steps against the mini-batch gradient: `w ← w − lr · g`. Simple, but one learning rate for every parameter; it zig-zags in steep narrow valleys and crawls on flat stretches.\n- **Momentum** keeps a velocity, a decaying sum of past gradients (`v ← 0.9·v + g`), and steps along it. Consistent directions speed up and oscillations cancel.\n- **Adam** adds a per-parameter scale: it tracks running means of the gradient and the squared gradient and divides one by the square root of the other, so each parameter gets its own step size. It works well with little tuning, but stores two extra values per parameter.\n\nI use **AdamW** for transformers and fine-tuning; SGD with momentum and a good schedule is still common for CNNs and can generalise very well.",
+      "checklist": [
+        "SGD: one global learning rate, zig-zags",
+        "Momentum: running sum of past gradients",
+        "Momentum speeds consistent directions, damps oscillation",
+        "Adam: per-parameter step from first and second moments",
+        "AdamW for transformers, SGD+momentum common for CNNs",
+        "Adam's extra memory"
+      ],
+      "followups": [
+        "q-04-116",
+        "q-04-117"
+      ],
+      "learn": [
+        "4.1.6",
+        "3.5.1"
+      ]
+    },
+    {
+      "id": "q-04-118",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You train a CNN with SGD and step decay: the learning rate is multiplied by 0.1 at epochs 30 and 60. Training loss levels off around epoch 25, then drops sharply just after epoch 30. What is the best explanation?",
+      "options": [
+        {
+          "text": "The smaller learning rate lets the model settle into the minimum it was bouncing around",
+          "why": "Correct. Steps that were too large to settle become small enough to descend further."
+        },
+        {
+          "text": "The model started overfitting at epoch 30",
+          "why": "Overfitting shows as validation loss rising while training loss falls; a drop in training loss alone doesn't show it."
+        },
+        {
+          "text": "The learning rate before epoch 30 was too low",
+          "why": "Cutting the rate is what helped, so the earlier rate was too large for this stage, not too small."
+        },
+        {
+          "text": "Something changed in the data pipeline at epoch 30",
+          "why": "Possible in principle, but a drop that lines up exactly with a scheduled decay is the expected effect of the decay."
+        }
+      ],
+      "correct": 0,
+      "answer": "With a fixed learning rate the optimiser eventually bounces around a minimum, because its steps are too large to settle, so the loss plateaus. Cutting the rate by 10× lets it descend further, which gives the sharp drop right after each decay. That is the normal step-decay pattern and the reason schedules exist. I'd still watch validation loss to check the extra fit generalises.",
+      "followups": [],
+      "learn": [
+        "4.1.7"
+      ]
+    },
+    {
+      "id": "q-04-119",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is a learning-rate schedule? Describe warmup with cosine decay.",
+      "answer": "A learning-rate schedule changes the learning rate during training instead of keeping it fixed. The idea is large steps early for fast progress and small steps late so the model settles into a minimum instead of bouncing around it. Common ones are step decay, linear decay, cosine decay and reduce-on-plateau.\n\n**Warmup with cosine decay** is the standard transformer recipe. For the first part of training (a few hundred steps, or a few per cent of the total, as a starting point) the rate rises linearly from about 0 to its peak. After that it follows half a cosine curve down to a minimum: `lr_t = lr_min + ½(lr_max − lr_min)(1 + cos(π t / T))`. It falls fastest in the middle and flattens out at the end.",
+      "checklist": [
+        "Changes learning rate over training",
+        "Large steps early, small steps late",
+        "Examples of schedules",
+        "Linear warmup to peak",
+        "Cosine decay formula or shape"
+      ],
+      "followups": [
+        "q-04-120"
+      ],
+      "learn": [
+        "4.1.7"
+      ]
+    },
+    {
+      "id": "q-04-122",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What does dropout do during training and during inference?",
+      "answer": "Dropout is a regulariser. **During training**, each forward pass randomly zeroes each unit's output with probability p, choosing a new random set every time. The network can't depend on particular units, so it spreads information across many of them, which reduces overfitting. It acts a bit like training a large ensemble of thinned sub-networks.\n\nFrameworks use **inverted dropout**: the units that survive are scaled by `1 / (1 − p)`, so the expected value of each activation is unchanged.\n\n**During inference**, dropout is switched off. Every unit is used and, thanks to the inverted scaling during training, nothing needs rescaling. The output is deterministic. That's why the model must be put in evaluation mode before validation or serving; otherwise predictions are random.\n\nTypical rates are 0.5 for large fully connected layers and 0.1 in transformers.",
+      "checklist": [
+        "Randomly zeroes units with probability p in training",
+        "Prevents reliance on specific units, reduces overfitting",
+        "Ensemble of sub-networks view",
+        "Inverted dropout scales by 1/(1 − p)",
+        "Off at inference, deterministic, evaluation mode",
+        "Typical rates"
+      ],
+      "followups": [
+        "q-04-123",
+        "q-04-124"
+      ],
+      "learn": [
+        "4.1.8"
+      ]
+    },
+    {
+      "id": "q-04-123",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A layer uses inverted dropout with p = 0.2 (drop probability). During training, a unit with activation 4.0 is kept. What value is passed on?",
+      "options": [
+        {
+          "text": "4.0",
+          "why": "That ignores the scaling inverted dropout applies to kept units in training."
+        },
+        {
+          "text": "3.2",
+          "why": "That multiplies by the keep probability, which the original formulation did at test time, not inverted dropout in training."
+        },
+        {
+          "text": "5.0",
+          "why": "Correct. Kept units are divided by 1 − p = 0.8, and 4.0 / 0.8 = 5.0."
+        },
+        {
+          "text": "0.8",
+          "why": "0.8 is the keep probability itself, not the scaled activation."
+        }
+      ],
+      "correct": 2,
+      "answer": "Inverted dropout divides surviving activations by the keep probability `1 − p` during training, so the expected activation stays the same: `0.8 × 5.0 + 0.2 × 0 = 4.0`. At inference dropout is off and the unit passes 4.0 unchanged.",
+      "followups": [],
+      "learn": [
+        "4.1.8"
+      ]
+    },
+    {
+      "id": "q-04-125",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is the difference between BatchNorm and LayerNorm?",
+      "answer": "Both rescale activations to zero mean and unit variance and then apply a learned scale γ and shift β. They differ in **which values they average over**.\n\n- **BatchNorm** normalises **each feature across the examples in the batch**. For images it normalises each channel over the batch and spatial positions. Its result for one example depends on the other examples in the batch, and it behaves differently in training (batch statistics) and evaluation (stored running statistics).\n- **LayerNorm** normalises **each example across its own features**, for example each token's vector in a transformer. It doesn't depend on the batch and behaves the same in training and inference.\n\nBatchNorm is the usual choice in CNNs but degrades with very small batches; LayerNorm (or RMSNorm) is standard in transformers.",
+      "checklist": [
+        "Both normalise then learned scale and shift",
+        "BatchNorm: per feature across the batch",
+        "LayerNorm: per example across features",
+        "BatchNorm train vs eval differ",
+        "BatchNorm for CNNs, LayerNorm for transformers",
+        "BatchNorm struggles with small batches"
+      ],
+      "followups": [
+        "q-04-126",
+        "q-04-127"
+      ],
+      "learn": [
+        "4.1.9"
+      ]
+    },
+    {
+      "id": "q-04-126",
+      "topic": "4.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A CNN with BatchNorm layers is switched to evaluation mode for inference. What mean and variance do the BatchNorm layers use?",
+      "options": [
+        {
+          "text": "The mean and variance of the current inference batch",
+          "why": "That is training-mode behaviour; it would make predictions depend on what else is in the batch."
+        },
+        {
+          "text": "Running averages of the mean and variance accumulated during training",
+          "why": "Correct. Each prediction then depends only on its own input, and a batch of one works."
+        },
+        {
+          "text": "Mean 0 and variance 1, because normalisation is skipped at inference",
+          "why": "Normalisation still runs; it just uses stored statistics instead of batch ones."
+        },
+        {
+          "text": "The mean and variance of the single example being predicted",
+          "why": "That would be per-example normalisation, closer to LayerNorm or InstanceNorm, not BatchNorm."
+        }
+      ],
+      "correct": 1,
+      "answer": "During training, BatchNorm normalises with the current batch's statistics and updates an exponential moving average of them. In evaluation mode it uses those stored running statistics (plus the learned γ and β), so outputs are deterministic and independent of the batch.",
+      "followups": [],
+      "learn": [
+        "4.1.9"
+      ]
+    },
+    {
+      "id": "q-04-105",
+      "topic": "4.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What is the dying ReLU problem? How would you detect it and fix it?",
+      "answer": "ReLU outputs 0 for any negative input, and its gradient there is also 0. If a unit's weighted sum becomes negative for **every** input in the data, it always outputs 0 and never receives a gradient, so its weights never change again. The unit is **dead**, and the network has effectively lost capacity.\n\n**Causes:** most often a learning rate that is too high, where one large update pushes the weights or bias so far negative that the unit never activates again. Poor initialisation can also do it.\n\n**Detecting it:** I log, per layer, the fraction of units whose activation is exactly 0 for every example in a batch or a validation pass. In a healthy ReLU layer many activations are 0 on any one input, but different units fire for different inputs. If a large and growing share of units is zero for all inputs, they are dead. Their weight gradients are also zero.\n\n**Fixes:**\n- Lower the learning rate, and add warmup.\n- Use He initialisation, which is designed for ReLU.\n- Switch to **Leaky ReLU** or **GELU**, which keep a small non-zero gradient for negative inputs, so a unit can recover.\n- Normalisation layers before the activation also help keep pre-activations in a sensible range.",
+      "checklist": [
+        "Negative input gives zero output and zero gradient",
+        "Unit negative for all inputs never updates",
+        "Main cause: too-high learning rate",
+        "Detect via share of units always zero",
+        "Lower learning rate or He initialisation",
+        "Leaky ReLU or GELU keep a gradient"
+      ],
+      "followups": [],
+      "learn": [
+        "4.1.2",
+        "4.1.5"
+      ]
+    },
+    {
+      "id": "q-04-108",
+      "topic": "4.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What is the gradient of softmax followed by cross-entropy with respect to the logits, and why do loss functions in frameworks take logits rather than probabilities?",
+      "answer": "For logits z, `p = softmax(z)` and a one-hot target y, the gradient of the cross-entropy loss is\n\n`∂L/∂z = p − y`\n\nExample: logits `[2, 1, 0]` with true class 0. Softmax gives `p ≈ [0.665, 0.245, 0.090]`, the loss is `−ln 0.665 ≈ 0.408`, and the gradient is `[−0.335, 0.245, 0.090]`. A gradient-descent step raises the correct logit and lowers the others, each in proportion to its error. It is clean, bounded between −1 and 1 per class, and never vanishes while the prediction is wrong.\n\nFrameworks take **logits** for **numerical stability**. Computing softmax and then a separate log can overflow (`e^1000`) or produce `log(0) = −inf`. Fusing them lets the library compute log-softmax directly with the log-sum-exp trick: subtract the largest logit before exponentiating. PyTorch's `CrossEntropyLoss` and `BCEWithLogitsLoss` work this way.\n\nThe common bug is applying softmax yourself and then passing probabilities to a loss that expects logits. Training still runs, but the loss is computed on squashed values and the model learns worse.",
+      "checklist": [
+        "Gradient is p − y",
+        "Worked example with numbers",
+        "Raises correct logit, lowers others",
+        "Separate softmax then log overflows or hits log(0)",
+        "Log-sum-exp trick, subtract max logit",
+        "Bug: applying softmax before a logits loss"
+      ],
+      "followups": [],
+      "learn": [
+        "4.1.3",
+        "4.1.4"
+      ]
+    },
+    {
+      "id": "q-04-111",
+      "topic": "4.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Walk me through backpropagation on a tiny network with actual numbers.",
+      "answer": "I'll use one input, one ReLU hidden unit and one linear output with squared error: `z1 = w1·x`, `h = ReLU(z1)`, `ŷ = w2·h`, `L = (ŷ − y)²`. Take `x = 2`, `w1 = 0.5`, `w2 = 3`, target `y = 1`.\n\n**Forward:** `z1 = 1`, `h = 1`, `ŷ = 3`, `L = (3 − 1)² = 4`.\n\n**Backward**, multiplying local derivatives:\n- `∂L/∂ŷ = 2(ŷ − y) = 4`\n- `∂L/∂w2 = ∂L/∂ŷ · h = 4 × 1 = 4`\n- `∂L/∂h = ∂L/∂ŷ · w2 = 4 × 3 = 12`\n- `∂L/∂z1 = 12 × ReLU'(1) = 12 × 1 = 12`\n- `∂L/∂w1 = ∂L/∂z1 · x = 12 × 2 = 24`\n\n**Update** with learning rate 0.01: `w2 = 3 − 0.04 = 2.96`, `w1 = 0.5 − 0.24 = 0.26`. Re-running the forward pass gives `ŷ = 0.52 × 2.96 ≈ 1.54` and `L ≈ 0.29`, down from 4.\n\nTwo things to notice. The forward values (`h`, `x`) are reused in the backward pass, which is why they're stored. And `w1`'s gradient includes `w2` and the ReLU derivative: an early weight's gradient is a product of everything downstream. If `z1` had been negative, ReLU' = 0 and `w1` would get no gradient at all. I can check the result with a finite difference, `(L(w + ε) − L(w − ε)) / 2ε`, which gives 24 for `w1`.",
+      "checklist": [
+        "Defines a tiny network and values",
+        "Forward pass computes the loss",
+        "Chain rule step by step to each weight",
+        "Gradient-descent update and lower loss",
+        "Stored forward values reused",
+        "Early gradient is product of downstream terms"
+      ],
+      "followups": [],
+      "learn": [
+        "4.1.4",
+        "3.5.1"
+      ]
+    },
+    {
+      "id": "q-04-112",
+      "topic": "4.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What are vanishing and exploding gradients? Why do they happen, and how do you deal with them?",
+      "answer": "Backprop multiplies one factor per layer (activation derivative times weights), so an early layer's gradient is a **product of many terms**. If they're mostly below 1 the product shrinks towards 0: **vanishing**, so early layers barely learn and the loss plateaus. If they're mostly above 1 it blows up: **exploding**, with loss spikes and NaNs.\n\n**Causes:** saturating activations (sigmoid's derivative is at most 0.25, so across ten sigmoid layers the activation derivatives alone contribute a factor of at most about 10⁻⁶), badly scaled initial weights, and recurrence in RNNs, where the same weight matrix is applied at every time step.\n\n**Fixes:**\n- **ReLU-family activations**, whose derivative is 1 for active units.\n- **Careful initialisation:** Xavier/Glorot for tanh or sigmoid, He for ReLU, so activation and gradient variance stays roughly constant across layers.\n- **Residual connections:** `y = x + F(x)` gives the gradient an identity path straight back to early layers.\n- **Normalisation layers** (BatchNorm, LayerNorm) keep inputs to each layer at a stable scale.\n- **Gradient clipping** for exploding gradients.\n- **LSTM/GRU gating** for RNNs, where the additive cell state carries gradient across many steps.\n\nTo tell which I have, I log the gradient norm per layer.",
+      "checklist": [
+        "Gradient is a product of per-layer factors",
+        "Vanishing: early layers stop learning",
+        "Exploding: loss spikes and NaN",
+        "Causes: saturating activations, init, recurrence",
+        "Fixes: ReLU, Xavier/He init, residuals, normalisation",
+        "Gradient clipping for exploding",
+        "LSTM/GRU gating for RNNs",
+        "Diagnose with per-layer gradient norms"
+      ],
+      "followups": [
+        "q-04-113",
+        "q-04-114"
+      ],
+      "learn": [
+        "4.1.5",
+        "4.1.2"
+      ]
+    },
+    {
+      "id": "q-04-114",
+      "topic": "4.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Your training loss looks fine for a few hundred steps, then suddenly becomes NaN. What would you check?",
+      "answer": "A loss that is healthy and then turns NaN usually means something **numerically blew up**. I'd go through the likely causes in order.\n\n1. **Exploding gradients / learning rate too high.** I'd look at the logged gradient norm and loss just before the NaN. A spike in gradient norm points here. Fixes: lower the peak learning rate, add or lengthen warmup, and add gradient clipping (max norm 1.0 is a common start).\n2. **Bad data.** A single batch with NaN or inf values in the inputs or labels turns the loss into NaN. I'd log the batch indices and check the batch that triggered it.\n3. **Unstable maths in the loss.** Taking `log` of a probability that reached exactly 0, or computing softmax and log separately, gives `−inf`. I'd make sure the loss takes logits and uses a fused, stable implementation. Same for any custom division without an epsilon.\n4. **Mixed-precision overflow.** fp16 can't hold values above 65,504, so large activations can overflow to inf. Training in bfloat16, which has the fp32 range, usually fixes it; with fp16, keep softmax and the loss in fp32 and use dynamic loss scaling.\n\nTo confirm, I'd reproduce from the last good checkpoint with anomaly logging on (stop at the first NaN in the loss or gradients), then verify the fix with a run whose loss and gradient norm stay smooth past the old failure point.",
+      "checklist": [
+        "Check gradient norm and loss before the NaN",
+        "Lower learning rate, warmup, gradient clipping",
+        "Inspect the triggering batch for NaN/inf",
+        "Numerically stable loss on logits",
+        "Mixed-precision overflow, bfloat16",
+        "Reproduce from checkpoint and confirm fix"
+      ],
+      "followups": [
+        "q-04-113"
+      ],
+      "learn": [
+        "4.1.5",
+        "4.1.7",
+        "4.1.3"
+      ]
+    },
+    {
+      "id": "q-04-116",
+      "topic": "4.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How does Adam work? What is bias correction for?",
+      "answer": "Adam keeps two running averages for every parameter:\n\n- `m = β1·m + (1 − β1)·g`: the **first moment**, a momentum-like average of the gradient (β1 typically 0.9).\n- `v = β2·v + (1 − β2)·g²`: the **second moment**, an average of the squared gradient (β2 typically 0.999).\n\nThe update is `w ← w − lr · m_hat / (sqrt(v_hat) + ε)`. Dividing by the root of the squared-gradient average normalises each parameter's step: parameters with large, noisy gradients take smaller steps, and those with small or rare gradients take relatively larger ones. The result is that steps are usually no more than about lr in size whatever the raw gradient scale.\n\n**Bias correction:** m and v start at 0, so early averages are pulled towards 0. Adam divides by `1 − β^t`: `m_hat = m / (1 − β1^t)`, `v_hat = v / (1 − β2^t)`. At step 1 with gradient 0.5, `m = 0.05` and `v = 0.00025`; corrected, they become 0.5 and 0.25, the right values. Without it, the first steps would be badly mis-scaled. The correction fades as t grows.\n\nThe costs are two extra stored values per parameter, and the fact that adding L2 regularisation to the gradient interacts badly with this scaling, which is why AdamW exists.",
+      "checklist": [
+        "First moment: running mean of gradients",
+        "Second moment: running mean of squared gradients",
+        "Update divides m_hat by sqrt(v_hat)",
+        "Per-parameter step size",
+        "Bias correction because m and v start at 0",
+        "Worked bias-correction numbers",
+        "Memory cost and L2 interaction"
+      ],
+      "followups": [
+        "q-04-117"
+      ],
+      "learn": [
+        "4.1.6"
+      ]
+    },
+    {
+      "id": "q-04-117",
+      "topic": "4.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What is the difference between Adam with L2 regularisation and AdamW?",
+      "answer": "Both aim to keep weights small, but they apply the penalty differently.\n\n**Adam with L2** adds `λ·w` to the gradient (the derivative of an L2 penalty in the loss). That combined gradient then goes through Adam's per-parameter scaling and gets divided by `sqrt(v_hat)`. So weights with a large gradient history are **decayed less** than weights with small gradients, and the regularisation isn't the uniform shrinkage you asked for. For plain SGD, L2 and weight decay are equivalent; for Adam they are not.\n\n**AdamW** **decouples** weight decay from the gradient: it does the normal Adam update with the loss gradient only, and separately shrinks every weight by `lr · λ · w`. Each weight decays at the same relative rate, independent of its gradient history, so the decay strength behaves as intended, is easier to tune, and often generalises better.\n\nThat's why AdamW is the standard optimiser for training and fine-tuning transformers. In practice biases and normalisation weights are often excluded from the decay.",
+      "checklist": [
+        "Adam+L2 adds penalty to the gradient",
+        "Penalty gets divided by sqrt(v_hat)",
+        "Large-gradient weights decayed less",
+        "Equivalent for SGD, not for Adam",
+        "AdamW applies decay separately to the weights",
+        "Standard for transformers"
+      ],
+      "followups": [],
+      "learn": [
+        "4.1.6",
+        "3.1.5"
+      ]
+    },
+    {
+      "id": "q-04-120",
+      "topic": "4.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Why does warmup help when training transformers with Adam?",
+      "answer": "Warmup keeps the first updates small while the model and the optimiser are in their least reliable state.\n\n- **Random weights early on.** At the start gradients can be large and point in poor directions. A full-size step can push the model into a bad region, cause loss spikes or divergence, or kill ReLU units before learning has properly started.\n- **Adam's statistics start empty.** The second-moment estimate is built from only a few gradients in the first steps, so it is noisy. Dividing by its square root can produce erratic, oversized updates. A small learning rate limits the damage until the averages settle.\n- **Transformer depth.** Deep stacks of attention and normalisation layers, especially the original post-LayerNorm arrangement, are prone to diverging early without warmup. Pre-LN designs are more stable but warmup is still standard.\n- **Fine-tuning.** For a pretrained model, warmup avoids big noisy updates, partly driven by a randomly initialised new head, that would damage the pretrained weights.\n\nThe original Transformer paper used 4,000 warmup steps; for fine-tuning, a few hundred steps or a few per cent of total steps is a common starting point. If I see loss spikes or NaNs in the first few hundred steps, lengthening warmup or lowering the peak rate is the first thing I try.",
+      "checklist": [
+        "Random weights give large, poor early gradients",
+        "Adam's second-moment estimate noisy early",
+        "Deep transformers, especially post-LN, diverge early",
+        "Protects pretrained weights when fine-tuning",
+        "Starting values for warmup length",
+        "Early spikes: lengthen warmup or lower peak"
+      ],
+      "followups": [],
+      "learn": [
+        "4.1.7",
+        "4.1.6",
+        "4.1.9"
+      ]
+    },
+    {
+      "id": "q-04-121",
+      "topic": "4.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "You start training a new classifier and the training loss is flat from step 1: it hardly moves after a thousand steps. How do you debug it?",
+      "answer": "A loss that never moves means the weights aren't changing usefully, so I check the cheap explanations first.\n\n1. **Is the starting loss sensible?** For K balanced classes, an untrained model should start near `ln K` (2.30 for 10 classes). Far off suggests a bug in the loss or labels.\n2. **Are gradients flowing?** I log gradient norms per layer. All zeros means the parameters aren't connected to the loss or aren't being updated (frozen weights, optimiser given the wrong parameters, a detached tensor). Tiny norms in early layers point to vanishing gradients; many ReLU units stuck at zero point to dead ReLUs.\n3. **Learning rate.** Too low and the loss crawls; too high and it can stall after killing units. I try values 3 to 10 times apart, or run a learning-rate range test.\n4. **Data and labels.** Are labels shuffled relative to inputs, all one class, or misaligned? Are inputs normalised, not raw pixel values of 0 to 255?\n5. **Loss set-up.** Softmax applied before a logits-based loss, or the wrong loss for the task, weakens or breaks the gradient.\n\nThe key test is to **overfit a single small batch**: a correct model and pipeline should drive its loss to near zero within a few hundred steps. If it can't, the bug is in the code, not the hyperparameters. Once it can, I return to the full data and confirm the loss curve falls.",
+      "checklist": [
+        "Check starting loss against ln K",
+        "Per-layer gradient norms: zero, tiny, dead units",
+        "Learning rate too low or too high, range test",
+        "Data, labels and input normalisation",
+        "Loss set-up: softmax before logits loss",
+        "Overfit a single small batch"
+      ],
+      "followups": [],
+      "learn": [
+        "4.1.7",
+        "4.1.5",
+        "4.1.3",
+        "4.1.2"
+      ]
+    },
+    {
+      "id": "q-04-124",
+      "topic": "4.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Does dropout work well in convolutional layers? How is dropout used in CNNs?",
+      "answer": "Standard dropout on convolutional feature maps works poorly. Neighbouring positions in a feature map are strongly correlated, because they come from overlapping patches of the image. If dropout zeroes one activation, its neighbours still carry almost the same information, so the network loses very little and the regularising effect is weak.\n\nSo in CNNs dropout is used in one of these ways:\n\n- **In the fully connected classifier head** at the end, where it behaves as in an MLP. Classic CNNs such as AlexNet and VGG put dropout in their fully connected layers.\n- **Spatial (channel) dropout** inside the convolutional part: drop whole feature maps at once, so the information is really removed and the network can't recover it from neighbours.\n- **Not at all** in the convolutional layers. Many modern CNNs rely on batch normalisation, weight decay and data augmentation for regularisation and use little or no dropout there.\n\nAs everywhere, dropout is active only in training mode. If I added dropout to a CNN, I'd compare validation accuracy with and without it, since in convolutional layers it often doesn't help.",
+      "checklist": [
+        "Feature-map activations spatially correlated",
+        "Neighbours carry the dropped information",
+        "Dropout in the fully connected head",
+        "Spatial dropout drops whole channels",
+        "Modern CNNs rely on BatchNorm, weight decay, augmentation",
+        "Only active in training"
+      ],
+      "followups": [],
+      "learn": [
+        "4.1.8",
+        "4.1.9"
+      ]
+    },
+    {
+      "id": "q-04-127",
+      "topic": "4.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Why do transformers such as BERT and GPT use LayerNorm instead of BatchNorm?",
+      "answer": "Several reasons, all coming from BatchNorm's dependence on the batch.\n\n- **Variable-length sequences and padding.** BatchNorm would average each feature over every token in the batch, mixing positions and including padding tokens, and the number of real tokens changes from batch to batch. LayerNorm normalises each token's vector by itself, so padding and lengths don't matter.\n- **Batch independence.** With LayerNorm a token's output doesn't depend on what else is in the batch, and there are no running statistics that could go stale or mismatch at inference.\n- **Same behaviour in training and inference.** Autoregressive generation runs on one sequence, one token at a time, where batch statistics would be meaningless.\n- **Small batches.** Large models often fit only a few sequences per GPU, which would make batch statistics noisy. LayerNorm is unaffected by batch size.\n\nRelated details: the original Transformer applied LayerNorm after each residual addition (post-LN), while most modern LLMs normalise each sub-layer's input (pre-LN), which trains more stably. Many recent LLMs such as LLaMA use RMSNorm, which skips the mean subtraction and just divides by the root-mean-square.",
+      "checklist": [
+        "Variable lengths and padding break batch statistics",
+        "LayerNorm normalises each token independently",
+        "No batch dependence or running statistics",
+        "Identical in training and inference",
+        "Small per-device batches",
+        "Pre-LN and RMSNorm in modern LLMs"
+      ],
+      "followups": [],
+      "learn": [
+        "4.1.9"
+      ]
+    },
+    {
+      "id": "q-04-128",
+      "topic": "4.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "A model scores well in your training notebook, but in the serving API the same inputs give different predictions on each call, and single-request predictions are much worse than batched ones. What's going on?",
+      "answer": "Both symptoms point to the model running in **training mode** at inference, so I'd check that the serving code switches it to evaluation mode (in PyTorch, `model.eval()`).\n\n- **Different predictions on each call** come from **dropout** still being active: every forward pass zeroes a fresh random set of units.\n- **Single requests worse than batches** come from **BatchNorm** in training mode. It normalises with the current batch's mean and variance instead of the running statistics learned in training. With one request the statistics come from that single example alone, which distorts its activations (or raises an error when a channel has only one value); with a batch, each prediction depends on the other requests in it. A training-mode BatchNorm also keeps updating its running statistics with production data.\n\n**Fix:** put the model in evaluation mode once after loading it, and turn off gradient tracking for inference while I'm at it.\n\n**Prove it:** run a fixed set of inputs twice and check the outputs are identical, and check that predicting one example alone gives the same result as predicting it inside a batch. Then compare accuracy on a held-out set to the offline evaluation. I'd add this as a test in the serving code so it can't regress.",
+      "checklist": [
+        "Model left in training mode",
+        "Dropout causes non-deterministic outputs",
+        "BatchNorm uses batch statistics in training mode",
+        "Single-request statistics distort the output",
+        "Switch to evaluation mode after loading",
+        "Test: repeat calls identical, single equals batched"
+      ],
+      "followups": [
+        "q-04-126"
+      ],
+      "learn": [
+        "4.1.9",
+        "4.1.8"
+      ]
+    },
+    {
+      "id": "q-04-201",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What does a convolution layer do, and why does a CNN need far fewer parameters than a dense network on images?",
+      "answer": "A convolution layer slides small learned **filters** (kernels), say 3×3, across the image. At each position it takes the dot product of the filter with the patch underneath, plus a bias, giving one value of a **feature map**. Each filter learns one pattern, such as an edge or a texture, and a layer with 64 filters outputs 64 channels.\n\nIt needs few parameters for two reasons. **Local connectivity**: each output looks only at a small patch. **Parameter sharing**: the same filter is reused at every position. So a 3×3 conv with 3 input and 64 output channels has 3 × 3 × 3 × 64 + 64 = 1,792 parameters whatever the image size, while a dense layer of 1,000 units on a 224×224×3 image needs about 150 million.",
+      "checklist": [
+        "Filter slides over the image computing dot products",
+        "Each filter produces one feature map / channel",
+        "Local connectivity",
+        "Parameter sharing across positions",
+        "Parameter count independent of image size",
+        "Worked comparison with a dense layer"
+      ],
+      "followups": [
+        "q-04-202",
+        "q-04-203"
+      ],
+      "learn": [
+        "4.2.1"
+      ]
+    },
+    {
+      "id": "q-04-202",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "How many learnable parameters does a 2D convolution layer have with 3 input channels, 64 output channels, a 3×3 kernel and a bias per filter?",
+      "options": [
+        {
+          "text": "1,728",
+          "why": "This counts the weights (3 × 3 × 3 × 64) but forgets the 64 biases."
+        },
+        {
+          "text": "1,792",
+          "why": "Correct. 3 × 3 × 3 × 64 = 1,728 weights plus 64 biases."
+        },
+        {
+          "text": "640",
+          "why": "This treats each filter as 3×3 over one channel (9 × 64 + 64); a filter spans all 3 input channels."
+        },
+        {
+          "text": "28",
+          "why": "This is one filter (27 weights + 1 bias); the layer has 64 filters."
+        }
+      ],
+      "correct": 1,
+      "answer": "A conv layer has K × K × C_in × C_out weights plus C_out biases: 3 × 3 × 3 × 64 + 64 = 1,792. Each filter covers all input channels, and the count does not depend on the image's height or width.",
+      "followups": [],
+      "learn": [
+        "4.2.1"
+      ]
+    },
+    {
+      "id": "q-04-203",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A 64×64 feature map passes through a convolution with a 3×3 kernel, stride 2 and padding 1. What are the output's height and width?",
+      "options": [
+        {
+          "text": "64×64",
+          "why": "That would need stride 1; stride 2 roughly halves the size."
+        },
+        {
+          "text": "31×31",
+          "why": "This is what you get with no padding: floor((64 − 3)/2) + 1 = 31."
+        },
+        {
+          "text": "32×32",
+          "why": "Correct. floor((64 − 3 + 2)/2) + 1 = floor(31.5) + 1 = 32."
+        },
+        {
+          "text": "33×33",
+          "why": "Comes from rounding 31.5 up instead of down before adding 1."
+        }
+      ],
+      "correct": 2,
+      "answer": "Output = floor((W − K + 2P) / S) + 1 = floor((64 − 3 + 2 × 1) / 2) + 1 = floor(63 / 2) + 1 = 31 + 1 = 32. The number of output channels is set by the number of filters, not by this formula.",
+      "followups": [],
+      "learn": [
+        "4.2.1"
+      ]
+    },
+    {
+      "id": "q-04-204",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which statement about a 2×2 max-pooling layer with stride 2 is correct?",
+      "options": [
+        {
+          "text": "It halves the height and width of each feature map and has no learnable parameters",
+          "why": "Correct. It keeps the maximum of each 2×2 block, so 112×112 becomes 56×56, and there is nothing to learn."
+        },
+        {
+          "text": "It halves the number of channels",
+          "why": "Pooling works on each channel separately; the channel count is unchanged."
+        },
+        {
+          "text": "It learns a 2×2 weight matrix shared across positions",
+          "why": "That describes a convolution; max pooling just takes a maximum."
+        },
+        {
+          "text": "It keeps every value but reorders them",
+          "why": "It keeps one value in four and discards the rest."
+        }
+      ],
+      "correct": 0,
+      "answer": "Max pooling downsamples each feature map independently by keeping the largest value in each window. It reduces computation for later layers and makes the output less sensitive to small shifts, with no parameters to train.",
+      "followups": [],
+      "learn": [
+        "4.2.1"
+      ]
+    },
+    {
+      "id": "q-04-206",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "How does an RNN process a sequence, and what are its main weaknesses?",
+      "answer": "An RNN reads the sequence **one step at a time**. At each step it combines the current input with a **hidden state** carried from the previous step, h_t = tanh(W_x·x_t + W_h·h_{t−1} + b), using the **same weights at every step**. The hidden state is a running summary of everything read so far.\n\nWeaknesses:\n\n- **Sequential:** step t needs h_{t−1}, so the positions of one sequence cannot be processed in parallel, which makes training slow on GPUs.\n- **Vanishing or exploding gradients:** backpropagation through time multiplies the gradient by similar factors at every step, so long-range dependencies are hard to learn.\n- **Bottleneck:** all past information has to fit into one fixed-size vector.",
+      "checklist": [
+        "Processes one step at a time",
+        "Hidden state carries a summary forward",
+        "Same weights shared across steps",
+        "Cannot parallelise across time steps",
+        "Vanishing/exploding gradients through time",
+        "Fixed-size hidden-state bottleneck"
+      ],
+      "followups": [
+        "q-04-207",
+        "q-04-210"
+      ],
+      "learn": [
+        "4.2.2",
+        "4.1.5"
+      ]
+    },
+    {
+      "id": "q-04-208",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In an LSTM, the forget gate outputs values close to 0 at some step. What happens?",
+      "options": [
+        {
+          "text": "Most of the previous cell state is erased at that step",
+          "why": "Correct. The old cell state is multiplied by f_t, so values near 0 wipe it."
+        },
+        {
+          "text": "The new input is ignored",
+          "why": "Ignoring new input is the input gate's job (i_t near 0)."
+        },
+        {
+          "text": "The hidden state output becomes zero",
+          "why": "The output gate controls how much of the cell state becomes h_t."
+        },
+        {
+          "text": "The gradient explodes",
+          "why": "A forget gate near 0 shrinks the path through the cell state; it does not make gradients explode."
+        }
+      ],
+      "correct": 0,
+      "answer": "The cell update is c_t = f_t ⊙ c_{t−1} + i_t ⊙ g_t. With f_t ≈ 0 the old memory is dropped, which is useful when the context changes, for example at the start of a new sentence.",
+      "followups": [],
+      "learn": [
+        "4.2.2"
+      ]
+    },
+    {
+      "id": "q-04-209",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which statement about the GRU compared with the LSTM is correct?",
+      "options": [
+        {
+          "text": "A GRU has two gates and no separate cell state, so it has fewer parameters for the same hidden size",
+          "why": "Correct. Update and reset gates, three weight sets instead of four, about 25% fewer parameters."
+        },
+        {
+          "text": "A GRU processes all time steps in parallel",
+          "why": "It is still recurrent: step t needs the hidden state from step t−1."
+        },
+        {
+          "text": "A GRU has four gates and is always more accurate",
+          "why": "It has two gates, and neither model is better on every task."
+        },
+        {
+          "text": "A GRU removes the vanishing-gradient problem completely",
+          "why": "Like the LSTM, gating reduces the problem but does not remove it."
+        }
+      ],
+      "correct": 0,
+      "answer": "The GRU merges the LSTM's cell and hidden state and uses an update gate and a reset gate. It is smaller and often performs similarly; which works better depends on the task.",
+      "followups": [],
+      "learn": [
+        "4.2.2"
+      ]
+    },
+    {
+      "id": "q-04-211",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What are the main parts of a transformer block?",
+      "answer": "Before the first block, token embeddings get **positional information** added, because attention has no sense of order on its own. Then each block has two sub-layers:\n\n1. **Multi-head self-attention:** each token builds a new vector as a weighted mix of the other tokens' vectors, so information moves between positions. Several heads run in parallel to capture different relationships.\n2. **Feed-forward network:** two linear layers with a non-linearity, applied to each position separately; the hidden size is usually 4× the model width.\n\nEach sub-layer is wrapped in a **residual connection** and **LayerNorm**. Blocks keep the same shape, so many are stacked: 12 in BERT-base. An **encoder** block lets every token see every other; a **decoder** block adds a causal mask, and in encoder–decoder models also cross-attention to the encoder.",
+      "checklist": [
+        "Positional information added to embeddings",
+        "Multi-head self-attention mixes positions",
+        "Position-wise feed-forward network",
+        "Residual connection and LayerNorm around each sub-layer",
+        "Identical blocks stacked",
+        "Encoder vs decoder block difference"
+      ],
+      "followups": [
+        "q-04-213",
+        "q-04-215"
+      ],
+      "learn": [
+        "4.2.3",
+        "5.2.2"
+      ]
+    },
+    {
+      "id": "q-04-213",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In a standard transformer block with model width d and a feed-forward hidden size of 4d, which part holds most of the block's weights?",
+      "options": [
+        {
+          "text": "The feed-forward network",
+          "why": "Correct. Its two matrices have d × 4d + 4d × d = 8d² weights, about two-thirds of the block's roughly 12d²."
+        },
+        {
+          "text": "The multi-head attention projections",
+          "why": "Query, key, value and output projections are four d × d matrices, 4d²: half the feed-forward network's weights."
+        },
+        {
+          "text": "The attention score matrix",
+          "why": "Scores are computed from the input at run time; they are activations, not learned weights."
+        },
+        {
+          "text": "The LayerNorms",
+          "why": "Each has only a scale and a shift per feature, 2d weights."
+        }
+      ],
+      "correct": 0,
+      "answer": "Ignoring biases and norms, attention has 4d² weights and the feed-forward network 8d², so about 12d² per block. For BERT-base (d = 768) that is about 7.1M per block and 85M across 12 blocks; the token embeddings add about 23.4M, close to its reported ~110M parameters.",
+      "followups": [],
+      "learn": [
+        "4.2.3"
+      ]
+    },
+    {
+      "id": "q-04-216",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is the difference between BERT and GPT?",
+      "answer": "Both are stacks of transformer blocks; they differ in attention masking, training objective and use.\n\n- **BERT is encoder-only.** Its self-attention is **bidirectional with no causal mask**: every token sees the tokens on both sides. It is pre-trained by **masked-language modelling**, predicting hidden tokens from the surrounding context. It outputs a vector per token, so it suits classification, named-entity recognition, embeddings and reranking after fine-tuning.\n- **GPT is decoder-only.** It uses a **causal mask**: each token sees only itself and earlier tokens. It is pre-trained by **next-token prediction** and generates text one token at a time, so it suits generation, chat and prompting for many tasks.\n\nA third family, encoder–decoder models like T5, uses a bidirectional encoder for the input and a causal decoder for the output.",
+      "checklist": [
+        "Both built from transformer blocks",
+        "BERT: encoder, bidirectional, no causal mask",
+        "BERT trained with masked-language modelling",
+        "GPT: decoder, causal mask",
+        "GPT trained with next-token prediction, generates autoregressively",
+        "BERT for classification/embeddings, GPT for generation"
+      ],
+      "followups": [
+        "q-04-217",
+        "q-04-219",
+        "q-04-220"
+      ],
+      "learn": [
+        "4.2.4"
+      ]
+    },
+    {
+      "id": "q-04-217",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You must classify 2 million support tickets a day into 20 fixed categories, and you have 50,000 labelled tickets. Which model is the most natural fit for accuracy at low serving cost?",
+      "options": [
+        {
+          "text": "A BERT-style encoder fine-tuned with a classification head",
+          "why": "Correct. One forward pass per ticket, a small model, trained on your labels for your fixed categories."
+        },
+        {
+          "text": "A decoder-only LLM prompted to write a category name for each ticket",
+          "why": "Works, but generating text with a much larger model for every ticket costs far more per request than a small encoder."
+        },
+        {
+          "text": "CLIP zero-shot classification with one prompt per category",
+          "why": "CLIP matches images to text; it is not designed for classifying text tickets."
+        },
+        {
+          "text": "A GRU trained from scratch on the 50,000 tickets",
+          "why": "Possible, but without pre-training it starts from nothing and usually trails a fine-tuned pre-trained encoder."
+        }
+      ],
+      "correct": 0,
+      "answer": "A fixed label set, plenty of labelled data and high volume favour a fine-tuned encoder: it reads the whole ticket bidirectionally in one pass and the `[CLS]` vector feeds a 20-way classifier. A prompted LLM is a reasonable baseline when there are few labels, but each call is far more expensive.",
+      "followups": [],
+      "learn": [
+        "4.2.4"
+      ]
+    },
+    {
+      "id": "q-04-222",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is CLIP, and how does it classify images it was never trained to label?",
+      "answer": "CLIP is a model from OpenAI with two encoders, one for images and one for text, trained together so both map into a **shared embedding space**. A photo of a dog and the text \"a photo of a dog\" get nearby vectors.\n\nFor **zero-shot classification** I write one prompt per label, like \"a photo of a {label}\", embed the prompts with the text encoder and the image with the image encoder, and compute cosine similarity between the image and each prompt. The highest similarity is the predicted label, and a softmax over the similarities gives probabilities across the labels I supplied.\n\nNo labelled training images are needed, and changing the label set only means writing new prompts. Typical uses are text-to-image search and quick zero-shot tagging.",
+      "checklist": [
+        "Image encoder and text encoder",
+        "Shared embedding space",
+        "One prompt per label, e.g. 'a photo of a {label}'",
+        "Cosine similarity, highest wins",
+        "Probabilities only across the supplied labels",
+        "No labelled training images needed"
+      ],
+      "followups": [
+        "q-04-223",
+        "q-04-224"
+      ],
+      "learn": [
+        "4.2.5"
+      ]
+    },
+    {
+      "id": "q-04-225",
+      "topic": "4.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Used zero-shot, which task is CLIP most likely to get wrong?",
+      "options": [
+        {
+          "text": "Telling photos of dogs from photos of cats",
+          "why": "A broad, common distinction that CLIP handles well zero-shot."
+        },
+        {
+          "text": "Finding beach photos for the query \"beach at sunset\"",
+          "why": "Matching a common scene to a short description is what CLIP is trained for."
+        },
+        {
+          "text": "Telling whether a photo shows exactly three apples or four",
+          "why": "Correct. Counting objects is a known weakness of CLIP."
+        },
+        {
+          "text": "Matching a photo of a red car to \"a red car\"",
+          "why": "Common objects with simple attributes are usually matched well."
+        }
+      ],
+      "correct": 2,
+      "answer": "CLIP learns broad image–text associations from captions, which rarely state exact counts. It is weak at counting, fine-grained categories, spatial relations and negation, so those tasks need testing on your data or a dedicated model.",
+      "followups": [],
+      "learn": [
+        "4.2.5"
+      ]
+    },
+    {
+      "id": "q-04-205",
+      "topic": "4.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Walk me through how a CNN turns an image into class probabilities.",
+      "answer": "The input is a tensor, say 3 × 224 × 224 for an RGB image.\n\n1. **Convolution blocks.** Each block applies convolutions with many filters, then a ReLU, and often a pooling layer or a stride-2 convolution that halves height and width. Early layers learn edges and colours, middle layers textures and parts, later layers whole objects.\n2. **Growing receptive field.** Each layer sees a larger patch of the original image. Two stacked 3×3 convs see 5×5, three see 7×7, with fewer weights than one 7×7 conv (27 vs 49 per channel pair) and more non-linearities.\n3. **Shape trend.** Spatial size shrinks and channel count grows, for example 224×224×64 down to 7×7×512.\n4. **Head.** Global average pooling (or flattening) turns the final maps into one vector, a dense layer maps it to one score per class, and **softmax** turns the scores into probabilities.\n5. **Training.** Cross-entropy loss against the true label, backpropagation and an optimiser update every filter.\n\nBecause weights are shared across positions, the same detector finds a cat's ear wherever it appears.",
+      "checklist": [
+        "Conv + ReLU blocks with downsampling",
+        "Feature hierarchy from edges to objects",
+        "Receptive field grows with depth",
+        "Spatial size shrinks while channels grow",
+        "Global pooling or flatten, then dense layer and softmax",
+        "Trained with cross-entropy and backpropagation"
+      ],
+      "followups": [],
+      "learn": [
+        "4.2.1",
+        "4.1.3"
+      ]
+    },
+    {
+      "id": "q-04-207",
+      "topic": "4.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Explain the gates of an LSTM and why an LSTM learns long-range dependencies better than a plain RNN.",
+      "answer": "An LSTM keeps a **cell state** c_t alongside the hidden state, and three **gates**, each a sigmoid layer computed from the current input and the previous hidden state, giving values between 0 (block) and 1 (pass):\n\n- **Forget gate** f_t: how much of the old cell state to keep.\n- **Input gate** i_t: how much of the new candidate g_t (a tanh layer) to write.\n- **Output gate** o_t: how much of the cell state to expose as the hidden state.\n\nThe updates are c_t = f_t ⊙ c_{t−1} + i_t ⊙ g_t and h_t = o_t ⊙ tanh(c_t).\n\nThe key is that the cell state is updated **additively**, scaled by the forget gate, instead of passing through a weight matrix and a squashing function at every step as in a plain RNN. When the forget gate stays near 1, information and its gradient travel across many steps almost unchanged, so the gradient does not vanish as quickly.\n\nIt reduces the problem rather than removing it, it costs four times the parameters of a plain RNN of the same size, and it is still sequential.",
+      "checklist": [
+        "Cell state separate from hidden state",
+        "Forget, input and output gates with sigmoid",
+        "Cell update: forget old plus write new",
+        "Additive update lets gradients flow",
+        "Mitigates, does not eliminate, vanishing gradients",
+        "Still sequential and about 4× the parameters"
+      ],
+      "followups": [
+        "q-04-208",
+        "q-04-209"
+      ],
+      "learn": [
+        "4.2.2",
+        "4.1.5"
+      ]
+    },
+    {
+      "id": "q-04-210",
+      "topic": "4.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "With roughly the same number of parameters, does an LSTM or a BERT-style transformer train faster on the same data, and why?",
+      "answer": "The transformer usually trains faster per epoch on a GPU.\n\n- **The LSTM is sequential.** Step t needs the hidden state from step t−1, so a 512-token sequence means 512 dependent steps. The GPU can parallelise across the batch but not along the sequence, and each step is a small matrix multiply that leaves the GPU underused.\n- **The transformer is parallel over positions.** Self-attention and the feed-forward layers handle all 512 positions at once as a few large matrix multiplications, which is what GPUs are good at. The number of layers, not the sequence length, sets the length of the sequential chain.\n- **Shorter paths help learning, too.** Any two tokens interact directly in one attention layer, so long-range links don't depend on gradients surviving hundreds of steps.\n\nThe caveats: attention cost grows **quadratically** with sequence length (n² scores per head per layer), so for very long sequences memory and compute rise quickly, while an LSTM grows linearly. And at **inference**, a decoder still generates one token at a time; parallelism helps most in training and in reading the input.",
+      "checklist": [
+        "Transformer usually faster on GPUs",
+        "LSTM depends on previous step, cannot parallelise over time",
+        "Transformer processes all positions at once as large matrix multiplies",
+        "Short attention paths for long-range dependencies",
+        "Attention cost quadratic in sequence length",
+        "Generation is still token by token"
+      ],
+      "followups": [],
+      "learn": [
+        "4.2.2",
+        "4.2.3",
+        "5.2.1"
+      ]
+    },
+    {
+      "id": "q-04-215",
+      "topic": "4.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What do the residual connections in a transformer do, and what would go wrong if you removed them from a 24-block model?",
+      "answer": "A residual connection adds a sub-layer's input to its output: **output = x + sublayer(x)**. Every attention and feed-forward sub-layer in every block is wrapped this way, along with a LayerNorm.\n\n- **Direct gradient path.** The derivative of x + f(x) always contains the identity, so the gradient has a straight route from the loss back to the first layers. Without it, the gradient must pass through every sub-layer's weights and non-linearities in turn, 48 of them in a 24-block model, and it tends to vanish or explode, the same problem deep plain networks and RNNs have.\n- **Learning corrections.** Each sub-layer only learns a change to its input instead of a whole new representation. A sub-layer that isn't useful yet can output something small and the signal still passes through, so extra depth rarely hurts.\n\nSo removing them would make a deep transformer very hard to train: the loss would stall or become unstable.\n\nWhere the norm sits matters too. The original transformer normalised after the residual add (**post-norm**). Most modern LLMs normalise only each sub-layer's input (**pre-norm**), which leaves the residual path untouched from bottom to top and trains more stably in deep stacks.",
+      "checklist": [
+        "Residual: output = x + sublayer(x)",
+        "Identity term gives a direct gradient path",
+        "Without residuals, gradients vanish or explode across many sub-layers",
+        "Sub-layers learn corrections; extra depth rarely hurts",
+        "Deep model hard to train without them",
+        "Post-norm vs pre-norm; pre-norm keeps the residual path clean"
+      ],
+      "followups": [],
+      "learn": [
+        "4.2.3",
+        "4.1.5"
+      ]
+    },
+    {
+      "id": "q-04-219",
+      "topic": "4.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Why does a GPT-style model need a causal mask, and what would go wrong if you trained it for next-token prediction without one?",
+      "answer": "A GPT-style model is trained to predict token i+1 from tokens 1…i, and it trains on **every position of a sequence in one forward pass**: position 1 predicts token 2, position 2 predicts token 3, and so on. That parallel training only works if no position can see the token it is supposed to predict.\n\nThe **causal mask** guarantees this. Before the softmax, the attention scores from each position to all later positions are set to −∞, so their weights become 0 and information flows only from earlier tokens to later ones, in every layer.\n\nWithout the mask, position i could attend to position i+1, which is the answer. The model would learn to copy the next token, the training loss would drop close to zero, and the model would be useless at generation time, when the future tokens don't exist yet.\n\nThis is also why BERT, which has no causal mask, is trained differently: it hides tokens with `[MASK]` and predicts them, instead of predicting the next token. The mask also matches how generation works: the model produces one token, appends it and runs again, always conditioning only on the past.",
+      "checklist": [
+        "Next-token prediction on all positions in parallel",
+        "Mask sets future scores to −∞ before softmax",
+        "Information flows only from earlier tokens",
+        "Without mask the model copies the next token",
+        "Training loss misleadingly low, generation fails",
+        "Why BERT uses masked tokens instead"
+      ],
+      "followups": [],
+      "learn": [
+        "4.2.4",
+        "5.2.1"
+      ]
+    },
+    {
+      "id": "q-04-220",
+      "topic": "4.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How is BERT pre-trained, and why can't it simply use next-token prediction?",
+      "answer": "BERT is pre-trained on large amounts of unlabelled text with two objectives in the original paper:\n\n1. **Masked-language modelling (MLM).** 15% of the tokens are chosen. Of those, 80% are replaced with `[MASK]`, 10% with a random token and 10% left unchanged, and the model must predict the original token at each chosen position using context from both sides. The 80/10/10 split stops it relying on `[MASK]` being present, because `[MASK]` never appears when the model is fine-tuned.\n2. **Next-sentence prediction (NSP).** Given two segments, predict whether the second really followed the first. Later work (RoBERTa) found NSP unnecessary and dropped it.\n\n**Why not next-token prediction:** BERT's attention is bidirectional, with no causal mask, so every token can see the token after it. Asked to predict the next token, it would just copy it. Masking hides the target instead, which lets the model keep full bidirectional context.\n\nThe trade-off: only the chosen 15% of positions give a training signal per sequence, whereas next-token prediction trains on every position. After pre-training, BERT is fine-tuned with a small task head, for example a classifier on the `[CLS]` vector.",
+      "checklist": [
+        "MLM: 15% of tokens selected",
+        "80% [MASK], 10% random, 10% unchanged",
+        "Predict using both sides of context",
+        "Next-sentence prediction, later dropped by RoBERTa",
+        "Bidirectional attention would let it copy the next token",
+        "Only masked positions give signal",
+        "Fine-tuned with a task head"
+      ],
+      "followups": [
+        "q-04-221"
+      ],
+      "learn": [
+        "4.2.4"
+      ]
+    },
+    {
+      "id": "q-04-221",
+      "topic": "4.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "When would you choose an encoder–decoder model like T5 over a decoder-only model?",
+      "answer": "An encoder–decoder has a **bidirectional encoder** that reads the whole input and a **causal decoder** that generates the output, looking at the encoder's vectors through **cross-attention**. T5 treats every task as text-to-text (\"summarize: …\") and is pre-trained by span corruption: spans of the input are replaced by sentinel tokens and the decoder writes out the missing text.\n\nI'd consider one when:\n\n- the task is a **clear input → output transformation**, such as translation, summarisation, rewriting or structured extraction;\n- I have **labelled pairs** and want a **small fine-tuned model** that is cheap to run, often on my own hardware;\n- the input is long relative to the output, because the encoder reads it once with full bidirectional context.\n\nI'd choose a **decoder-only LLM** when I need open-ended generation, chat, instruction following or many different tasks from one model, or when I have little labelled data and will rely on prompting. Today most general-purpose LLMs are decoder-only and do translation and summarisation well too, so for a new feature I'd usually start with a prompted LLM and move to a fine-tuned encoder–decoder if cost, latency or data control demands it.",
+      "checklist": [
+        "Encoder bidirectional, decoder causal with cross-attention",
+        "T5 text-to-text with span corruption",
+        "Fits fixed input-to-output tasks like translation and summarisation",
+        "Small fine-tuned model with labelled pairs",
+        "Decoder-only for open-ended, multi-task, prompting",
+        "Start with prompted LLM, switch for cost or latency"
+      ],
+      "followups": [],
+      "learn": [
+        "4.2.4",
+        "4.2.3"
+      ]
+    },
+    {
+      "id": "q-04-223",
+      "topic": "4.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How is CLIP trained?",
+      "answer": "CLIP is trained with a **contrastive** objective on a very large set of image–caption pairs collected from the internet.\n\nFor a batch of N pairs:\n\n1. The image encoder embeds the N images and the text encoder embeds the N captions; each embedding is projected into the shared space and normalised.\n2. Compute the **N × N matrix of cosine similarities**, divided by a learned temperature (in practice, multiplied by a learned scale).\n3. The N correct pairs sit on the diagonal; the other N² − N cells are mismatches. Apply **cross-entropy along each row** (for this image, pick the right caption among N) and **along each column** (for this caption, pick the right image), and average the two.\n\nSo each pair's positives are pulled together and every other item in the batch serves as a negative for free. Bigger batches give more negatives, which is why contrastive training often uses very large batches.\n\nNo class labels are involved, only natural captions, which is why the model can later match images to arbitrary text such as zero-shot prompts. The same contrastive idea, with text–text pairs, trains many text embedding models.",
+      "checklist": [
+        "Contrastive objective on image–caption pairs",
+        "N × N similarity matrix",
+        "Learned temperature",
+        "Correct pairs on the diagonal, others as negatives",
+        "Symmetric cross-entropy over rows and columns",
+        "Larger batches give more negatives",
+        "Captions instead of class labels"
+      ],
+      "followups": [],
+      "learn": [
+        "4.2.5",
+        "7.1.1"
+      ]
+    },
+    {
+      "id": "q-04-224",
+      "topic": "4.2",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "A client wants shoppers to search their product photos with text like \"red floral summer dress\". How would you build it with CLIP, and where would it fall short?",
+      "answer": "**Build:**\n\n1. **Index offline.** Run every product image through CLIP's image encoder once, normalise the vectors and store them in a vector index with the product id and metadata (category, price, stock).\n2. **Query online.** Embed the shopper's text with the text encoder, find the nearest image vectors by cosine similarity, and apply metadata filters such as in-stock or price range.\n3. **Combine with text search.** Product titles and attributes still matter: I'd merge CLIP results with keyword search on the catalogue text, because exact things like a brand or size are better matched as text.\n4. **Measure.** Build a test set of real queries with the products that should appear, and track recall@k before and after changes.\n\n**Where it falls short:**\n\n- **Fine-grained detail:** exact shades, patterns or near-identical products are hard to separate.\n- **Attributes and negation:** \"dress without sleeves\" or \"two-pack\" may be ignored, since CLIP handles negation and counting poorly.\n- **Domain shift:** studio product shots differ from general web photos; if quality is low, I'd fine-tune on the client's own image–title pairs.\n- **Short text:** the original text encoder takes at most 77 tokens, fine for queries but not for long descriptions.\n- **Scores aren't calibrated,** so any \"no results\" cut-off must be tuned on our data.",
+      "checklist": [
+        "Embed catalogue images once, store in vector index",
+        "Embed query text at search time, nearest neighbours",
+        "Metadata filters",
+        "Combine with keyword search on product text",
+        "Evaluate with labelled queries and recall@k",
+        "Limits: fine-grained detail, negation, counting",
+        "Domain shift and fine-tuning option",
+        "77-token limit and uncalibrated scores"
+      ],
+      "followups": [
+        "q-04-225"
+      ],
+      "learn": [
+        "4.2.5",
+        "8.3.3",
+        "11.3.1"
+      ]
+    },
+    {
+      "id": "q-04-301",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Walk me through the classic preprocessing steps you'd apply to text before building a TF-IDF model.",
+      "answer": "For a bag-of-words model like TF-IDF I'd:\n\n1. **Clean** the text: strip HTML, fix broken Unicode, collapse whitespace.\n2. **Lowercase**, so \"Refund\" and \"refund\" count as one word.\n3. **Tokenise** into words, separating punctuation rather than just splitting on spaces.\n4. **Remove stop words** such as \"the\" and \"is\", but keep negations like \"not\" if the task depends on them, for example sentiment.\n5. **Stem or lemmatise**, so \"refunds\" and \"refund\" merge.\n\nI keep identifiers such as order IDs intact, and I apply exactly the same function to queries or new documents at prediction time; otherwise the terms won't match.",
+      "checklist": [
+        "Cleaning HTML, Unicode and whitespace",
+        "Lowercasing",
+        "Tokenising with punctuation handled",
+        "Stop-word removal, keeping negations when they matter",
+        "Stemming or lemmatisation",
+        "Identifiers kept intact",
+        "Same pipeline at query or prediction time"
+      ],
+      "followups": [
+        "q-04-302",
+        "q-04-303"
+      ],
+      "learn": [
+        "4.3.1",
+        "4.3.2"
+      ]
+    },
+    {
+      "id": "q-04-302",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which statement correctly contrasts stemming and lemmatisation?",
+      "options": [
+        {
+          "text": "Stemming returns the dictionary form using the part of speech; lemmatisation chops suffixes by fixed rules",
+          "why": "The two definitions are swapped."
+        },
+        {
+          "text": "Stemming strips suffixes by rule and can produce non-words such as \"studi\"; lemmatisation returns the dictionary form, such as \"study\", using a vocabulary and the part of speech",
+          "why": "Correct. Rule-based chopping vs dictionary lookup is the whole difference."
+        },
+        {
+          "text": "Both always return valid dictionary words; lemmatisation is simply faster",
+          "why": "Stemmers often return non-words, and lemmatisation is the slower of the two because it needs lookups."
+        },
+        {
+          "text": "Stemming is for TF-IDF and lemmatisation is required before feeding text to BERT",
+          "why": "Transformer models normally get neither; their subword tokenizer handles word forms."
+        }
+      ],
+      "correct": 1,
+      "answer": "A stemmer such as Porter applies suffix rules: \"studies\" → \"studi\", \"running\" → \"run\". It's fast but crude. A lemmatiser maps a word to its lemma using a vocabulary and the part of speech: \"studies\" → \"study\", \"better\" (adjective) → \"good\". It's more accurate but slower, and gives poor results if the part of speech is wrong.",
+      "followups": [],
+      "learn": [
+        "4.3.1"
+      ]
+    },
+    {
+      "id": "q-04-303",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Would you lowercase the text and remove stop words before sending it to a BERT model or an LLM?",
+      "answer": "Usually no. A transformer should see text the way its own tokenizer saw it in pretraining.\n\n- **Case carries information:** \"US\" vs \"us\", \"Apple\" the company. A cased model uses it, and an uncased model lowercases inside its own tokenizer anyway.\n- **Stop words carry meaning in context.** Many standard lists include \"not\" and \"no\", so removing them turns \"not good\" into \"good\".\n- **Stemming** creates strings like \"studi\" that the model never saw, and the subword tokenizer already handles unseen word forms.\n\nI still clean the text: strip HTML and boilerplate, fix broken Unicode, normalise whitespace, de-duplicate. Classical preprocessing still pays off for keyword search with TF-IDF or BM25, where lowercasing and stemming let \"Refunds\" match \"refund\", and for small classical classifiers.",
+      "checklist": [
+        "Match the model's own tokenizer from pretraining",
+        "Case carries information; uncased models lowercase themselves",
+        "Stop-word lists contain negations",
+        "Stemming creates unseen strings; subwords handle word forms",
+        "Still clean HTML, Unicode and whitespace",
+        "Classical preprocessing still useful for TF-IDF and BM25"
+      ],
+      "followups": [],
+      "learn": [
+        "4.3.1",
+        "5.1.1",
+        "8.3.2"
+      ]
+    },
+    {
+      "id": "q-04-304",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is TF-IDF, and why does it work?",
+      "answer": "TF-IDF scores a word in a document by its **term frequency**, how often it appears in that document, times its **inverse document frequency**, how rare it is across the collection. A common form is tf × ln(N / df), where N is the number of documents and df the number that contain the word.\n\nA word that is frequent in one document but rare overall gets a high weight, so it describes that document. A word in every document gets ln(1) = 0. Variants exist, for example scikit-learn's default smoothed idf, ln((1 + N) / (1 + df)) + 1, so I always say which one I'm using.\n\nEach document becomes a sparse vector with one dimension per vocabulary word, and I compare documents, or a query and a document, with cosine similarity.",
+      "checklist": [
+        "Term frequency within the document",
+        "Inverse document frequency across the collection",
+        "Formula tf × ln(N / df)",
+        "A word in every document gets zero weight",
+        "Variants such as smoothed idf, stated explicitly",
+        "Sparse vector per document compared by cosine"
+      ],
+      "followups": [
+        "q-04-305",
+        "q-04-306",
+        "q-04-307"
+      ],
+      "learn": [
+        "4.3.2",
+        "3.5.4"
+      ]
+    },
+    {
+      "id": "q-04-305",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A corpus has 4 documents. The word \"refund\" appears twice in document D1 and in no other document. Using tf = raw count and idf = ln(N / df), what is its TF-IDF weight in D1?",
+      "options": [
+        {
+          "text": "2.773",
+          "why": "Correct. idf = ln(4 / 1) = 1.386, and tf = 2, so 2 × 1.386 = 2.773."
+        },
+        {
+          "text": "1.386",
+          "why": "That is the idf alone; it ignores the two occurrences."
+        },
+        {
+          "text": "0.693",
+          "why": "That is ln(2), which would be the idf if two documents contained the word. Only one does."
+        },
+        {
+          "text": "0.5",
+          "why": "That is 2 / 4, the count divided by the number of documents, with no logarithm."
+        }
+      ],
+      "correct": 0,
+      "answer": "df = 1, so idf = ln(4 / 1) = 1.386. tf = 2, so the weight is 2 × 1.386 = 2.773. With scikit-learn's smoothed idf, ln(5 / 2) + 1 = 1.916, the raw weight would be 2 × 1.916 = 3.833 before the vector is normalised, which is why you always state the variant.",
+      "followups": [],
+      "learn": [
+        "4.3.2"
+      ]
+    },
+    {
+      "id": "q-04-306",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A TF-IDF search for \"money back\" returns nothing useful, although the help centre has a page titled \"Refund policy\" that explains exactly that. The page never uses the words \"money\" or \"back\". What is the reason?",
+      "options": [
+        {
+          "text": "TF-IDF only matches the words themselves, and the query shares no words with the page",
+          "why": "Correct. Each word is its own dimension, so with no shared words the dot product is 0."
+        },
+        {
+          "text": "The idf of \"money\" is too high",
+          "why": "A high idf would boost a match, not prevent one. The problem is that there is no match."
+        },
+        {
+          "text": "Cosine similarity cannot compare a short query with a long page",
+          "why": "Cosine compares direction, which is exactly what lets a short query match a long page."
+        },
+        {
+          "text": "The page title must be lowercased first",
+          "why": "Case isn't the issue: even after lowercasing, the two texts share no words."
+        }
+      ],
+      "correct": 0,
+      "answer": "TF-IDF has no notion of synonyms: \"money back\" and \"refund\" are different dimensions, so their vectors share nothing and the similarity is 0. Fixes: dense embeddings, which match by meaning; query expansion with synonyms; or hybrid search that combines keyword and dense retrieval.",
+      "followups": [],
+      "learn": [
+        "4.3.2",
+        "8.3.3"
+      ]
+    },
+    {
+      "id": "q-04-307",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "When would you still choose TF-IDF over embeddings, and what are its limitations?",
+      "answer": "I'd choose it when I need something fast, cheap and explainable. It needs no model and no GPU, works on small data, shows exactly which words matched, and matches exact terms such as product codes, names and error IDs that embeddings tend to blur. It's a strong baseline for text classification with logistic regression, and the idea behind keyword search such as BM25.\n\nIts limitations:\n\n- **No synonyms:** \"refund\" and \"money back\" share no dimension.\n- **No word order:** \"dog bites man\" and \"man bites dog\" get the same vector.\n- **One dimension per spelling,** so \"bank\" isn't disambiguated.\n- **Vocabulary fixed when fitted,** so new words in a query are ignored.\n\nIn search I'd usually combine keyword scoring (as BM25) with dense retrieval rather than pick one.",
+      "checklist": [
+        "No model or GPU: fast and cheap",
+        "Interpretable matches",
+        "Exact terms such as codes and names",
+        "Baseline for classifiers and keyword search",
+        "No synonyms",
+        "No word order",
+        "Vocabulary fixed at fit time",
+        "Hybrid with dense retrieval for search"
+      ],
+      "followups": [],
+      "learn": [
+        "4.3.2",
+        "8.3.2",
+        "8.3.3"
+      ]
+    },
+    {
+      "id": "q-04-308",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is word2vec, and how do skip-gram and CBOW differ?",
+      "answer": "Word2vec learns a dense vector, typically 100–300 dimensions, for every word in a vocabulary from raw text. It rests on the idea that words used in similar contexts have similar meanings. A shallow network is trained on a prediction task over a sliding context window, and its learned weights become the word vectors.\n\n- **Skip-gram** predicts the surrounding context words from the centre word.\n- **CBOW** (continuous bag of words) predicts the centre word from its averaged context words.\n\nCommon guidance is that CBOW trains faster and skip-gram represents rare words better. Either way the result is one static vector per word, and similar words end up close by cosine similarity.",
+      "checklist": [
+        "Dense vector per word learned from raw text",
+        "Words in similar contexts get similar vectors",
+        "Prediction task over a context window; weights become the vectors",
+        "Skip-gram: centre word predicts context",
+        "CBOW: context predicts centre word",
+        "CBOW faster, skip-gram better on rare words"
+      ],
+      "followups": [
+        "q-04-309",
+        "q-04-310",
+        "q-04-312"
+      ],
+      "learn": [
+        "4.3.3"
+      ]
+    },
+    {
+      "id": "q-04-309",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What problem does negative sampling solve in word2vec training?",
+      "options": [
+        {
+          "text": "A softmax over the whole vocabulary for every training pair is too expensive",
+          "why": "Correct. Negative sampling replaces it with a cheap yes/no task on a few sampled words."
+        },
+        {
+          "text": "Very common words such as \"the\" dominate the training pairs",
+          "why": "That is handled by a separate trick, subsampling frequent words. Negative sampling is about the output layer."
+        },
+        {
+          "text": "Words not seen in training have no vector",
+          "why": "Negative sampling doesn't create vectors for unseen words; FastText's character n-grams do."
+        },
+        {
+          "text": "The same word should get different vectors in different sentences",
+          "why": "Word2vec always gives one static vector per word; contextual models such as BERT address this."
+        }
+      ],
+      "correct": 0,
+      "answer": "Predicting the right word among millions with a full softmax means computing a score for every vocabulary word on every training pair. Negative sampling turns it into binary classification: the real (word, context) pair should score \"yes\", and a handful of randomly drawn words should score \"no\". Each pair updates only those few output vectors.",
+      "followups": [],
+      "learn": [
+        "4.3.3"
+      ]
+    },
+    {
+      "id": "q-04-310",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "To get a quick sentence vector, you average the word2vec vectors of a sentence's words. Which problem should you expect?",
+      "options": [
+        {
+          "text": "\"dog bites man\" and \"man bites dog\" get identical sentence vectors",
+          "why": "Correct. An average doesn't depend on the order of the words, so both sentences produce the same vector."
+        },
+        {
+          "text": "Sentences of different lengths can't be compared",
+          "why": "The average has the same number of dimensions as one word vector, whatever the sentence length."
+        },
+        {
+          "text": "Each word now gets a vector that depends on the other words in the sentence",
+          "why": "Averaging combines the static word vectors; it doesn't make them contextual. That needs a model such as BERT."
+        },
+        {
+          "text": "The average needs a GPU to compute in reasonable time",
+          "why": "It is a table lookup per word and one mean: cheap on a CPU."
+        }
+      ],
+      "correct": 0,
+      "answer": "Averaging is cheap and gives a fixed-size vector, but it throws away word order, so sentences with the same words in a different order collapse to one vector. It also handles negation badly: in \"the refund was not approved\" the word \"not\" is just one more vector in the average, so the result stays close to \"the refund was approved\". Models trained to produce sentence embeddings avoid both problems.",
+      "followups": [],
+      "learn": [
+        "4.3.3"
+      ]
+    },
+    {
+      "id": "q-04-311",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your word2vec model was trained last year. A user query contains a new product name, \"ZentraPay\". What happens when you look it up?",
+      "options": [
+        {
+          "text": "It has no vector, because word2vec only has vectors for words seen in training",
+          "why": "Correct. It's out of vocabulary."
+        },
+        {
+          "text": "Word2vec builds a vector from the word's characters",
+          "why": "That is FastText, which uses character n-grams. Plain word2vec has no such mechanism."
+        },
+        {
+          "text": "It gets the vector of the most similarly spelled word in the vocabulary",
+          "why": "Word2vec has no spelling-based fallback."
+        },
+        {
+          "text": "It gets a random vector that improves after a few queries",
+          "why": "The model doesn't learn at query time."
+        }
+      ],
+      "correct": 0,
+      "answer": "Word2vec is a fixed table from word to vector, so an unseen word has no entry and the lookup fails; code has to skip the word or substitute a zero vector. Options: FastText, which builds a vector from character n-grams, or a transformer model, whose subword tokenizer splits \"ZentraPay\" into known pieces.",
+      "followups": [],
+      "learn": [
+        "4.3.3",
+        "4.3.4",
+        "5.1.1"
+      ]
+    },
+    {
+      "id": "q-04-312",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What does king − man + woman ≈ queen show about word vectors, and what are the caveats?",
+      "answer": "It shows that word2vec vectors encode some relationships as consistent directions. The offset from \"man\" to \"woman\" is roughly the offset from \"king\" to \"queen\", so if I compute king − man + woman and find the nearest word vector, I often get \"queen\".\n\nIt's an illustration, not a guarantee:\n\n- The usual evaluation **excludes the three input words** from the candidates; otherwise the nearest vector is often one of them.\n- **Many relationships work much less reliably** than this famous one.\n- The vectors **learn the training text's associations,** including stereotypes such as gender associations with occupations.\n- **Close isn't the same as synonymous:** \"good\" and \"bad\" appear in similar contexts, so their vectors are often close.",
+      "checklist": [
+        "Relationships as consistent vector offsets",
+        "Nearest neighbour of the arithmetic result",
+        "Illustration, not a guarantee",
+        "Input words excluded in evaluation",
+        "Biases learned from training text",
+        "Similar contexts are not synonyms"
+      ],
+      "followups": [],
+      "learn": [
+        "4.3.3"
+      ]
+    },
+    {
+      "id": "q-04-313",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What are contextual embeddings, and which limitations of word2vec do they fix?",
+      "answer": "A contextual model computes each token's vector from the whole input, so the same word gets different vectors in different sentences. Word2vec has one static vector per word type, so \"bank\" in \"river bank\" and \"bank loan\" is a single blend of both senses. ELMo did this with bidirectional LSTMs; BERT, a transformer encoder pretrained by predicting masked tokens, made it standard.\n\nThey fix two word2vec limits:\n\n- **Word senses:** the vector reflects the sense used in that sentence.\n- **Unseen words:** BERT splits a new word into known subword pieces, while word2vec has no vector for it.\n\nThe cost is a full transformer forward pass per input instead of a table lookup. The token vectors feed token classifiers, such as entity recognition, or are pooled into one sentence vector.",
+      "checklist": [
+        "Vector per token computed from the whole input",
+        "Word2vec: one static vector per word type",
+        "Different senses of \"bank\" get different vectors",
+        "ELMo with LSTMs; BERT with a transformer encoder",
+        "Subword pieces handle unseen words",
+        "Forward pass instead of a table lookup",
+        "Used for token classifiers or pooled into sentence vectors"
+      ],
+      "followups": [
+        "q-04-314"
+      ],
+      "learn": [
+        "4.3.4",
+        "4.3.3"
+      ]
+    },
+    {
+      "id": "q-04-314",
+      "topic": "4.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "BERT outputs one vector per token. How do you turn them into a single sentence vector, and why does the attention mask matter?",
+      "answer": "I pool the token vectors. Two common ways:\n\n- **`[CLS]` pooling:** take the output vector at the first position.\n- **Mean pooling:** average the token vectors. Inputs in a batch are padded to the same length, so I multiply by the attention mask and divide by the number of real tokens; otherwise padding vectors get averaged in and the same sentence gets a different vector depending on how much padding its batch needed.\n\nWhich pooling is right depends on how the model was trained, so I use the one the model was trained with. And I wouldn't pool raw pretrained BERT for search: masked-token prediction never trained it to put similar sentences close together. Sentence-BERT and today's embedding models are fine-tuned on text pairs so that pooled vectors work with cosine similarity.",
+      "checklist": [
+        "One vector per token, so pooling is needed",
+        "[CLS] vector or mean pooling",
+        "Attention mask excludes padding from the mean",
+        "Use the pooling the model was trained with",
+        "Raw BERT not trained for similarity; use a pair-trained model"
+      ],
+      "followups": [],
+      "learn": [
+        "4.3.4",
+        "7.1.1"
+      ]
+    },
+    {
+      "id": "q-04-401",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is a tensor in PyTorch, and what are its key attributes?",
+      "answer": "A tensor is PyTorch's n-dimensional array: like a NumPy array, but it can live on a GPU and record operations for autograd. Three attributes matter most:\n\n- **shape**, for example (32, 128, 768) for 32 sequences of 128 tokens with 768 features each;\n- **dtype**, usually float32 for inputs and weights and int64 for class labels and token ids;\n- **device**, `cpu` or `cuda`.\n\nI create tensors from data with `torch.tensor`, or by shape with `torch.zeros`, `torch.ones` or `torch.randn`. I move them with `x = x.to(device)`; that returns a new tensor, so I assign the result. Every tensor in an operation must be on the same device, with a dtype the layer expects.",
+      "checklist": [
+        "n-dimensional array like NumPy",
+        "Runs on GPU and records operations for autograd",
+        "Shape",
+        "dtype: float32 and int64",
+        "Device",
+        "Creation with torch.tensor, zeros, randn",
+        "x = x.to(device) returns a new tensor"
+      ],
+      "followups": [
+        "q-04-402",
+        "q-04-403",
+        "q-04-404",
+        "q-04-405"
+      ],
+      "learn": [
+        "4.4.1"
+      ]
+    },
+    {
+      "id": "q-04-402",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Training crashes on the first batch with a `RuntimeError` saying all tensors were expected to be on the same device. You call `model.to(\"cuda\")` before the loop. What is the fix?",
+      "options": [
+        {
+          "text": "Inside the loop, write `xb, yb = xb.to(device), yb.to(device)`",
+          "why": "Correct. The model is on the GPU but the DataLoader yields CPU tensors."
+        },
+        {
+          "text": "Call `model.to(\"cuda\")` again inside the loop",
+          "why": "The model is already on the GPU; the batches are what's on the CPU."
+        },
+        {
+          "text": "Add `xb.to(device)` on its own line inside the loop",
+          "why": "For a tensor, `.to()` returns a new tensor. Without assigning it, `xb` stays on the CPU."
+        },
+        {
+          "text": "Convert the batch to float64 with `xb.double()`",
+          "why": "That changes the dtype, not the device, and would add a dtype mismatch with the float32 weights."
+        }
+      ],
+      "correct": 0,
+      "answer": "A DataLoader returns CPU tensors, so each batch must be moved to the model's device and the result assigned. For an `nn.Module`, `.to()` moves the parameters in place; for a tensor, it returns a new tensor.",
+      "followups": [],
+      "learn": [
+        "4.4.1",
+        "4.4.3"
+      ]
+    },
+    {
+      "id": "q-04-403",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "`a` has shape (3, 1) and `b` has shape (4,). What is the shape of `a + b`?",
+      "options": [
+        {
+          "text": "(3, 4)",
+          "why": "Correct. `b` is treated as (1, 4); both size-1 dimensions stretch, giving (3, 4)."
+        },
+        {
+          "text": "(3, 1)",
+          "why": "The result takes the larger size in each dimension, not the first operand's shape."
+        },
+        {
+          "text": "Error: the shapes don't match",
+          "why": "Aligned from the right, 1 vs 4 and 3 vs (missing) are both compatible."
+        },
+        {
+          "text": "(4, 3)",
+          "why": "Shapes are aligned from the right, so the 4 stays in the last dimension."
+        }
+      ],
+      "correct": 0,
+      "answer": "Broadcasting lines shapes up from the right: (3, 1) and (·, 4). Each pair must be equal, or one of them 1 or missing, and size-1 dimensions stretch. The same rule causes a classic silent bug: predictions of shape (N, 1) minus targets of shape (N,) give an (N, N) result with no error.",
+      "followups": [],
+      "learn": [
+        "4.4.1"
+      ]
+    },
+    {
+      "id": "q-04-404",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "After `x = torch.arange(6).view(2, 3)`, which line raises an error?",
+      "options": [
+        {
+          "text": "`x.view(3, 2)`",
+          "why": "`x` is contiguous, so `view` can reinterpret it as (3, 2)."
+        },
+        {
+          "text": "`x.reshape(3, 2)`",
+          "why": "`reshape` works whenever the element count matches."
+        },
+        {
+          "text": "`x.t().reshape(6)`",
+          "why": "`reshape` copies the transposed data when a view isn't possible."
+        },
+        {
+          "text": "`x.t().view(6)`",
+          "why": "Correct. The transpose's memory layout can't be viewed as one flat run, and `view` never copies."
+        }
+      ],
+      "correct": 3,
+      "answer": "`view` never copies, so it needs a memory layout compatible with the new shape; a transpose breaks that. `reshape` returns a view when possible and copies otherwise. `x.t().contiguous().view(6)` also works, because `contiguous()` makes a copy in the new order.",
+      "followups": [],
+      "learn": [
+        "4.4.1"
+      ]
+    },
+    {
+      "id": "q-04-405",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You run `arr = np.array([1.0, 2.0, 3.0])`, then `t = torch.from_numpy(arr)`, then `arr[0] = 100.0`. What is `t[0]` now?",
+      "options": [
+        {
+          "text": "100.0",
+          "why": "Correct. `torch.from_numpy` shares memory with the array."
+        },
+        {
+          "text": "1.0",
+          "why": "That would be true for `torch.tensor(arr)`, which copies."
+        },
+        {
+          "text": "An error is raised, because NumPy arrays can't be changed after conversion",
+          "why": "NumPy doesn't lock the array; both objects simply point at the same memory."
+        },
+        {
+          "text": "It depends on whether a GPU is available",
+          "why": "`from_numpy` always creates a CPU tensor."
+        }
+      ],
+      "correct": 0,
+      "answer": "`torch.from_numpy` creates a CPU tensor that shares the array's memory, so changes to one show in the other. Two more things to know: the tensor keeps NumPy's float64 dtype, so call `.float()` before feeding a float32 model; and going back with `.numpy()` needs a CPU tensor without gradient tracking, so write `t.detach().cpu().numpy()`.",
+      "followups": [],
+      "learn": [
+        "4.4.1"
+      ]
+    },
+    {
+      "id": "q-04-406",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is autograd, and what happens when you call `loss.backward()`?",
+      "answer": "Autograd is PyTorch's automatic differentiation. When a tensor has `requires_grad=True`, which model parameters have by default, every operation on it in the forward pass is recorded in a computation graph.\n\n`loss.backward()` on the scalar loss walks that graph backwards applying the chain rule, which is backpropagation, and stores the gradient of the loss with respect to each parameter in its `.grad` attribute. The graph is rebuilt on every forward pass and freed after `backward()` by default. The optimiser then reads `.grad` to update the weights.\n\nTwo details: gradients **accumulate** in `.grad`, so I zero them before each backward pass; and for inference I wrap the code in `torch.no_grad()` so no graph is recorded.",
+      "checklist": [
+        "Automatic differentiation",
+        "requires_grad; parameters have it by default",
+        "Graph recorded during the forward pass",
+        "backward applies the chain rule from a scalar loss",
+        "Gradients stored in .grad and used by the optimiser",
+        "Gradients accumulate, so zero them",
+        "torch.no_grad() for inference"
+      ],
+      "followups": [
+        "q-04-407",
+        "q-04-408",
+        "q-04-409"
+      ],
+      "learn": [
+        "4.4.2",
+        "4.1.4"
+      ]
+    },
+    {
+      "id": "q-04-407",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What does this print?\n\n```python\nx = torch.tensor(2.0, requires_grad=True)\nfor _ in range(2):\n    y = x ** 2 + 3 * x\n    y.backward()\nprint(x.grad)\n```",
+      "options": [
+        {
+          "text": "`tensor(7.)`",
+          "why": "That is the gradient after one pass: 2x + 3 = 7. The second pass adds to it."
+        },
+        {
+          "text": "`tensor(14.)`",
+          "why": "Correct. `backward()` adds into `.grad`, so 7 + 7 = 14."
+        },
+        {
+          "text": "`tensor(10.)`",
+          "why": "That is the value of `y`, not its gradient."
+        },
+        {
+          "text": "An error on the second `backward()`",
+          "why": "Each iteration builds a new graph, so the second call is fine. The error happens only when calling `backward()` twice on the same graph."
+        }
+      ],
+      "correct": 1,
+      "answer": "dy/dx = 2x + 3 = 7 at x = 2. Gradients accumulate across `backward()` calls, so after two passes `x.grad` is 14. This is why a training loop calls `optimizer.zero_grad()` every step.",
+      "followups": [],
+      "learn": [
+        "4.4.2"
+      ]
+    },
+    {
+      "id": "q-04-408",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your training loop logs the epoch loss with `total_loss += loss`, and memory use creeps up with every iteration. What is the fix?",
+      "options": [
+        {
+          "text": "`total_loss += loss.item()`",
+          "why": "Correct. `.item()` returns a plain Python number with no autograd history."
+        },
+        {
+          "text": "Call `torch.cuda.empty_cache()` every iteration",
+          "why": "It only releases cached memory that nothing uses; `total_loss` still references every iteration's history."
+        },
+        {
+          "text": "Reduce the batch size",
+          "why": "Memory still grows every iteration; the cause is the logging line."
+        },
+        {
+          "text": "Call `loss.backward(retain_graph=True)`",
+          "why": "That keeps even more of the graph alive."
+        }
+      ],
+      "correct": 0,
+      "answer": "`loss` is a tensor attached to the autograd graph, so `total_loss += loss` makes `total_loss` a tensor whose history links every iteration of the epoch. `loss.item()` (or `float(loss)`) logs the number without the history. The same applies to any value you keep for logging: use `.item()` or `.detach()`.",
+      "followups": [],
+      "learn": [
+        "4.4.2",
+        "4.4.3"
+      ]
+    },
+    {
+      "id": "q-04-409",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is the difference between `torch.no_grad()` and `.detach()`?",
+      "answer": "Both stop gradients, at different scopes.\n\n- **`torch.no_grad()`** is a context manager for a block of code. Nothing inside it is recorded in the graph, so outputs don't require gradients and activations aren't kept for a backward pass. That saves memory and time, so I use it for validation, inference and manual weight updates.\n- **`.detach()`** works on one tensor. It returns a tensor that shares the same data but is cut off from the graph, so no gradient flows back through it. I use it when I need a value from a tensor that's part of training: for logging, for converting to NumPy with `t.detach().cpu().numpy()`, or to use a model output as a fixed target.\n\nFor a plain number, `loss.item()` is simplest.",
+      "checklist": [
+        "no_grad: context manager for a block",
+        "Nothing recorded, saving memory and time",
+        "no_grad for validation and inference",
+        "detach: one tensor, shares the data",
+        "Cut off from the graph; no gradient flows back",
+        "detach for logging, NumPy and fixed targets"
+      ],
+      "followups": [],
+      "learn": [
+        "4.4.2"
+      ]
+    },
+    {
+      "id": "q-04-410",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Walk me through a basic PyTorch training loop.",
+      "answer": "Each epoch I call `model.train()`, then for every batch from the DataLoader:\n\n```python\nxb, yb = xb.to(device), yb.to(device)\nloss = loss_fn(model(xb), yb)   # forward and loss\noptimizer.zero_grad()           # clear old gradients\nloss.backward()                 # compute new gradients\noptimizer.step()                # update the weights\n```\n\n`loss_fn` is, for classification, `nn.CrossEntropyLoss` on raw logits. After each epoch I validate with `model.eval()` and `torch.no_grad()`, logging values with `loss.item()`, then switch back to `model.train()`. I build the optimiser once, from `model.parameters()`, after moving the model to the device.",
+      "checklist": [
+        "model.train() each epoch",
+        "Batch moved to the device",
+        "Forward pass and loss",
+        "zero_grad, backward, step in that order",
+        "Validation with eval() and no_grad()",
+        "loss.item() for logging",
+        "Optimiser built once on model.parameters()"
+      ],
+      "followups": [
+        "q-04-411",
+        "q-04-412",
+        "q-04-414",
+        "q-04-415"
+      ],
+      "learn": [
+        "4.4.3",
+        "4.1.6"
+      ]
+    },
+    {
+      "id": "q-04-411",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What happens if you forget `optimizer.zero_grad()` in the training loop?",
+      "options": [
+        {
+          "text": "Gradients from all earlier batches add up in `.grad`, so updates grow and training becomes erratic",
+          "why": "Correct. `backward()` adds to `.grad`, and nothing clears it."
+        },
+        {
+          "text": "`loss.backward()` raises an error on the second batch",
+          "why": "Each batch builds a new graph, so `backward()` runs without complaint."
+        },
+        {
+          "text": "The weights never change",
+          "why": "`optimizer.step()` still applies the (wrong, accumulated) gradients."
+        },
+        {
+          "text": "Nothing, because `optimizer.step()` clears the gradients",
+          "why": "`step()` only reads `.grad`; it doesn't reset it."
+        }
+      ],
+      "correct": 0,
+      "answer": "Without `zero_grad()`, each step uses the sum of the current gradient and every earlier one, so the steps are wrong and grow over time. Accumulation is used on purpose in gradient accumulation: call `backward()` on several small batches (dividing each loss by the number of batches), then `step()` and `zero_grad()` once, to imitate a larger batch.",
+      "followups": [],
+      "learn": [
+        "4.4.2",
+        "4.4.3"
+      ]
+    },
+    {
+      "id": "q-04-412",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What's the difference between `model.eval()` and `torch.no_grad()`? Do you need both?",
+      "answer": "They do different jobs, and for validation and inference I use both.\n\n- **`model.eval()`** switches layers to inference behaviour: Dropout stops dropping activations, and BatchNorm uses its stored running statistics instead of the current batch's. It does not affect gradient tracking.\n- **`torch.no_grad()`** stops autograd recording the graph. That saves memory and time, but changes no layer's behaviour.\n\nWithout `eval()`, predictions are noisy and depend on the rest of the batch. Without `no_grad()`, the numbers are correct but memory use is higher, which can cause out-of-memory errors on a GPU. I call `model.train()` again before the next training epoch.",
+      "checklist": [
+        "eval() changes layer behaviour",
+        "Dropout switched off",
+        "BatchNorm uses running statistics",
+        "eval() doesn't stop gradient tracking",
+        "no_grad() stops graph recording and saves memory",
+        "Use both for validation and inference",
+        "Missing no_grad: correct numbers, more memory",
+        "Switch back with model.train()"
+      ],
+      "followups": [
+        "q-04-413"
+      ],
+      "learn": [
+        "4.4.3",
+        "4.4.2",
+        "4.1.8",
+        "4.1.9"
+      ]
+    },
+    {
+      "id": "q-04-413",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your model contains Dropout layers. Running it twice on the same input sometimes gives a different predicted class, and validation accuracy is lower than expected. What is the most likely cause?",
+      "options": [
+        {
+          "text": "`model.eval()` wasn't called before inference",
+          "why": "Correct. In training mode Dropout randomly zeroes activations on every forward pass."
+        },
+        {
+          "text": "Inference isn't wrapped in `torch.no_grad()`",
+          "why": "That costs memory and time but doesn't change the outputs."
+        },
+        {
+          "text": "`optimizer.zero_grad()` is missing",
+          "why": "That affects training updates, not a forward pass at inference."
+        },
+        {
+          "text": "The input tensor is float32",
+          "why": "float32 is the normal dtype and gives repeatable outputs."
+        }
+      ],
+      "correct": 0,
+      "answer": "In training mode Dropout drops a random set of activations on every call, so identical inputs give different outputs and accuracy suffers. `model.eval()` switches Dropout off and makes BatchNorm use its running statistics.",
+      "followups": [],
+      "learn": [
+        "4.4.3",
+        "4.1.8"
+      ]
+    },
+    {
+      "id": "q-04-414",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "For a 3-class classifier, `logits` has shape (32, 3) and `loss_fn = nn.CrossEntropyLoss()`. Which call is correct?",
+      "options": [
+        {
+          "text": "`loss_fn(logits, labels)`, with `labels` an int64 tensor of class indices, shape (32,)",
+          "why": "Correct. Raw logits first, class indices second."
+        },
+        {
+          "text": "`loss_fn(torch.softmax(logits, dim=1), labels)`",
+          "why": "The loss applies log-softmax itself, so this applies softmax twice. It runs but learns poorly."
+        },
+        {
+          "text": "`loss_fn(logits.argmax(dim=1), labels)`",
+          "why": "argmax gives integer class ids with no gradient; the loss needs a float score per class."
+        },
+        {
+          "text": "`loss_fn(labels, logits)`",
+          "why": "The arguments are swapped: input (logits) first, target second."
+        }
+      ],
+      "correct": 0,
+      "answer": "`nn.CrossEntropyLoss` combines log-softmax and negative log-likelihood, so it expects raw logits of shape (N, C) and, in the usual case, int64 class indices of shape (N,). It also accepts per-class probabilities as targets, but class indices are the standard form.",
+      "followups": [],
+      "learn": [
+        "4.4.3",
+        "4.1.3"
+      ]
+    },
+    {
+      "id": "q-04-415",
+      "topic": "4.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What do `Dataset` and `DataLoader` do in PyTorch?",
+      "answer": "A **`Dataset`** says how to get one sample: it implements `__len__` and `__getitem__(i)`, which returns, for example, a (features, label) pair. `TensorDataset` wraps tensors I already have.\n\nA **`DataLoader`** wraps a Dataset and yields batches: it picks indices, fetches the samples and stacks them into batch tensors. The main options:\n\n- `batch_size`: samples per batch;\n- `shuffle=True` for training, so each epoch sees a new order (not needed for validation);\n- `num_workers`: load batches in parallel worker processes so the GPU isn't waiting for data;\n- `drop_last=True` if a smaller final batch is a problem.\n\nOne pass over the DataLoader is one epoch: 800 samples with `batch_size=32` is 25 batches.",
+      "checklist": [
+        "Dataset: __len__ and __getitem__",
+        "DataLoader stacks samples into batches",
+        "batch_size",
+        "shuffle for training only",
+        "num_workers for parallel loading",
+        "Smaller last batch; drop_last",
+        "One pass is an epoch"
+      ],
+      "followups": [],
+      "learn": [
+        "4.4.3"
+      ]
+    }
+  ]
+}
