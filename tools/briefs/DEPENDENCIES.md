@@ -9,7 +9,7 @@ Module 5's Learning states these in passing; the later modules should explain th
 | Section | Must explain | Used by |
 |---|---|---|
 | 4.2.2, 4.2.4 (RNN, BERT vs GPT) | RNNs pass information one step at a time; BERT uses bidirectional attention with no causal mask, GPT-style decoders use a causal mask | 5.2.1 Learning, q-05-202 |
-| 16.3.3, 16.3.4, 16.5.2, 16.5.3 (serving, KV memory) | Continuous batching; PagedAttention avoiding KV fragmentation; chunked prefill; FP8 KV cache halves its size; KV bytes per token = 2 × layers × KV heads × head dim × bytes (Llama-3.1-8B BF16: 128 KiB; 70B: 320 KiB) | 5.3.3 Learning, q-05-311, q-05-312, q-05-313 |
+
 ## Consistency with Module 1 (Python)
 
 Module 1's answers link only to Module 1 Learning, which states these facts in passing. The later modules should explain them fully and must not contradict them.
@@ -41,10 +41,10 @@ Module 3's answers link to these sections; Module 3's Learning states the classi
 |---|---|---|
 | 15.4.2 (overfitting in fine-tuning) | A LoRA fine-tune on a few hundred examples over many epochs can memorise them: training loss near zero while validation loss rises after a few epochs. Fixes: early stopping on validation loss (keep the best checkpoint), more varied data, fewer trainable parameters (smaller adapter rank), lower learning rate | q-03-109 |
 
-## Needed by Module 13 (Backend for LLM apps)
+## Consistency with Module 16 (Deployment and inference)
 
-Module 13's Learning states these briefly; these sections must explain them fully and not contradict them.
+Module 16's Learning states these in passing; Module 15 must explain them fully and not contradict them.
 
 | Section | Must explain | Used by |
 |---|---|---|
-| 16.5.1 (weight memory) | Weight memory ≈ parameters × bytes per parameter; each server process loads its own copy of a model, so memory = workers × model size plus overhead; prefer few workers per pod and scale pods, or a separate model server | q-13-127 |
+| 15.3.3 (QLoRA) | QLoRA trains LoRA adapters on a frozen base model loaded in 4-bit NF4 (4-bit NormalFloat) with bitsandbytes, with no calibration data; this is for fine-tuning and experiments, while production serving usually uses AWQ, GPTQ or FP8 checkpoints | 16.4 Learning |

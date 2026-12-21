@@ -1,0 +1,3015 @@
+{
+  "module": "16",
+  "items": [
+    {
+      "id": "q-16-101",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is the difference between a Docker image and a container?",
+      "answer": "An **image** is a read-only template: a layered filesystem holding the runtime, my dependencies and my code, plus metadata such as the default command, environment variables and the user. I build it from a Dockerfile, tag it, for example `rag-api:1.4.0`, and push it to a registry.\n\nA **container** is a running instance of an image: the image's layers plus a thin writable layer, with its own processes and network. One image can run as many containers. Anything a container writes to that writable layer disappears when the container is removed, so data that must persist goes in a volume.\n\nContainers share the host's kernel: they're isolated processes, not virtual machines, which is why they start in seconds.",
+      "checklist": [
+        "Image as a read-only, layered template",
+        "Built from a Dockerfile, tagged, pushed to a registry",
+        "Container as a running instance with a writable layer",
+        "Many containers from one image",
+        "Writable layer lost on removal; volumes for persistence",
+        "Shares the host kernel; not a VM"
+      ],
+      "followups": [
+        "q-16-102",
+        "q-16-118"
+      ],
+      "learn": [
+        "16.1.1"
+      ]
+    },
+    {
+      "id": "q-16-102",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your Dockerfile has `COPY . .` followed by `RUN pip install -r requirements.txt`. Every one-line code change triggers a full dependency reinstall during the build. What is the fix?",
+      "options": [
+        {
+          "text": "Copy `requirements.txt` and run `pip install` first, then `COPY . .`",
+          "why": "Correct. The dependency layer stays cached until requirements.txt changes; code edits rebuild only the final layers."
+        },
+        {
+          "text": "Add `--no-cache-dir` to `pip install`",
+          "why": "That keeps pip's download cache out of the image (smaller), but has nothing to do with Docker's layer cache."
+        },
+        {
+          "text": "Build with `docker build --no-cache`",
+          "why": "That disables the layer cache, so every build becomes a full rebuild."
+        },
+        {
+          "text": "Merge every instruction into a single `RUN`",
+          "why": "One big layer means any change rebuilds everything."
+        }
+      ],
+      "correct": 0,
+      "answer": "Docker reuses a cached layer only if its instruction and (for `COPY`) the copied files are unchanged, and once one layer misses, every later layer rebuilds. With `COPY . .` first, any code edit invalidates the copy and therefore the install after it. Ordering instructions from least to most frequently changed keeps the slow dependency layer cached.",
+      "followups": [
+        "q-16-103"
+      ],
+      "learn": [
+        "16.1.1"
+      ]
+    },
+    {
+      "id": "q-16-103",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A Dockerfile installs compilers in one `RUN` and removes them with `apt-get purge` in a later `RUN`. The final image is no smaller. Why?",
+      "options": [
+        {
+          "text": "Layers are additive: the earlier layer still contains the files, and the later layer only hides them",
+          "why": "Correct. Each layer is stored and shipped; deletion in a later layer cannot shrink an earlier one."
+        },
+        {
+          "text": "`apt-get purge` does not actually delete files",
+          "why": "It does delete them, but only in the new layer it creates."
+        },
+        {
+          "text": "The build cache keeps an extra copy inside the image",
+          "why": "The build cache lives on the build machine; it isn't part of the image."
+        },
+        {
+          "text": "Docker re-adds removed packages when the container starts",
+          "why": "Containers start from the image's layers; nothing is reinstalled at start."
+        }
+      ],
+      "correct": 0,
+      "answer": "Every `RUN` produces a layer, and the image is the stack of all of them. Removing files later records a deletion on top, but the bytes still ship in the earlier layer. Install, use and clean up in the **same** `RUN`, or use a multi-stage build so the compilers never reach the final image.",
+      "followups": [],
+      "learn": [
+        "16.1.1",
+        "16.1.2"
+      ]
+    },
+    {
+      "id": "q-16-104",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What does a `.dockerignore` file do?",
+      "options": [
+        {
+          "text": "Excludes paths from the build context, so `COPY` cannot include them",
+          "why": "Correct. Keeps `.git`, `.venv`, `.env` and large data out of the build and the image."
+        },
+        {
+          "text": "Lists files Docker deletes from the container at start-up",
+          "why": "Docker does nothing like that at run time."
+        },
+        {
+          "text": "Excludes files when running `docker push`",
+          "why": "Push uploads image layers; the build context is not involved."
+        },
+        {
+          "text": "Marks layers that should never be cached",
+          "why": "Caching is controlled by instruction order and `--no-cache`, not by `.dockerignore`."
+        }
+      ],
+      "correct": 0,
+      "answer": "`docker build … .` sends the build context (the directory) to the builder. `.dockerignore` excludes paths from it: smaller context and faster builds, no `.env` secrets or gigabytes of weights baked in by `COPY . .`, and changes to unrelated files (such as `.git`) no longer invalidate the cache of `COPY . .`.",
+      "followups": [],
+      "learn": [
+        "16.1.1"
+      ]
+    },
+    {
+      "id": "q-16-105",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "An image has `ENTRYPOINT [\"python\", \"serve.py\"]` and `CMD [\"--port\", \"8000\"]`. What runs with `docker run myimg --port 9000`?",
+      "options": [
+        {
+          "text": "`python serve.py --port 9000`",
+          "why": "Correct. Arguments after the image name replace `CMD` and are appended to `ENTRYPOINT`."
+        },
+        {
+          "text": "`python serve.py --port 8000 --port 9000`",
+          "why": "`docker run` arguments replace `CMD`; they are not added to it."
+        },
+        {
+          "text": "`--port 9000` on its own, which fails",
+          "why": "That happens only when there is no `ENTRYPOINT`: the arguments then replace `CMD` as the whole command."
+        },
+        {
+          "text": "`python serve.py --port 8000`, ignoring the argument",
+          "why": "Arguments are never ignored; they replace `CMD`."
+        }
+      ],
+      "correct": 0,
+      "answer": "`ENTRYPOINT` is the fixed executable; `CMD` supplies default arguments. Anything after the image name in `docker run` replaces `CMD` entirely and is appended to `ENTRYPOINT`. To replace the executable itself, use `docker run --entrypoint`.",
+      "followups": [
+        "q-16-106"
+      ],
+      "learn": [
+        "16.1.1"
+      ]
+    },
+    {
+      "id": "q-16-106",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "`docker stop` on your API container always takes about 10 seconds, and in-flight requests are cut off. The Dockerfile ends with `CMD uvicorn app.main:app --host 0.0.0.0`. What is the most likely cause?",
+      "options": [
+        {
+          "text": "Shell form: `/bin/sh -c` can sit as PID 1 and not forward SIGTERM, so Docker sends SIGKILL after its 10-second grace period",
+          "why": "Correct. Uvicorn never sees SIGTERM, so it can't shut down gracefully."
+        },
+        {
+          "text": "Uvicorn ignores SIGTERM by design",
+          "why": "Uvicorn handles SIGTERM by finishing in-flight requests and exiting."
+        },
+        {
+          "text": "The image has no `HEALTHCHECK`",
+          "why": "Health checks don't affect how a container is stopped."
+        },
+        {
+          "text": "Binding to `0.0.0.0` makes shutdown slow",
+          "why": "The bind address only controls which interfaces accept connections."
+        }
+      ],
+      "correct": 0,
+      "answer": "`docker stop` sends SIGTERM, waits 10 seconds by default, then sends SIGKILL. In shell form the command runs through `/bin/sh -c`, so the shell can be PID 1 and may not pass the signal on (some shells run a lone command directly, but you can't count on it). Use exec form, `CMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\"]`, so Uvicorn is PID 1 and gets the signal; in a wrapper script start the server with `exec`.",
+      "followups": [
+        "q-16-131"
+      ],
+      "learn": [
+        "16.1.1"
+      ]
+    },
+    {
+      "id": "q-16-107",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your Dockerfile has `EXPOSE 8000`. You run `docker run -d myapp`, and `curl localhost:8000` on the host fails. Why?",
+      "options": [
+        {
+          "text": "`EXPOSE` only documents the port; you must publish it with `-p 8000:8000`",
+          "why": "Correct. Publishing maps a host port to the container port."
+        },
+        {
+          "text": "`EXPOSE` only works with `--network host`",
+          "why": "`EXPOSE` doesn't work any differently on other networks; it never publishes."
+        },
+        {
+          "text": "The container needs `--privileged` to open ports",
+          "why": "Privileged mode grants device and kernel access; it has nothing to do with publishing ports."
+        },
+        {
+          "text": "Port 8000 is reserved by Docker",
+          "why": "Docker reserves no such port."
+        }
+      ],
+      "correct": 0,
+      "answer": "`EXPOSE` is metadata. `-p HOST:CONTAINER` publishes: `-p 8080:8000` sends host port 8080 to container port 8000. (`-P` publishes every exposed port to random high host ports.)",
+      "followups": [
+        "q-16-108"
+      ],
+      "learn": [
+        "16.1.1"
+      ]
+    },
+    {
+      "id": "q-16-108",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You run `docker run -p 8000:8000 myapp`. The logs say `Uvicorn running on http://127.0.0.1:8000`, but `curl localhost:8000` from the host gets no response. What is the fix?",
+      "options": [
+        {
+          "text": "Start Uvicorn with `--host 0.0.0.0`",
+          "why": "Correct. Inside the container 127.0.0.1 is the container's own loopback, which published traffic doesn't arrive on."
+        },
+        {
+          "text": "Run with `-p 127.0.0.1:8000:8000`",
+          "why": "That limits which host interface listens; the app inside still only listens on its own loopback."
+        },
+        {
+          "text": "Add `EXPOSE 8000` to the Dockerfile",
+          "why": "`EXPOSE` is documentation and publishes nothing."
+        },
+        {
+          "text": "Switch the app to port 80",
+          "why": "The port number isn't the problem; the bind address is."
+        }
+      ],
+      "correct": 0,
+      "answer": "Uvicorn binds to `127.0.0.1` by default. In a container that is the container's private loopback interface, while published traffic arrives on the container's network interface. Binding to `0.0.0.0` (all interfaces) makes the app reachable through the published port.",
+      "followups": [],
+      "learn": [
+        "16.1.1"
+      ]
+    },
+    {
+      "id": "q-16-109",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What is the difference between `ARG` and `ENV` in a Dockerfile?",
+      "options": [
+        {
+          "text": "`ARG` exists only during the build; `ENV` is also set in every container started from the image",
+          "why": "Correct."
+        },
+        {
+          "text": "`ARG` is the safe place for secrets; `ENV` is for everything else",
+          "why": "Neither is safe: `ARG` values used in a build show up in `docker history`, `ENV` in `docker inspect`."
+        },
+        {
+          "text": "`ENV` exists only during the build; `ARG` persists at run time",
+          "why": "This is the wrong way round."
+        },
+        {
+          "text": "They are identical; `ARG` is the older name",
+          "why": "They have different lifetimes."
+        }
+      ],
+      "correct": 0,
+      "answer": "`ARG` is a build-time variable set with `docker build --build-arg`; it is not in the running container's environment. `ENV` is set during the build and stored in the image, so every container gets it. Secrets belong in neither: pass them at run time, or use a BuildKit secret mount when a build step needs one.",
+      "followups": [
+        "q-16-126"
+      ],
+      "learn": [
+        "16.1.1"
+      ]
+    },
+    {
+      "id": "q-16-111",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "`docker run --gpus all my-llm` fails with `could not select device driver \"\" with capabilities: [[gpu]]`. The host has an NVIDIA GPU and `nvidia-smi` works on the host. What is missing?",
+      "options": [
+        {
+          "text": "The NVIDIA Container Toolkit on the host",
+          "why": "Correct. It is what lets Docker give a container the GPU devices and the host's driver libraries."
+        },
+        {
+          "text": "The CUDA toolkit inside the image",
+          "why": "The error comes from Docker before the container starts; the image's contents aren't involved yet."
+        },
+        {
+          "text": "The NVIDIA driver inside the image",
+          "why": "The driver is never put in the image; it stays on the host."
+        },
+        {
+          "text": "A `devel` CUDA base image",
+          "why": "The base image flavour doesn't affect whether Docker can attach a GPU."
+        }
+      ],
+      "correct": 0,
+      "answer": "The host already has a working driver (`nvidia-smi` works), but Docker has no GPU device driver registered, which is the NVIDIA Container Toolkit's job. Install and configure it, restart Docker, then check with `docker run --rm --gpus all nvidia/cuda:<tag> nvidia-smi`.",
+      "followups": [
+        "q-16-124"
+      ],
+      "learn": [
+        "16.1.2"
+      ]
+    },
+    {
+      "id": "q-16-112",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your GPU service calls the system CUDA libraries (such as cuBLAS) at run time, and nothing is compiled inside the image. Which `nvidia/cuda` flavour fits as the base?",
+      "options": [
+        {
+          "text": "`runtime`",
+          "why": "Correct. It has the CUDA toolkit's shared libraries without the compiler."
+        },
+        {
+          "text": "`devel`",
+          "why": "Adds headers, `nvcc` and static libraries that are only needed to compile: a much larger image for nothing."
+        },
+        {
+          "text": "`base`",
+          "why": "Has only the minimal CUDA runtime, not libraries such as cuBLAS."
+        },
+        {
+          "text": "Any flavour: the host driver provides all CUDA libraries",
+          "why": "The host driver provides the driver library, not the toolkit libraries your code links against."
+        }
+      ],
+      "correct": 0,
+      "answer": "`base` is the bare minimum, `runtime` adds the CUDA toolkit's shared libraries and NCCL, `devel` adds the compiler toolchain. Run on `runtime`; if something must be compiled, do it in a `devel` builder stage and copy the result across.",
+      "followups": [
+        "q-16-124"
+      ],
+      "learn": [
+        "16.1.2"
+      ]
+    },
+    {
+      "id": "q-16-113",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In Compose, `api` has `depends_on: [db]`. Sometimes `api` crashes at start-up with \"connection refused\" from PostgreSQL. Why?",
+      "options": [
+        {
+          "text": "`depends_on` only orders the start; it doesn't wait for PostgreSQL to accept connections",
+          "why": "Correct. Use `condition: service_healthy` with a healthcheck on `db`."
+        },
+        {
+          "text": "Compose starts services in alphabetical order",
+          "why": "Order comes from `depends_on`, not from names."
+        },
+        {
+          "text": "`depends_on` only works together with `links`",
+          "why": "`links` is a legacy option; `depends_on` works on its own."
+        },
+        {
+          "text": "`api` and `db` are on different networks by default",
+          "why": "Compose puts all services on one shared project network by default."
+        }
+      ],
+      "correct": 0,
+      "answer": "Plain `depends_on` starts `db` before `api` but doesn't wait for the database inside it to be ready. Give `db` a healthcheck (`pg_isready`) and use the long form, `depends_on: db: condition: service_healthy`. The app should still retry its connection, because dependencies can restart later.",
+      "followups": [
+        "q-16-130"
+      ],
+      "learn": [
+        "16.1.3"
+      ]
+    },
+    {
+      "id": "q-16-114",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In Compose, `api` uses `postgresql://app:app@localhost:5432/app` and can't connect, though the `db` service is running and healthy. What is the fix?",
+      "options": [
+        {
+          "text": "Use the service name: `postgresql://app:app@db:5432/app`",
+          "why": "Correct. Compose's network DNS resolves service names."
+        },
+        {
+          "text": "Publish the database port with `ports: [\"5432:5432\"]`",
+          "why": "Publishing exposes it to the host; it doesn't change what `localhost` means inside `api`."
+        },
+        {
+          "text": "Set `network_mode: bridge` on both services",
+          "why": "That takes them off the Compose project network, so service-name DNS no longer works."
+        },
+        {
+          "text": "Hard-code the `db` container's IP from `docker inspect`",
+          "why": "Container IPs change when containers are recreated."
+        }
+      ],
+      "correct": 0,
+      "answer": "Inside a container, `localhost` is that container itself. Services on the same Compose network reach each other by service name on the container port: `db:5432`, `http://llm:8001`.",
+      "followups": [],
+      "learn": [
+        "16.1.3"
+      ]
+    },
+    {
+      "id": "q-16-115",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which Compose configuration gives the `llm` service one NVIDIA GPU?",
+      "options": [
+        {
+          "text": "`deploy.resources.reservations.devices` with `driver: nvidia`, `count: 1`, `capabilities: [gpu]`",
+          "why": "Correct. This is Compose's GPU device reservation."
+        },
+        {
+          "text": "`deploy.resources.limits` with `nvidia.com/gpu: 1`",
+          "why": "That resource name is Kubernetes syntax, not Compose."
+        },
+        {
+          "text": "`devices: [\"/dev/nvidia0:/dev/nvidia0\"]`",
+          "why": "Passes one device file but not the driver libraries the NVIDIA Container Toolkit injects."
+        },
+        {
+          "text": "`build.args: {GPU: \"1\"}`",
+          "why": "A build argument is a variable for the build; it reserves no hardware."
+        }
+      ],
+      "correct": 0,
+      "answer": "```yaml\ndeploy:\n  resources:\n    reservations:\n      devices:\n        - driver: nvidia\n          count: 1\n          capabilities: [gpu]\n```\n`capabilities` is required; use either `count` (a number or `all`) or `device_ids`, not both. The host still needs the NVIDIA Container Toolkit.",
+      "followups": [],
+      "learn": [
+        "16.1.3"
+      ]
+    },
+    {
+      "id": "q-16-116",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A container's `HEALTHCHECK` has been failing for an hour and `docker ps` shows `(unhealthy)`. It was started with plain `docker run --restart unless-stopped`. What has Docker done about it?",
+      "options": [
+        {
+          "text": "Nothing beyond marking it unhealthy",
+          "why": "Correct. Restart policies react to the process exiting, not to health status."
+        },
+        {
+          "text": "Restarted it after three failed checks",
+          "why": "Plain Docker never restarts a container because it is unhealthy."
+        },
+        {
+          "text": "Stopped it",
+          "why": "Docker doesn't stop unhealthy containers."
+        },
+        {
+          "text": "Stopped sending it traffic",
+          "why": "Plain Docker has no load balancer to remove it from; that is what a Kubernetes readiness probe does."
+        }
+      ],
+      "correct": 0,
+      "answer": "`HEALTHCHECK` only sets a status (`starting`, `healthy`, `unhealthy`). Compose uses it for `condition: service_healthy`, and monitoring can alert on it, but nothing restarts the container. Kubernetes ignores `HEALTHCHECK` entirely and uses its own probes.",
+      "followups": [
+        "q-16-127"
+      ],
+      "learn": [
+        "16.1.5"
+      ]
+    },
+    {
+      "id": "q-16-117",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your app saves uploaded files to `/app/uploads` inside its container; no volume is mounted. After `docker rm` and starting a new container from the same image, the files are gone. Why?",
+      "options": [
+        {
+          "text": "They were in the old container's writable layer, which was deleted with it; mount a volume at `/app/uploads`",
+          "why": "Correct. Images are read-only; a container's own changes live and die with the container."
+        },
+        {
+          "text": "The image was rebuilt",
+          "why": "Nothing was rebuilt; even so, the image never contained the uploads."
+        },
+        {
+          "text": "Docker clears `/app` every time a container starts",
+          "why": "Docker clears nothing; a new container simply starts from the image again."
+        },
+        {
+          "text": "You should have run `docker commit` before removing it",
+          "why": "That would snapshot the container into a new image: a bad way to keep user data."
+        }
+      ],
+      "correct": 0,
+      "answer": "A container's writes go to its thin writable layer, which is removed with the container. Persistent data goes in a named volume (`-v uploads:/app/uploads`) or a bind mount to a host path, or better, object storage for user uploads in production.",
+      "followups": [],
+      "learn": [
+        "16.1.1",
+        "16.1.4"
+      ]
+    },
+    {
+      "id": "q-16-118",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Walk me through a good Dockerfile for a FastAPI service.",
+      "answer": "- **Base:** a pinned slim image such as `python:3.12-slim`, never `latest`.\n- **Environment:** `PYTHONUNBUFFERED=1` so logs reach `docker logs` straight away.\n- **Dependencies before code:** `COPY requirements.txt`, then `RUN pip install --no-cache-dir -r requirements.txt`, then `COPY . .`. Code edits then reuse the cached dependency layer.\n- **`.dockerignore`** for `.git`, `.venv`, `.env` and data, so secrets and junk stay out.\n- **Non-root:** create a user and switch with `USER`.\n- **Start command:** `EXPOSE 8000` to document the port, and exec-form `CMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]`: `0.0.0.0` so it's reachable through the published port, exec form so Uvicorn receives SIGTERM.",
+      "checklist": [
+        "Pinned slim base image",
+        "Requirements copied and installed before the code",
+        "pip --no-cache-dir",
+        ".dockerignore for .git, .env, data",
+        "Non-root USER",
+        "Exec-form CMD binding 0.0.0.0"
+      ],
+      "followups": [
+        "q-16-121"
+      ],
+      "learn": [
+        "16.1.1"
+      ]
+    },
+    {
+      "id": "q-16-119",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "A container exits a second after `docker run`. How do you find out why?",
+      "answer": "1. `docker ps -a` shows it as `Exited` with an **exit code**. `1` is usually an application error; `137` is 128 + 9, meaning it was killed with SIGKILL, often for running out of memory (`docker inspect` shows `State.OOMKilled`).\n2. `docker logs <container>` shows what it printed, typically a Python traceback: a missing environment variable, an import error, a wrong file path.\n3. If the logs aren't enough, I start the image with a shell instead of the app, `docker run -it --entrypoint sh myimg`, and run the start command by hand to see what's missing.\n4. Common causes: env vars not passed (`-e` or `--env-file`), a file excluded by `.dockerignore`, or a wrong command or module path in `CMD`.",
+      "checklist": [
+        "docker ps -a for status and exit code",
+        "Exit 137 = SIGKILL, often out of memory",
+        "docker logs for the traceback",
+        "docker run with --entrypoint sh to debug interactively",
+        "Common causes: missing env vars or files"
+      ],
+      "followups": [],
+      "learn": [
+        "16.1.1"
+      ]
+    },
+    {
+      "id": "q-16-121",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is a multi-stage build, and why would you use one?",
+      "answer": "A multi-stage build has several `FROM` lines in one Dockerfile. Early stages do the building: install compilers, build wheels or a virtual environment, compile CUDA code. The final stage starts from a clean, small base and copies in only the results with `COPY --from=builder`. Everything else in the builder stage, such as `build-essential`, headers and caches, never reaches the final image.\n\nThe benefits: a smaller image that pulls faster, fewer packages that could carry vulnerabilities, and no build tools for an attacker to use at run time. For GPU images it's the standard way to compile in a CUDA `devel` image and run on the much smaller `runtime` image.",
+      "checklist": [
+        "Several FROM stages in one Dockerfile",
+        "Builder stage has compilers and build tools",
+        "Final stage copies only artefacts with COPY --from",
+        "Smaller, faster-pulling image",
+        "Smaller attack surface",
+        "Compile on CUDA devel, run on runtime"
+      ],
+      "followups": [
+        "q-16-123"
+      ],
+      "learn": [
+        "16.1.2"
+      ]
+    },
+    {
+      "id": "q-16-122",
+      "topic": "16.1",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is Docker Compose, and which commands do you use with it?",
+      "answer": "Compose runs a multi-container application on one host from a single YAML file: for an LLM app, the API, PostgreSQL, Redis and a model server, each a **service** with its image or build, ports, environment, volumes and health check. All services share a network where they reach each other by service name, such as `db:5432`. I use it for local development, demos and single-server deployments; across many machines I'd use Kubernetes.\n\nCommands:\n- `docker compose up -d` starts everything in the background; add `--build` to rebuild images.\n- `docker compose ps` shows status and health.\n- `docker compose logs -f api` follows one service's logs.\n- `docker compose exec api sh` opens a shell inside a service.\n- `docker compose down` removes the containers and network; `down -v` also deletes named volumes.",
+      "checklist": [
+        "Multi-container app on one host from one YAML file",
+        "Services with image, ports, env, volumes",
+        "Shared network, service-name DNS",
+        "For local dev and single-server; Kubernetes for many machines",
+        "up -d, ps, logs, exec, down",
+        "down -v deletes volumes"
+      ],
+      "followups": [
+        "q-16-113",
+        "q-16-130"
+      ],
+      "learn": [
+        "16.1.3"
+      ]
+    },
+    {
+      "id": "q-16-123",
+      "topic": "16.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Your requirements include packages that compile C extensions. Outline a multi-stage Dockerfile for the service and tell me what can go wrong.",
+      "answer": "**Builder stage:** `FROM python:3.12-slim AS builder`, install `build-essential` and any `-dev` headers, create a virtual environment at `/opt/venv`, put it on `PATH`, copy `requirements.txt` and `pip install --no-cache-dir` into the venv.\n\n**Runtime stage:** `FROM python:3.12-slim` again, `COPY --from=builder /opt/venv /opt/venv`, set `PATH`, copy the code, switch to a non-root user, exec-form `CMD`. No compilers end up in the final image. An alternative is `pip wheel` in the builder and installing those wheels in the runtime stage.\n\n**What goes wrong:**\n- **Different bases in the two stages.** A venv records absolute paths and links to its interpreter, so a different Python version or path breaks it. Use the same base and the same path.\n- **Missing shared libraries.** The builder needs headers such as `libpq-dev`; the runtime still needs the library itself, such as `libpq5`. The image builds fine and then fails on import.\n- **Cache order.** Copy the code after installing, or every edit recompiles everything.\n\nI'd verify with a smoke test that imports every compiled package inside the final image, and check the size with `docker history`.",
+      "checklist": [
+        "Builder installs compilers and builds a venv or wheels",
+        "Runtime copies only the venv with COPY --from",
+        "Same base image and path in both stages",
+        "Runtime still needs shared libraries (libpq5 vs libpq-dev)",
+        "Dependencies before code for caching",
+        "Smoke-test imports in the final image"
+      ],
+      "followups": [],
+      "learn": [
+        "16.1.2",
+        "16.1.1"
+      ]
+    },
+    {
+      "id": "q-16-124",
+      "topic": "16.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "You're containerising a GPU inference service built on PyTorch. Which base image do you choose, and what must be true on the host?",
+      "answer": "**Base image.** It depends on what needs CUDA:\n- If the service only uses PyTorch and libraries built on it, a plain `python:3.12-slim` is usually enough, because the Linux CUDA builds of PyTorch from pip bring their own CUDA runtime libraries.\n- If other code expects the system CUDA libraries, I start from an `nvidia/cuda` **`runtime`** image.\n- If something must be compiled with `nvcc` (a custom kernel, a package built from source), I compile it in a **`devel`** builder stage and copy the result into a runtime stage. I never ship `devel`: it's much larger and the compiler isn't needed to serve.\n\n**Host.** The NVIDIA driver lives on the host, never in the image. The host needs the driver and the **NVIDIA Container Toolkit**, and the container must request GPUs: `--gpus all`, or a device reservation in Compose. The driver must be new enough for the CUDA version the image uses; newer drivers run older CUDA versions, not the reverse.\n\n**Check.** `nvidia-smi` inside the container should list the GPU, and `torch.cuda.is_available()` should be `True` before any real traffic.",
+      "checklist": [
+        "PyTorch pip wheels bundle CUDA libraries, so slim base can suffice",
+        "CUDA runtime image when system CUDA libraries are needed",
+        "devel only in a builder stage for compiling",
+        "Driver on the host, never in the image",
+        "NVIDIA Container Toolkit and --gpus all",
+        "Driver new enough for the image's CUDA version",
+        "Verify with nvidia-smi and torch.cuda.is_available()"
+      ],
+      "followups": [],
+      "learn": [
+        "16.1.2"
+      ]
+    },
+    {
+      "id": "q-16-125",
+      "topic": "16.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Where do you keep model weights: inside the Docker image or outside it? Answer for a 7B LLM and for a small embedding model.",
+      "answer": "**Size first.** Weights ≈ parameters × bytes per parameter. A 7B model in BF16 is 7 × 10⁹ × 2 bytes, about 14 GB. A small embedding model is a few hundred MB at most.\n\n**Embedding model: bake it in.** The image grows only a little, the code and model are versioned together as one immutable artefact, and start-up needs no network.\n\n**7B LLM: keep it out.** Baking 14 GB in means slow pushes and slow pulls on every new node, and a new multi-GB layer to push and store whenever the weights, or any layer below them, change. Instead I store the weights in object storage (or a Hub mirror) and load them into a cache that persists on the node or a shared volume, mounted read-only, with `HF_HOME` pointing there. The trade-off is that a cold node must download them first, so I measure cold start as a whole: pull + download + load.\n\n**Either way, reproducibility:**\n- Pin the Hugging Face revision to a commit hash, or use versioned object-storage paths, and check a hash after download.\n- `HF_HUB_OFFLINE=1` in production so nothing is fetched silently.\n- `HF_TOKEN` only as a run-time secret, never in `ENV` or `ARG`.\n- Prefer safetensors over pickled `.bin` files, because unpickling can run arbitrary code.",
+      "checklist": [
+        "Size arithmetic: 7B × 2 bytes ≈ 14 GB",
+        "Bake small models: one immutable artefact",
+        "Large weights out of the image: object storage plus persistent cache",
+        "Cold start = pull + download + load",
+        "Pin revision or versioned path; verify hash",
+        "Token as run-time secret only",
+        "safetensors over pickle"
+      ],
+      "followups": [
+        "q-16-128"
+      ],
+      "learn": [
+        "16.1.4"
+      ]
+    },
+    {
+      "id": "q-16-126",
+      "topic": "16.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "A teammate passed the Hugging Face token with `--build-arg HF_TOKEN=…` so the build could download a gated model, and the image was pushed to a shared registry. What do you do?",
+      "answer": "**Treat the token as leaked.** Build-arg values used by a `RUN` step are recorded in the image history, so anyone who can pull the image can read it with `docker history`; if a build step saved a login to disk, it's in a layer too. Deleting the tag or adding a later layer doesn't remove it. So first I **revoke the token** on Hugging Face and issue a new one.\n\n**Scope it.** Which images and tags were built this way, who can pull from that registry, and whether the token had write access to anything.\n\n**Fix the build.**\n- If a build step really needs the token, use a BuildKit secret mount: `RUN --mount=type=secret,id=hf_token …`, built with `docker build --secret id=hf_token,src=…`. It is never written to a layer.\n- Better for a large model: don't download at build time at all; fetch the weights at deploy time with the token injected as a run-time secret from the orchestrator.\n\n**Clean up and prevent.** Delete the affected images from the registry and rebuild. Keep `.env` in `.dockerignore`, and add secret scanning for images in CI.\n\n**Prove it.** `docker history --no-trunc` and `docker inspect` on the new image show no token, and the old token is rejected by the Hub.",
+      "checklist": [
+        "Treat as leaked: build args visible in docker history",
+        "Revoke and rotate the token first",
+        "Deleting tags or later layers doesn't remove it",
+        "BuildKit secret mount if the build needs it",
+        "Prefer fetching weights at deploy time with a run-time secret",
+        "Delete affected images; secret scanning in CI",
+        "Verify new image history shows no token"
+      ],
+      "followups": [],
+      "learn": [
+        "16.1.1",
+        "16.1.4"
+      ]
+    },
+    {
+      "id": "q-16-127",
+      "topic": "16.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "For a model server, what's the difference between liveness and readiness, and how do you implement the endpoints?",
+      "answer": "**Liveness** asks \"is the process alive and responsive?\"; failing it means restart. **Readiness** asks \"can it serve traffic right now?\"; failing it means stop routing traffic to it, without a restart. A model server is alive but not ready for the whole time it loads weights onto the GPU, which can be minutes, so mixing the two gets it killed mid-load.\n\n**`/health` (liveness):** returns 200 if the event loop answers. No database, no LLM provider, no model call. If it checked dependencies, an outage elsewhere would restart every healthy replica at once.\n\n**`/ready` (readiness):** returns 503 until the model is loaded and a warm-up request has run, then 200. It can also go back to 503 under overload. After some unrecoverable CUDA errors the process can't use the GPU again, so I'd fail liveness too and let it be restarted.\n\n**Implementation:** I load the model in a background task started from the FastAPI lifespan, so `/health` answers immediately and `/ready` reflects a flag set when loading finishes. I never run a real generation per probe, because probes run every few seconds and would compete with users for the GPU.\n\nIn Docker the `HEALTHCHECK` with a long `--start-period` points at `/ready`; in Kubernetes the liveness and readiness probes map to the two endpoints, with a startup probe covering the load time.",
+      "checklist": [
+        "Liveness failure means restart; readiness failure means no traffic",
+        "Model server alive but not ready while loading",
+        "/health cheap with no dependency checks",
+        "/ready 503 until model loaded and warmed up",
+        "Unrecoverable CUDA error should fail liveness",
+        "Background loading from lifespan",
+        "No real generation per probe"
+      ],
+      "followups": [
+        "q-16-129"
+      ],
+      "learn": [
+        "16.1.5",
+        "16.6.3"
+      ]
+    },
+    {
+      "id": "q-16-128",
+      "topic": "16.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Your inference image is 14 GB, and each new GPU node spends many minutes pulling it before the service can start. Make it deploy fast.",
+      "context": "PyTorch service serving a fine-tuned 3B model in BF16. Images are rebuilt on every commit. GPU nodes are added by an autoscaler during traffic peaks.",
+      "answer": "**Clarify and measure.** How long is the pull, and how long from pod start to ready? I want the full cold start (pull + get weights + load) before and after.\n\n**Find what's big.** `docker history` shows each layer's size. Here the likely culprits: the weights (a 3B model in BF16 is 3 × 10⁹ × 2 bytes, about 6 GB), a `devel` CUDA base, build tools, pip's cache, and whatever `COPY . .` dragged in.\n\n**Fix, biggest first:**\n1. **Weights out of the image:** in object storage under a versioned path, downloaded once into a node-local cache or shared volume, so the image no longer carries 6 GB per version.\n2. **Smaller base:** a CUDA `runtime` image, or `python:3.12-slim` since PyTorch's pip wheels bring their CUDA libraries. Compile anything in a `devel` builder stage and copy only the result.\n3. **Multi-stage plus hygiene:** no compilers in the final stage, `pip install --no-cache-dir`, a `.dockerignore` for `.git`, data and weights.\n4. **Layer order:** dependencies before code, so a typical commit changes only a small top layer and nodes that already hold the dependency layers pull just that.\n5. **Pre-pull** the image onto GPU nodes, so a scale-up doesn't wait for it.\n\n**Prove it.** Compare image size, pull time on a fresh node and time-to-ready. If moving the weights out just turned the pull into an equally slow download, the node cache isn't working.",
+      "checklist": [
+        "Measure pull time and full cold start first",
+        "docker history to find large layers",
+        "Weights out: 3B × 2 bytes ≈ 6 GB",
+        "runtime or slim base instead of devel",
+        "Multi-stage, --no-cache-dir, .dockerignore",
+        "Dependencies before code: small top layer per commit",
+        "Pre-pull images onto nodes",
+        "Re-measure; check weights download isn't the new bottleneck"
+      ],
+      "followups": [],
+      "learn": [
+        "16.1.2",
+        "16.1.4",
+        "16.1.1"
+      ]
+    },
+    {
+      "id": "q-16-129",
+      "topic": "16.1",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "After upgrading to a bigger model, new pods take about 6 minutes to load it, and Kubernetes keeps killing them before they ever serve traffic. What's happening, and how do you fix it?",
+      "context": "Liveness probe: HTTP GET `/health`, `initialDelaySeconds: 30`, `periodSeconds: 10`, `failureThreshold: 3`. The model loads in the FastAPI lifespan. No startup or readiness probe.",
+      "answer": "**What's happening.** The model loads inside the FastAPI lifespan, so Uvicorn doesn't answer HTTP until loading ends. The liveness probe starts at 30 s and fails at about 30, 40 and 50 s; after 3 failures the kubelet kills the container, about 50 seconds in, long before the 6-minute load finishes. It restarts, fails again, and ends in `CrashLoopBackOff`. `kubectl describe pod` shows \"Liveness probe failed\" events and a rising restart count.\n\n**Fix.**\n1. **Add a `startupProbe`** on `/health` with `periodSeconds: 10` and `failureThreshold: 48`: 48 × 10 = 480 s, more than the 360 s load plus a margin. Liveness and readiness don't run until it succeeds, and liveness keeps its fast settings afterwards.\n2. **Add a `readinessProbe`** on `/ready`, which returns 200 only once the model is loaded and warmed up, so the Service sends no traffic before then. During a rolling update the old pods keep serving until the new ones are ready.\n3. Keep `/health` dependency-free.\n\nI wouldn't just raise the liveness `initialDelaySeconds` to 400: it's a fixed wait that breaks again the day loading gets slower.\n\n**Also cut the load time:** weights cached on the node, safetensors files.\n\n**Prove it.** Roll out, then check restart count 0, no probe-failure events, and the measured time to Ready against the 480 s limit.",
+      "checklist": [
+        "Liveness kills the pod during load (about 50 s in)",
+        "Evidence: kubectl describe events, restarts, CrashLoopBackOff",
+        "startupProbe: failureThreshold × periodSeconds > load time (48 × 10 = 480 s)",
+        "Startup probe suspends liveness and readiness until it succeeds",
+        "readinessProbe on /ready gates traffic",
+        "Not just a big initialDelaySeconds",
+        "Verify restarts 0 and time to Ready"
+      ],
+      "followups": [],
+      "learn": [
+        "16.6.3",
+        "16.1.5"
+      ]
+    },
+    {
+      "id": "q-16-130",
+      "topic": "16.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Set up Compose for a RAG app with an API, PostgreSQL and a GPU model server. How do you make sure the API starts only once the model is ready?",
+      "answer": "Three services on the default project network, talking by service name: the API connects to `db:5432` and `http://llm:8001`, never `localhost`. Only the API publishes a port to the host.\n\n- **db:** `postgres:16` with a named volume for its data and a healthcheck running `pg_isready`.\n- **llm:** the model server image, a named volume for the weights cache (`HF_HOME` pointing at it), a GPU reservation and a healthcheck on `/ready` with a long `start_period` so failures during loading don't count.\n- **api:** `build: .`, `ports`, `env_file`, and `depends_on` with conditions:\n\n```yaml\ndepends_on:\n  db:\n    condition: service_healthy\n  llm:\n    condition: service_healthy\n```\n\n```yaml\nllm:\n  healthcheck:\n    test: [\"CMD\", \"curl\", \"-f\", \"http://localhost:8001/ready\"]\n    interval: 10s\n    timeout: 5s\n    retries: 3\n    start_period: 600s\n  deploy:\n    resources:\n      reservations:\n        devices:\n          - driver: nvidia\n            count: 1\n            capabilities: [gpu]\n```\n\nThe healthcheck assumes the image contains `curl`; slim images often don't, so use a Python one-liner there. Plain `depends_on` would only order the start. Even with health conditions, the API should retry connections, because a dependency can restart later. `docker compose up -d` starts it all, and `docker compose ps` shows each service's health.",
+      "checklist": [
+        "Service-name DNS, not localhost",
+        "Postgres healthcheck with pg_isready and a named volume",
+        "Model server healthcheck on /ready with long start_period",
+        "GPU device reservation",
+        "depends_on with condition: service_healthy",
+        "App still retries connections"
+      ],
+      "followups": [],
+      "learn": [
+        "16.1.3",
+        "16.1.5"
+      ]
+    },
+    {
+      "id": "q-16-131",
+      "topic": "16.1",
+      "level": "L2",
+      "type": "question",
+      "prompt": "During every deploy, a few users get errors in the middle of a streamed response. How do you make a containerised API shut down gracefully?",
+      "answer": "**How stopping works.** Docker and Kubernetes send SIGTERM, wait a grace period (10 s for `docker stop`, 30 s by default in Kubernetes), then send SIGKILL. Anything still running at SIGKILL is cut off.\n\n**Make sure the app gets SIGTERM.** Exec-form `CMD`, or `exec` in a wrapper script, so the server is PID 1 rather than a shell that may not forward the signal. Uvicorn handles SIGTERM by refusing new connections and waiting for in-flight requests.\n\n**Make the grace period fit the work.** LLM streams can run longer than 30 s, so I raise `terminationGracePeriodSeconds` in Kubernetes (or `docker stop -t`) above the longest response I allow.\n\n**Stop new traffic first.** In Kubernetes, removing the pod from the Service's endpoints and sending SIGTERM happen at about the same time, so a few requests can still arrive after shutdown starts. A short `preStop` sleep gives the endpoint removal time to spread before the server stops accepting connections. Readiness probes make sure new pods only get traffic once ready.\n\n**Prove it.** Run a load test with long streaming requests during a rolling update and count errors; it should be zero.",
+      "checklist": [
+        "SIGTERM, grace period, then SIGKILL (10 s Docker, 30 s Kubernetes)",
+        "Exec form so the server receives SIGTERM",
+        "Server drains in-flight requests",
+        "Grace period longer than the longest stream",
+        "preStop sleep because endpoint removal and SIGTERM race",
+        "Load test during a rollout to verify"
+      ],
+      "followups": [],
+      "learn": [
+        "16.1.1",
+        "16.6.3"
+      ]
+    },
+    {
+      "id": "q-16-201",
+      "topic": "16.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Walk me through a CI/CD pipeline you'd set up for an LLM application.",
+      "answer": "On every pull request: **lint and type checks**, then **unit tests with the LLM mocked**, so they're fast, free and repeatable. If the change touches prompts, model config or retrieval, an **eval gate** runs the golden set and fails the build on a regression.\n\nOn merge to main: **build the Docker image once, tag it with the git SHA** and push it to the registry. **Deploy that image to staging** and run a **smoke test**: health check plus one real end-to-end question. Then **promote the same image** to production, usually through a canary, so a bad release reaches few users. Rollback is redeploying the previous tag.",
+      "checklist": [
+        "Lint and type checks",
+        "Unit tests with the LLM mocked",
+        "Eval gate when prompts, model or retrieval change",
+        "Image built once and tagged with the git SHA",
+        "Staging deploy and smoke test",
+        "Same image promoted, via a canary",
+        "Rollback by redeploying the previous tag"
+      ],
+      "followups": [
+        "q-16-204",
+        "q-16-209"
+      ],
+      "learn": [
+        "16.2.1",
+        "16.2.2"
+      ]
+    },
+    {
+      "id": "q-16-202",
+      "topic": "16.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Why should production deploy `assistant:3f9c2ab` (the git SHA) rather than `assistant:latest`?",
+      "options": [
+        {
+          "text": "`latest` images are not cached by container runtimes, so they start slower",
+          "why": "Caching has nothing to do with the tag name; the problem is that `latest` moves."
+        },
+        {
+          "text": "A SHA tag names one fixed build, so you know what's running, every server runs the same image, and rollback has a target",
+          "why": "Correct. `latest` points at whatever was pushed last, so none of these hold."
+        },
+        {
+          "text": "Registries reject pushes to `latest` after the first one",
+          "why": "Registries happily overwrite `latest`; that's exactly why it's unsafe."
+        },
+        {
+          "text": "SHA tags make the image smaller",
+          "why": "The tag is a label; it doesn't change the image contents."
+        }
+      ],
+      "correct": 1,
+      "answer": "`latest` is just a tag that moves to the most recent push. With immutable tags (the git SHA, never reused), the running version is known, all replicas pull identical bytes, staging and production run the same build, and rolling back means redeploying the previous tag.",
+      "followups": [],
+      "learn": [
+        "16.2.1"
+      ]
+    },
+    {
+      "id": "q-16-204",
+      "topic": "16.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What has to be in place before a release so that rolling it back takes minutes, not hours?",
+      "answer": "**Immutable image tags.** Every build is tagged with its git SHA and old images stay in the registry, so rollback is redeploying the previous known-good tag.\n\n**Prompts and models selected by configuration.** Then rollback is pointing config or a feature flag back to the previous bundle id, with no deploy.\n\n**Data that works with both versions.** A database migration must work with the old and the new code during the release, and a new vector index is built next to the old one, which is kept until the new version is fully promoted.\n\n**A record of what changed.** A prompt changed in a registry isn't undone by redeploying the old image, so I record which pieces each release touched.",
+      "checklist": [
+        "Immutable SHA tags, old images kept in the registry",
+        "Rollback by redeploying the previous tag",
+        "Config or flag rollback to the previous bundle",
+        "Migrations compatible with old and new code",
+        "Old index kept until full promotion",
+        "Know which separately versioned pieces a release changed"
+      ],
+      "followups": [
+        "q-16-218"
+      ],
+      "learn": [
+        "16.2.1",
+        "16.2.3"
+      ]
+    },
+    {
+      "id": "q-16-205",
+      "topic": "16.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your GitHub Actions eval job needs an LLM API key. What is the right way to provide it?",
+      "options": [
+        {
+          "text": "Commit it in a `.env` file that the workflow reads",
+          "why": "Anyone with repository access, and the git history forever, gets the key."
+        },
+        {
+          "text": "Store it as a repository secret and read it in the workflow as `${{ secrets.LLM_API_KEY }}`",
+          "why": "Correct. Secrets are encrypted, masked in logs and not written into the repository."
+        },
+        {
+          "text": "Bake it into the Docker image at build time",
+          "why": "Anyone who can pull the image can extract it, and rotating the key means rebuilding."
+        },
+        {
+          "text": "Put it in the workflow YAML as an `env:` value",
+          "why": "The workflow file is in the repository, so this is the same as committing it."
+        }
+      ],
+      "correct": 1,
+      "answer": "Repository (or environment) secrets are stored encrypted, injected at run time and masked in logs. Note that workflows triggered by pull requests from forks don't receive secrets, so an eval gate needing a key can't run on outside contributions without a maintainer step.",
+      "followups": [],
+      "learn": [
+        "16.2.1",
+        "16.2.2"
+      ]
+    },
+    {
+      "id": "q-16-206",
+      "topic": "16.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Compared with a blue-green deployment, what does a canary release give you?",
+      "options": [
+        {
+          "text": "Faster rollback",
+          "why": "Both roll back fast: blue-green switches traffic back to the old environment, a canary sets its share to zero."
+        },
+        {
+          "text": "The new version reaches a small share of users first, so a bad release hurts few people before it is caught",
+          "why": "Correct. Blue-green moves all traffic at once, so every user meets a bad release together."
+        },
+        {
+          "text": "No need to run the old and new versions at the same time",
+          "why": "Both run old and new side by side; blue-green even keeps two full environments."
+        },
+        {
+          "text": "Statistical proof that the new version is better",
+          "why": "That needs an A/B test sized for the metric; a canary is usually too small to prove a small improvement."
+        }
+      ],
+      "correct": 1,
+      "answer": "Blue-green keeps two full environments and switches all traffic at once: rollback is a quick switch back, but every user meets a bad release together. A canary sends a small share first (for example 5% → 25% → 50% → 100%), compares it with stable over the same window, and drops to zero if a rollback rule fails.",
+      "followups": [],
+      "learn": [
+        "16.2.4"
+      ]
+    },
+    {
+      "id": "q-16-209",
+      "topic": "16.2",
+      "level": "L1",
+      "type": "question",
+      "prompt": "The eval gate passed on the pull request. Why run another eval after deploying to staging?",
+      "answer": "The PR gate tests **the configuration in the repository**. It doesn't test **what we'll actually ship**: the built image with the staging environment variables and secrets, the real vector index, and the wiring of the deployed service.\n\nSo after the image reaches staging I run a **short end-to-end eval through the deployed service's API**, a few golden questions per slice, alongside the smoke test. It catches things like an environment variable pointing at an old index, a missing secret, or a different model name in the staging config.\n\nIf it fails, **promotion to production stops**. If it passes, the **same image** is promoted, so production runs exactly what was tested.",
+      "checklist": [
+        "PR gate tests only the repository's configuration",
+        "Staging tests the deployed image, config, secrets and index",
+        "Short end-to-end eval through the service API",
+        "Examples: wrong env var, old index, missing secret",
+        "Failure stops promotion",
+        "Same image promoted"
+      ],
+      "followups": [
+        "q-16-219"
+      ],
+      "learn": [
+        "16.2.2",
+        "16.2.1"
+      ]
+    },
+    {
+      "id": "q-16-215",
+      "topic": "16.2",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "During a prompt canary, users report that the assistant's tone changes between messages in the same conversation. What is the fix?",
+      "options": [
+        {
+          "text": "Lower the temperature for both versions",
+          "why": "Temperature affects variety within one version; the user is switching between versions."
+        },
+        {
+          "text": "Assign the version by a stable hash of the user or session id instead of per request",
+          "why": "Correct. Sticky assignment keeps each conversation on one version."
+        },
+        {
+          "text": "Shorten the canary to one hour",
+          "why": "Users would still flip between versions during that hour."
+        },
+        {
+          "text": "Run the canary only on new conversations by checking the message count",
+          "why": "Better than nothing, but per-request routing still splits later turns; hash on a stable id."
+        }
+      ],
+      "correct": 1,
+      "answer": "Per-request routing makes a conversation hop between prompts, which confuses users and makes traces hard to read. Hashing a stable user or session id (with a per-rollout salt) keeps each one on a single version, and raising the percentage keeps existing canary users on the canary.",
+      "followups": [],
+      "learn": [
+        "16.2.4"
+      ]
+    },
+    {
+      "id": "q-16-210",
+      "topic": "16.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What exactly would you version when you release a change to an LLM feature, and why version it together?",
+      "answer": "I version **everything that decides the output as one bundle with its own id**: the prompt template id and version, the **pinned dated model snapshot** (not an alias), parameters like temperature and max output tokens, the output schema, tool definitions, and the retrieval setup: embedding model, index version, top-k and reranker.\n\nTogether, because the pieces depend on each other. A prompt tuned for one model behaves differently on another, and query embeddings only match an index built with the same embedding model. Versioned separately, it's easy to ship a combination nobody evaluated.\n\nThen three rules. **Released bundles are immutable**: a change creates a new id, so rollback means pointing back to the old one. **The eval gate runs on the bundle**, and its result is recorded against that id. And **every trace logs the bundle id** and its parts plus the image tag, so any output can be traced to its configuration and a canary can be compared with stable by bundle.",
+      "checklist": [
+        "Prompt id and version",
+        "Pinned dated model snapshot and parameters",
+        "Retrieval setup: embedding model, index, top-k, reranker",
+        "Interdependence of the pieces",
+        "Immutable bundles; rollback to the previous id",
+        "Eval gate result recorded per bundle",
+        "Bundle id logged on every trace"
+      ],
+      "followups": [
+        "q-16-218"
+      ],
+      "learn": [
+        "16.2.3",
+        "6.1.5",
+        "14.4.3"
+      ]
+    },
+    {
+      "id": "q-16-213",
+      "topic": "16.2",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "You've changed the main answering prompt. Walk me through canarying it with automatic rollback.",
+      "answer": "**Before.** The new prompt is a new immutable bundle, say 15 against stable 14, and it has passed the eval gate. I write the rollback rules now, relative to stable over the same window: error and parse-failure rate more than a set margin above stable, p95 latency over the objective, cost per request well above stable, and an online judge pass rate below stable by more than the measured noise once enough requests are judged.\n\n**Routing.** No deploy needed: a feature flag sets the canary percentage, and the app picks the bundle by **hashing the user id**, so each user sticks to one version. Every trace carries the bundle id.\n\n**Ramp.** Start at 5%. A controller checks the rules on a schedule; at each step I wait a fixed period, then go to 25%, 50%, 100%. If a rule fails, it **sets the flag back to 0%** and alerts me. Stable is still live, so rollback takes seconds.\n\n**Watch the user signals too**: refusal rate, answer length, thumbs-down and regenerates, which catch changes the judge may score as fine.\n\n**After.** Failures found go into the golden set; stable is retired only once 15 is fully out.",
+      "checklist": [
+        "New immutable bundle that passed the gate",
+        "Rollback rules written in advance, relative to stable",
+        "Feature flag with sticky per-user hashing",
+        "Bundle id on every trace",
+        "Stepwise ramp with a wait at each step",
+        "Automatic reset to 0%, stable still live",
+        "User signals: refusals, length, thumbs-down",
+        "Failures added to the golden set"
+      ],
+      "followups": [
+        "q-16-214",
+        "q-16-215"
+      ],
+      "learn": [
+        "16.2.4",
+        "16.2.3",
+        "11.5.2"
+      ]
+    },
+    {
+      "id": "q-16-214",
+      "topic": "16.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "The app gets about 2,000 requests a day. Will a 5% canary tell you if the new prompt is 3 points worse on your online judge?",
+      "answer": "Not in any reasonable time. 5% of 2,000 is **100 canary requests a day**. At a pass rate around 90%, one day's 95% interval on 100 judged requests is about **±5.9 points** (1.96 × √(0.9 × 0.1 / 100)), so a 3-point drop is inside the noise.\n\nTo detect 90% → 87% with 5% significance and 80% power, the standard formula gives about **1,770 judged requests per arm**: 7.84 × (0.09 + 0.1131) / 0.03² ≈ 1,769. The canary arm is the bottleneck: at 100 a day that's about **18 days** with equal numbers judged in each arm, or about 3.5 days at a 25% share. Judging every stable request only brings the 5% case down to about 10 days.\n\nSo I treat this canary as a **breakage check**: errors, parse failures, latency and cost show within hours because they jump from near zero. For quality, I rely on the **offline gate**, and for a quality-sensitive change I'd run the canary longer or at a larger share, or use **shadow traffic with pairwise judging** on all requests. And I'd tell the client plainly that a few-point change can't be measured at this traffic.",
+      "checklist": [
+        "100 canary requests a day",
+        "Daily interval about ±5.9 points",
+        "About 1,770 judged requests per arm needed",
+        "About 18 days at 5%, 3.5 at 25%",
+        "Canary as a breakage check",
+        "Offline gate, longer or larger canary, or shadow for quality",
+        "State the limit to the client"
+      ],
+      "followups": [],
+      "learn": [
+        "16.2.4",
+        "11.1.4",
+        "11.5.3"
+      ]
+    },
+    {
+      "id": "q-16-217",
+      "topic": "16.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "You're replacing the LLM behind a support assistant with a different model. Would you use shadow traffic or a canary?",
+      "answer": "Usually **shadow first, then a canary**.\n\nA model swap changes everything at once: formatting, verbosity, refusals, latency. In **shadow**, the new model gets a copy of live requests and users only see the current answers. I measure errors, parse failures, latency and tokens on real inputs, and judge old and new answers side by side offline, with zero user risk. The costs: double LLM calls for the shadowed share, and **tools with side effects must be disabled** in the copy, so agent flows that create tickets can only be partly shadowed.\n\nShadow can't show how **users react**, so once it looks good I run a **canary** with sticky per-user routing, watching errors, latency, cost and thumbs-down against stable, ramping stepwise with automatic rollback.\n\nFor a small, low-risk prompt tweak I'd skip shadow and go straight to a canary after the gate.",
+      "checklist": [
+        "Shadow first, then canary",
+        "Shadow: real inputs, no user risk, pairwise judging",
+        "Shadow doubles calls; side-effecting tools disabled",
+        "Shadow can't measure user reaction",
+        "Canary with sticky routing and automatic rollback",
+        "Small changes go straight to canary"
+      ],
+      "followups": [],
+      "learn": [
+        "16.2.4",
+        "11.5.3"
+      ]
+    },
+    {
+      "id": "q-16-218",
+      "topic": "16.2",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "Quality dropped after a release, so you rolled the app image back to the previous tag. Answers are still bad. What's going on?",
+      "answer": "Something that changed in the release **isn't versioned with the image**, so redeploying the old image didn't undo it.\n\n**Find it.** I compare the bundle ids and component versions in traces from before the release, during it, and now. Typical culprits:\n\n- **The prompt lives in a registry** and was promoted separately; the old image still fetches the new live version.\n- **The model is an alias**, and the provider moved it around the same time, so the traces show a different returned model.\n- **The index or corpus changed**: a re-ingestion or new embedding index that the old code now points at, or the old index was deleted.\n- A **runtime config or feature flag** flipped alongside the deploy.\n\n**Fix.** Point each piece back to its previous version: registry label, pinned snapshot, previous index. Then confirm with the staging eval and live metrics that quality recovered.\n\n**Prevent.** Release one bundle id that names every piece, never delete the old index until the rollout is done, pin dated snapshots, and give registry prompt changes the same gate and logging as code.",
+      "checklist": [
+        "Something not versioned with the image",
+        "Compare bundle and component versions in traces",
+        "Registry prompt, model alias, index or flag as culprits",
+        "Roll back each piece to its previous version",
+        "Confirm recovery with evals and live metrics",
+        "One bundle id; keep the old index; pin snapshots"
+      ],
+      "followups": [],
+      "learn": [
+        "16.2.3",
+        "16.2.1"
+      ]
+    },
+    {
+      "id": "q-16-219",
+      "topic": "16.2",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How would you wire the eval gate into GitHub Actions so it runs only when relevant files change and actually blocks the merge?",
+      "answer": "**Trigger.** The workflow uses `on: pull_request` with a `paths:` filter listing prompts, config, retrieval code and `requirements.txt`, plus `schedule` with a cron line for the nightly full run. GitHub cron schedules run in UTC.\n\n**Run.** The job checks out the code, installs dependencies, and runs the eval script with the API key from `${{ secrets.LLM_API_KEY }}`. The script compares scores with the stored main-branch baseline, applies floors and slice thresholds, and **exits non-zero on failure**, which fails the job. It uploads the outputs and flipped cases as an artifact for the reviewer.\n\n**Block.** In branch protection I make the check **required**. One catch: if a required workflow is skipped by its path filter, the check stays pending and the PR can't merge. So I either make an always-running job the required one, skipping the expensive part inside it when no relevant file changed, or require only always-running checks.\n\n**Forks.** Workflows from forked PRs don't receive secrets, so outside contributions need a maintainer to run the gate on an internal branch.",
+      "checklist": [
+        "`pull_request` with a `paths:` filter",
+        "`schedule` cron for nightly, in UTC",
+        "API key from repository secrets",
+        "Non-zero exit fails the job; artifacts uploaded",
+        "Required status check in branch protection",
+        "Skipped required checks stay pending",
+        "No secrets for forked PRs"
+      ],
+      "followups": [],
+      "learn": [
+        "16.2.2",
+        "16.2.1"
+      ]
+    },
+    {
+      "id": "q-16-301",
+      "topic": "16.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "In vLLM, what does `--gpu-memory-utilization 0.9` control?",
+      "options": [
+        {
+          "text": "The fraction of each GPU's memory this vLLM instance may use, for weights, activations and KV cache together",
+          "why": "Correct. It is a memory budget; whatever is left after weights and activations becomes the KV cache."
+        },
+        {
+          "text": "The share of the GPU's compute the scheduler tries to keep busy",
+          "why": "It limits memory, not compute; vLLM has no compute-utilisation target."
+        },
+        {
+          "text": "The fraction of the memory left after loading the weights that is reserved for the KV cache",
+          "why": "The fraction applies to the whole GPU's memory; the KV cache gets what remains of that budget after weights and activations."
+        },
+        {
+          "text": "A limit above which vLLM returns idle memory to other processes",
+          "why": "vLLM pre-allocates the KV cache at startup and keeps it; idle memory is not given back."
+        }
+      ],
+      "correct": 0,
+      "answer": "`--gpu-memory-utilization` (default 0.9) is the fraction of each GPU's memory the vLLM instance may use. At startup vLLM loads the weights, measures peak activation memory with a profiling pass, and pre-allocates the rest of the budget as KV cache. That is why `nvidia-smi` shows about 90% used with no traffic. Raising the fraction gives more KV room and more concurrent sequences; two instances on one GPU must split it.",
+      "followups": [
+        "q-16-305"
+      ],
+      "learn": [
+        "16.3.1",
+        "16.5.2"
+      ]
+    },
+    {
+      "id": "q-16-302",
+      "topic": "16.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What does continuous batching change compared with static batching?",
+      "options": [
+        {
+          "text": "The batch is re-formed at every decode step: finished sequences leave and waiting requests join",
+          "why": "Correct. Iteration-level scheduling keeps the batch full instead of waiting for the longest sequence."
+        },
+        {
+          "text": "Requests of similar prompt length are grouped so less padding is needed",
+          "why": "That is a refinement of static batching; the batch still runs until its longest sequence finishes."
+        },
+        {
+          "text": "Requests are processed one at a time without pausing between them",
+          "why": "That is no batching at all; throughput would fall because each weight read would serve one sequence."
+        },
+        {
+          "text": "Long prompts are split into chunks so they don't stall other users",
+          "why": "That is chunked prefill, a separate scheduling feature that works alongside continuous batching."
+        }
+      ],
+      "correct": 0,
+      "answer": "With static batching, sequences that finish early leave idle slots until the longest one ends, and new requests wait for the whole batch. Continuous batching makes the scheduling decision at every step: a finished sequence leaves at once and frees its KV memory, and a waiting request joins at the next step. The batch stays full, so throughput rises, and under load new requests start sooner, so TTFT falls.",
+      "followups": [
+        "q-16-310",
+        "q-16-311"
+      ],
+      "learn": [
+        "16.3.3"
+      ]
+    },
+    {
+      "id": "q-16-303",
+      "topic": "16.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "What problem does PagedAttention mainly solve?",
+      "options": [
+        {
+          "text": "GPU memory wasted when each request's KV cache is reserved as one contiguous region sized for the maximum length",
+          "why": "Correct. Fixed-size blocks allocated on demand remove the reservation waste and fragmentation."
+        },
+        {
+          "text": "The cost of attention growing with the square of the prompt length",
+          "why": "The attention arithmetic is unchanged; PagedAttention changes how the KV cache is stored."
+        },
+        {
+          "text": "The number of bytes the KV cache needs per token",
+          "why": "Per-token size is set by the model's shape and storage type (GQA, FP8 KV cache); paging removes waste around it."
+        },
+        {
+          "text": "Moving model weights between CPU and GPU when the model doesn't fit",
+          "why": "That is offloading, which has nothing to do with how the KV cache is laid out."
+        }
+      ],
+      "correct": 0,
+      "answer": "Before paging, a serving system reserved a contiguous region per request for its maximum length, so short answers left most of it unused and free memory broke into gaps. PagedAttention stores the KV cache in fixed-size blocks, maps each sequence's blocks through a block table, and allocates a block only when the previous one is full. Waste drops to at most one partly filled block per sequence, so more sequences fit and throughput rises.",
+      "followups": [
+        "q-16-309"
+      ],
+      "learn": [
+        "16.3.4"
+      ]
+    },
+    {
+      "id": "q-16-304",
+      "topic": "16.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A developer wants to try Llama 3.1 8B on their laptop and call it from a Python script with the OpenAI SDK. Which set-up fits best?",
+      "options": [
+        {
+          "text": "Ollama: `ollama pull llama3.1:8b`, then point the SDK at `http://localhost:11434/v1`",
+          "why": "Correct. Ollama runs a quantised model locally with one command and offers an OpenAI-compatible endpoint on port 11434."
+        },
+        {
+          "text": "vLLM with `--tensor-parallel-size 2`",
+          "why": "Tensor parallelism splits a model across two GPUs in a server; a laptop trial needs neither."
+        },
+        {
+          "text": "Ollama, with the SDK pointed at `http://localhost:8000/v1`",
+          "why": "Ollama listens on port 11434 by default; 8000 is vLLM's default port."
+        },
+        {
+          "text": "TensorRT-LLM, after building an engine for the laptop's GPU",
+          "why": "TensorRT-LLM needs an NVIDIA GPU and an engine build step; it is for optimised production serving, not a quick local trial."
+        }
+      ],
+      "correct": 0,
+      "answer": "Ollama is built for this: one install, `ollama pull` downloads a quantised GGUF model, and the server on `localhost:11434` serves both its native API and an OpenAI-compatible `/v1` endpoint, so the script only changes `base_url`. It runs on a laptop GPU, Apple Silicon or the CPU.",
+      "followups": [
+        "q-16-307"
+      ],
+      "learn": [
+        "16.3.2"
+      ]
+    },
+    {
+      "id": "q-16-305",
+      "topic": "16.3",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "`vllm serve meta-llama/Llama-3.1-8B-Instruct` on a 24 GB L4 fails at startup: the model's maximum sequence length (131072) is larger than the number of tokens the KV cache can hold. What is the most direct fix?",
+      "options": [
+        {
+          "text": "Set `--max-model-len` to what the application needs, such as 8192",
+          "why": "Correct. The check is whether one sequence of the maximum length fits in the KV cache; a shorter limit fits."
+        },
+        {
+          "text": "Set `--tensor-parallel-size 2` on the same single GPU",
+          "why": "Tensor parallelism needs as many GPUs as its size; one GPU cannot run a size of 2."
+        },
+        {
+          "text": "Lower `--gpu-memory-utilization` to 0.5",
+          "why": "That shrinks the budget, leaving even less room for the KV cache."
+        },
+        {
+          "text": "Add `--max-num-seqs 1`",
+          "why": "That caps concurrency, but one 128k-token sequence alone needs 16 GiB of cache, more than the roughly 4 GB left after 16 GB of weights."
+        }
+      ],
+      "correct": 0,
+      "answer": "The 8B model's BF16 weights take about 16 GB. With the default 0.9 budget (21.6 GB) and some overhead, roughly 4 GB, about 31,000 tokens, is left for the KV cache. The default `--max-model-len` comes from the model config, 128k tokens, and one such sequence needs 128 KiB × 131,072 = 16 GiB, so vLLM refuses to start. Setting `--max-model-len 8192` fits; quantised weights or an FP8 KV cache buy more room.",
+      "followups": [
+        "q-16-507"
+      ],
+      "learn": [
+        "16.3.1",
+        "16.5.2"
+      ]
+    },
+    {
+      "id": "q-16-306",
+      "topic": "16.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is vLLM, and how would your application call a model served with it?",
+      "answer": "vLLM is an open-source, high-throughput serving engine for LLMs. It loads an open-weight model onto the GPU and serves many concurrent requests efficiently, thanks to continuous batching and PagedAttention.\n\nI start it with `vllm serve <model>`, plus flags such as `--max-model-len`, `--gpu-memory-utilization` and `--tensor-parallel-size` for multiple GPUs. It runs an **OpenAI-compatible** HTTP server, on port 8000 by default, with `/v1/chat/completions`, `/health` and `/metrics`.\n\nSo the application uses the normal OpenAI SDK with `base_url=\"http://<host>:8000/v1\"` and the served model name. Switching between a hosted API and self-hosting then needs only configuration changes, not new client code.",
+      "checklist": [
+        "High-throughput open-source serving engine",
+        "Continuous batching and PagedAttention",
+        "`vllm serve <model>` with key flags",
+        "OpenAI-compatible server on port 8000",
+        "Call with the OpenAI SDK by changing `base_url`"
+      ],
+      "followups": [
+        "q-16-312"
+      ],
+      "learn": [
+        "16.3.1"
+      ]
+    },
+    {
+      "id": "q-16-307",
+      "topic": "16.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "When would you use Ollama, and when vLLM?",
+      "answer": "**Ollama** is for running a model on one machine with almost no setup: `ollama pull` and `ollama run`, quantised GGUF models, works on a laptop, a Mac or a CPU-only box, with a REST API and an OpenAI-compatible endpoint on port 11434. I use it for development, demos and single-user or small internal tools.\n\n**vLLM** is for multi-user production on GPU servers. Continuous batching and paged KV memory keep many requests in one batch, it splits big models across GPUs with tensor parallelism, and it exposes Prometheus metrics for scaling and monitoring.\n\nOllama can run a few requests in parallel, but each parallel slot reserves its own context memory and it isn't built for high-concurrency throughput. Because both speak the OpenAI API, I can prototype on Ollama and move to vLLM by changing the base URL and model name.",
+      "checklist": [
+        "Ollama: one machine, minimal setup, GGUF",
+        "Ollama for dev, demos, small or single-user tools",
+        "vLLM for multi-user production on GPUs",
+        "vLLM: batching, paged KV, tensor parallelism, metrics",
+        "Ollama parallel slots each reserve context memory",
+        "Both OpenAI-compatible, easy to switch"
+      ],
+      "followups": [
+        "q-16-314"
+      ],
+      "learn": [
+        "16.3.2",
+        "16.3.1"
+      ]
+    },
+    {
+      "id": "q-16-308",
+      "topic": "16.3",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Besides vLLM and Ollama, which LLM serving options do you know, and how would you choose between them?",
+      "answer": "- **Hugging Face TGI:** Hugging Face's serving server with an OpenAI-compatible chat endpoint; I'd check how actively it is maintained before starting something new on it.\n- **NVIDIA TensorRT-LLM:** builds optimised engines for NVIDIA GPUs, usually deployed behind Triton Inference Server; more setup, NVIDIA only.\n- **SGLang:** an open-source engine in the same space as vLLM, known for its prefix-reuse cache (RadixAttention).\n- **llama.cpp:** C/C++ inference for GGUF models on CPUs, Macs and GPUs; `llama-server` gives an OpenAI-compatible API.\n\nTo choose, I start from constraints: which GPUs (or none), which models and quantisation formats must be supported, and what the team can operate. Then I shortlist two and load-test them on our own prompt and output lengths against our latency targets, instead of trusting published benchmarks.",
+      "checklist": [
+        "TGI: Hugging Face's server",
+        "TensorRT-LLM with Triton: NVIDIA-only, more setup",
+        "SGLang: vLLM-like, prefix-reuse cache",
+        "llama.cpp: GGUF on CPU, Mac or GPU",
+        "Choose by hardware, models, team",
+        "Load-test on own workload, not published benchmarks"
+      ],
+      "followups": [],
+      "learn": [
+        "16.3.1"
+      ]
+    },
+    {
+      "id": "q-16-309",
+      "topic": "16.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Explain how PagedAttention works and what it makes possible.",
+      "answer": "**Problem.** A sequence's KV cache grows a token at a time and its final length is unknown. Reserving one contiguous region per request for the maximum length wastes most of it on short answers, and fragments free memory. For Llama-3.1-8B, a request reserved for 8,192 tokens that stops at 500 holds about 0.94 GiB it never uses.\n\n**Mechanism.** Like OS paging: the cache is a pool of fixed-size blocks, each holding keys and values for a fixed number of tokens, such as 16. Each sequence has a **block table** mapping its logical blocks to physical blocks anywhere in GPU memory. A block is allocated only when the previous one fills, so waste is at most one partly filled block per sequence. The attention kernel reads keys and values through the block table.\n\n**What it enables:**\n- **More concurrent sequences** in the same memory, so bigger batches and more throughput.\n- **Sharing:** requests with the same prompt prefix point at the same blocks, which is how prefix caching skips prefill; multiple samples share prompt blocks with copy-on-write.\n- **Preemption:** when no block is free, the scheduler pauses some requests, frees their blocks and recomputes them later.\n\nIt doesn't shrink the per-token size; GQA and an FP8 KV cache do that.",
+      "checklist": [
+        "Contiguous max-length reservation wastes memory",
+        "Fixed-size blocks, like OS pages",
+        "Block table per sequence, allocate on demand",
+        "Waste at most one partial block",
+        "Prefix sharing and copy-on-write",
+        "Preemption when blocks run out",
+        "Doesn't change per-token KV size"
+      ],
+      "followups": [
+        "q-16-316"
+      ],
+      "learn": [
+        "16.3.4"
+      ]
+    },
+    {
+      "id": "q-16-310",
+      "topic": "16.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How do you decide how many concurrent sequences one vLLM replica should run?",
+      "answer": "It's a trade-off, so I start from what it trades.\n\n**More sequences, more throughput.** Decode is memory-bandwidth-bound: each step reads all the weights once, whether it serves 1 sequence or 50, so a bigger batch shares that read and total tokens per second rise.\n\n**More sequences, slower streams.** Each step also reads every sequence's KV cache and does more arithmetic, so it takes longer, and each user gets one token per step: time per output token (TPOT) rises. Past a point the GPU is compute-bound or the KV cache is full; throughput flattens and new requests only queue, so TTFT climbs steeply.\n\n**Choosing the point.** I agree latency targets with the product, such as p95 TTFT and p95 TPOT. Then I load-test one replica with realistic prompt and output lengths, ramping the load. The highest load that still meets both targets is the replica's capacity. I cap concurrency there with `--max-num-seqs` and add replicas for more users.\n\nFor offline batch jobs I'd push to maximum throughput instead, since per-request latency hardly matters there.",
+      "checklist": [
+        "Weights read once per step, shared by the batch",
+        "Bigger batch: longer steps, higher TPOT per user",
+        "Saturation: throughput flattens, queueing raises TTFT",
+        "Latency targets agreed with product (p95 TTFT, TPOT)",
+        "Load test to find highest load meeting targets",
+        "Cap with `--max-num-seqs`, scale out with replicas",
+        "Batch jobs favour throughput"
+      ],
+      "followups": [
+        "q-16-311"
+      ],
+      "learn": [
+        "16.3.3",
+        "5.3.1",
+        "5.3.2"
+      ]
+    },
+    {
+      "id": "q-16-311",
+      "topic": "16.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What is chunked prefill, and what problem does it solve?",
+      "answer": "**Problem.** With continuous batching, a new request's prefill shares steps with users who are already streaming. Prefill of a long prompt, say 10,000 tokens, is a large compute job. If one step processes it all, every streaming user waits for that step, and their output stalls visibly.\n\n**Chunked prefill** splits the prompt's prefill into chunks and processes one chunk per step, alongside the running sequences' decode tokens, within a per-step token budget (`--max-num-batched-tokens` in vLLM). Running decodes are fitted first, and prefill chunks fill the rest of the budget.\n\n**Effects:**\n- Smoother inter-token latency for users already streaming.\n- Better GPU use, because compute-heavy prefill is mixed with memory-bound decode in the same step.\n- The long request's own TTFT can rise a little, since its prefill is spread over several steps.\n\nThe budget is the tuning knob: larger favours TTFT, smaller favours smooth streaming. Recent vLLM versions enable chunked prefill by default; older ones use `--enable-chunked-prefill`, so I'd check the version's docs.",
+      "checklist": [
+        "Long prefill stalls running decodes",
+        "Split prefill into chunks within a per-step token budget",
+        "Decode tokens scheduled first",
+        "Smoother inter-token latency",
+        "Mixes compute-bound and memory-bound work",
+        "Long prompt's TTFT can rise slightly",
+        "Budget trades TTFT against smoothness"
+      ],
+      "followups": [],
+      "learn": [
+        "16.3.3",
+        "5.3.1"
+      ]
+    },
+    {
+      "id": "q-16-312",
+      "topic": "16.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "A model doesn't fit on one GPU. How does vLLM serve it across several, and what do you watch for?",
+      "answer": "I'd use **tensor parallelism**: `--tensor-parallel-size N` splits each layer's weight matrices across N GPUs. Every GPU computes its slice of each layer, and the GPUs exchange partial results at every layer. Weights and KV cache are divided between them: Llama-3.1-70B in BF16 is about 140 GB, so 4 × 80 GB GPUs hold about 35 GB of weights each, with the rest of each budget for KV cache.\n\nWhat I watch:\n\n- **Interconnect.** The exchange happens many times per token, so the GPUs need a fast link such as NVLink. I keep tensor parallelism inside one server; across servers, pipeline parallelism (`--pipeline-parallel-size`, each group of GPUs runs a range of layers) is the usual choice.\n- **Valid sizes.** Usually 2, 4 or 8, and the model's attention heads must divide evenly by it.\n- **Memory, not just fit.** Two 80 GB GPUs can hold 140 GB of BF16 weights but leave almost nothing for the KV cache, so I size for weights plus cache, or quantise to FP8 and fit on two.\n- **Replicas versus a bigger split.** If the model already fits, more replicas are usually simpler than splitting it further for more capacity; I'd decide by load test.",
+      "checklist": [
+        "`--tensor-parallel-size` splits each layer across GPUs",
+        "Weights and KV cache divided between GPUs",
+        "Needs fast interconnect, keep within one node",
+        "Pipeline parallelism across nodes",
+        "Size 2/4/8, divides attention heads",
+        "Size for weights plus KV, not weights alone",
+        "Replicas vs larger split decided by load test"
+      ],
+      "followups": [],
+      "learn": [
+        "16.3.1",
+        "16.5.2"
+      ]
+    },
+    {
+      "id": "q-16-313",
+      "topic": "16.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What is speculative decoding, and when does it help?",
+      "answer": "**Idea.** Decode reads all the model's weights to produce each token, so at low load the GPU's arithmetic units sit mostly idle. Speculative decoding spends that idle compute. A cheap proposer, such as a small draft model from the same family or n-gram matching against the prompt, guesses the next few tokens. The large model checks all the guesses in **one** forward pass, keeps the ones it agrees with and adds one token of its own, so each expensive pass can yield several tokens.\n\n**Quality.** With the proper acceptance rule, the output follows the large model's distribution, so answers are as good as without it. It is a latency optimisation, not an approximation.\n\n**When it helps:** light load or latency-sensitive single streams, and output that is easy to predict, such as code or text that copies from the prompt, where many guesses are accepted.\n\n**When it doesn't:** under heavy batching the GPU's compute is already busy, so the extra verification work competes with other users and the gain shrinks or disappears. Low acceptance rates waste the draft work.\n\nThe configuration has changed across vLLM versions, so I'd follow the docs of our version and measure TPOT and throughput on real traffic with and without it.",
+      "checklist": [
+        "Proposer guesses several tokens",
+        "Large model verifies all guesses in one pass",
+        "Uses idle compute in memory-bound decode",
+        "Output distribution unchanged",
+        "Helps at light load, predictable text",
+        "Gain shrinks under heavy batching or low acceptance",
+        "Measure on real traffic"
+      ],
+      "followups": [],
+      "learn": [
+        "16.3.3",
+        "5.3.1"
+      ]
+    },
+    {
+      "id": "q-16-314",
+      "topic": "16.3",
+      "level": "L2",
+      "type": "question",
+      "prompt": "A bank wants an LLM assistant hosted on-premises in an air-gapped network. How do you choose the serving stack and get the model in?",
+      "answer": "**Clarify:** how many users and requests at peak, what GPUs they have or will buy (or CPU only), which model and context length, and their security rules for images and files.\n\n**Choosing the engine:**\n- A handful of users, no data-centre GPUs, or a pilot on one machine: **Ollama** (or llama.cpp) with a GGUF model.\n- Many concurrent users on GPU servers: **vLLM**, for continuous batching, paged KV memory, tensor parallelism and Prometheus metrics. **TGI** fills a similar role in the Hugging Face ecosystem.\nAll of them offer an OpenAI-compatible API, so the application code doesn't change.\n\n**Getting it in with no internet:**\n1. Mirror the container images into the bank's internal registry.\n2. Download the weights on a connected machine, transfer them with checksums, and load from a local path: `vllm serve /models/<name>`, or `FROM ./model.gguf` in an Ollama Modelfile.\n3. Stop libraries calling out, for example `HF_HUB_OFFLINE=1`.\n4. Confirm the model's licence allows the bank's use.\n\n**Operate:** no Ollama server exposed without an authenticating proxy, since it has no authentication; metrics and logs stay inside the network. I'd size GPUs with the memory arithmetic and confirm with a load test on their hardware.",
+      "checklist": [
+        "Clarify users, hardware, model, security rules",
+        "Ollama for small or single-machine; vLLM for multi-user GPUs",
+        "OpenAI-compatible API keeps app code unchanged",
+        "Mirror images to internal registry",
+        "Transfer weights with checksums, load from local path",
+        "Offline mode such as `HF_HUB_OFFLINE=1`",
+        "Check model licence",
+        "Auth proxy in front; size and load-test on site"
+      ],
+      "followups": [],
+      "learn": [
+        "16.3.2",
+        "16.3.1",
+        "16.5.2"
+      ]
+    },
+    {
+      "id": "q-16-316",
+      "topic": "16.3",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "p99 time to first token on our vLLM server doubled this week while time per output token barely changed. How do you investigate?",
+      "context": "If asked: one H100 serving an 8B model with vLLM; traffic grew this week after a new team started using the assistant.",
+      "answer": "TTFT is queueing plus prefill, so I look for more waiting or more prefill work.\n\n**Clarify what changed:** traffic volume, prompt lengths (a new feature adding documents?), the system prompt, or the vLLM version and flags.\n\n**Find the broken stage in metrics and logs:**\n1. **Queueing:** waiting requests above zero at peaks means the replica is at capacity.\n2. **KV cache full:** cache usage near 100% and preemption warnings or a rising preemption counter. Preempted requests are recomputed, which hurts the tail most.\n3. **Prefill load:** the prompt-length distribution has grown, so each request needs more prefill and holds more cache.\n4. **Prefix-cache hit rate fell:** for example, someone put a timestamp at the top of the system prompt, so every request now prefills it from scratch.\n\n**Fix by cause:**\n- At capacity: add a replica, or autoscale on waiting requests.\n- Cache pressure: cap output length, lower `--max-model-len` to what the product needs, use an FP8 KV cache if evaluations hold, or raise `--gpu-memory-utilization` if there's headroom; lower `--max-num-seqs` if preemption is thrashing.\n- Long prompts: keep chunked prefill on and tune its token budget; trim retrieved context.\n- Prefix cache: make the static prefix identical again.\n\n**Prove it:** replay this week's traffic in a load test and check p99 TTFT is back under target with preemptions near zero.",
+      "checklist": [
+        "TTFT = queueing + prefill",
+        "Clarify what changed",
+        "Check waiting requests and capacity",
+        "KV cache full and preemption",
+        "Prompt-length growth",
+        "Prefix-cache hit rate",
+        "Fixes matched to cause",
+        "Load-test replay to verify p99 TTFT"
+      ],
+      "followups": [],
+      "learn": [
+        "16.3.4",
+        "16.3.3",
+        "16.3.1",
+        "5.3.2"
+      ]
+    },
+    {
+      "id": "q-16-317",
+      "topic": "16.3",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "We prototyped a contract-QA assistant on Ollama. With long contracts the answers miss clauses that are clearly in the retrieved context, though short documents work fine. What do you suspect?",
+      "answer": "**Suspect: the context window.** Ollama's default context length is small and has changed between versions. When the prompt (system prompt plus retrieved clauses plus question) is longer, Ollama cuts it to fit and only logs a warning. The model never sees part of the context, so it answers as if those clauses weren't there. Short documents fit, which matches the symptom.\n\n**Confirm:**\n- Look for the truncation warning in the server log.\n- On a fresh request, compare the response's `prompt_eval_count`, the prompt tokens evaluated, with the token count I expect for what I sent; truncation caps it near the context length.\n\n**Fix:**\n- Set `num_ctx` large enough for system prompt, context, question and answer: per request in `options`, in a Modelfile (`PARAMETER num_ctx 16384`), or server-wide with `OLLAMA_CONTEXT_LENGTH` in recent versions.\n- A bigger context needs more KV-cache memory. Check `ollama ps` that the model still runs fully on the GPU; a partial CPU split would be much slower.\n- Keep retrieval tight, top chunks only, so the prompt stays within the window anyway.\n\n**Prove it:** `prompt_eval_count` now matches, and a small evaluation set of long-contract questions whose answers sit late in the context now passes.\n\nIf this moves to many users, I'd plan on vLLM, where `--max-model-len` is explicit and an over-long prompt is rejected with an error rather than truncated.",
+      "checklist": [
+        "Default context window small, prompt truncated",
+        "Truncation only logged as a warning",
+        "Check `prompt_eval_count` and server log",
+        "Set `num_ctx` (request, Modelfile, or server-wide)",
+        "More context needs more memory; check GPU fit",
+        "Verify with long-document eval questions",
+        "vLLM for multi-user production"
+      ],
+      "followups": [],
+      "learn": [
+        "16.3.2",
+        "16.3.1"
+      ]
+    },
+    {
+      "id": "q-16-401",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is quantization, and why would you quantize an LLM before deploying it?",
+      "answer": "Quantization stores the weights in fewer bits. Normally each weight is a 16-bit float, 2 bytes. Quantized, it is an 8-bit or 4-bit integer plus a **scale** (and often a zero point), shared by a group of weights, that maps it back to an approximate value.\n\nWhy do it:\n\n- **Memory:** an 8B model is 16 GB in BF16, 8 GB at 8-bit, about 4 GB plus overhead at 4-bit. That fits a bigger model on a GPU, or leaves more room for the KV cache and more concurrent requests.\n- **Speed:** decode is memory-bandwidth-bound, so reading fewer bytes per token usually makes it faster.\n- **Cost:** a cheaper GPU, or one GPU instead of two.\n\nThe price is some quality, which I measure on my own eval set.",
+      "checklist": [
+        "Fewer bits per weight",
+        "Scale (and zero point) maps integers back",
+        "8B model: 16 GB, 8 GB, about 4 GB",
+        "Memory saving: bigger model or more KV cache",
+        "Faster decode: memory-bandwidth-bound",
+        "Quality cost, measured on own eval set"
+      ],
+      "followups": [
+        "q-16-402",
+        "q-16-404",
+        "q-16-416"
+      ],
+      "learn": [
+        "16.4.1",
+        "16.4.4"
+      ]
+    },
+    {
+      "id": "q-16-402",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Roughly how much memory do the weights of a 7B-parameter model need when quantized to 4 bits?",
+      "options": [
+        {
+          "text": "About 14 GB",
+          "why": "That is BF16: 7 × 10⁹ × 2 bytes."
+        },
+        {
+          "text": "About 7 GB",
+          "why": "That is 8-bit: 7 × 10⁹ × 1 byte."
+        },
+        {
+          "text": "About 3.5 GB plus a little overhead, so roughly 4 GB",
+          "why": "Correct. 7 × 10⁹ × 0.5 bytes = 3.5 GB, plus scales, zero points and any layers kept in 16-bit."
+        },
+        {
+          "text": "About 875 MB",
+          "why": "That would be 1 bit per weight (7 × 10⁹ / 8 bytes)."
+        }
+      ],
+      "correct": 2,
+      "answer": "4 bits is half a byte, so 7 × 10⁹ × 0.5 = 3.5 × 10⁹ bytes = 3.5 GB. Real checkpoints are a bit larger because they also store a scale (and often a zero point) per group of weights and often keep the embeddings and output layer in 16-bit. The KV cache and runtime need memory on top of this.",
+      "followups": [
+        "q-16-403"
+      ],
+      "learn": [
+        "16.4.1",
+        "16.4.4"
+      ]
+    },
+    {
+      "id": "q-16-403",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You must serve a 70B-parameter model on a single 48 GB L40S. Which weight format makes that possible?",
+      "options": [
+        {
+          "text": "BF16",
+          "why": "70 × 10⁹ × 2 bytes = 140 GB: nearly three times the GPU's memory."
+        },
+        {
+          "text": "FP8 or INT8",
+          "why": "70 × 10⁹ × 1 byte = 70 GB: still more than 48 GB."
+        },
+        {
+          "text": "INT4, such as AWQ or GPTQ",
+          "why": "Correct. 70 × 10⁹ × 0.5 bytes = 35 GB; real 4-bit 70B checkpoints are about 40 GB, which fits, leaving only a few GB for the KV cache."
+        },
+        {
+          "text": "None: a 70B model can never run on one GPU",
+          "why": "At 4 bits its weights fit in 48 GB."
+        }
+      ],
+      "correct": 2,
+      "answer": "Weight memory is parameters × bytes per parameter. Only 4-bit brings 70B under 48 GB: 35 GB, or about 40 GB in a real checkpoint once scales and the 16-bit embeddings and output layer are counted. After runtime overhead only a few GB remain for the KV cache, so it suits low concurrency and modest context lengths. Quality at 4-bit must still be checked on the task.",
+      "followups": [
+        "q-16-419"
+      ],
+      "learn": [
+        "16.4.4",
+        "16.4.1"
+      ]
+    },
+    {
+      "id": "q-16-404",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is the difference between weight-only quantization and quantizing weights and activations?",
+      "answer": "**Weight-only** (for example W4A16, as in GPTQ and AWQ) stores the weights in 4 bits but keeps activations in 16-bit. The kernel converts the weights back to 16-bit on the fly and multiplies in 16-bit. It saves memory and speeds up decode, which is limited by reading weights, but does little for compute-bound prefill.\n\n**Weights and activations** (for example W8A8 with FP8) puts both in 8 bits, so the matrix multiplication itself runs in 8-bit on GPUs that support it, such as H100, L4 and L40S. It halves memory compared with BF16 and also speeds up the arithmetic.\n\nActivations have more outliers than weights, so quantizing them is harder; that is why 8-bit is the usual level for activations, while weights go down to 4-bit.",
+      "checklist": [
+        "Weight-only: W4A16, GPTQ and AWQ",
+        "Weights converted back to 16-bit in the kernel",
+        "Weight-only helps decode, little for prefill",
+        "W8A8 e.g. FP8: multiply runs in 8-bit",
+        "Needs supporting GPUs (H100, L4, L40S)"
+      ],
+      "followups": [
+        "q-16-413"
+      ],
+      "learn": [
+        "16.4.1",
+        "16.4.4"
+      ]
+    },
+    {
+      "id": "q-16-405",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "GPTQ, AWQ and GGUF quant types such as Q4_K_M are all examples of what?",
+      "options": [
+        {
+          "text": "Quantization-aware training",
+          "why": "QAT simulates rounding during training; these methods quantize an already trained model without retraining."
+        },
+        {
+          "text": "Post-training quantization",
+          "why": "Correct. All three take a finished model and quantize it, without any training run."
+        },
+        {
+          "text": "Knowledge distillation",
+          "why": "Distillation trains a smaller student model; it does not change how weights are stored."
+        },
+        {
+          "text": "Pruning",
+          "why": "Pruning removes weights; quantization keeps every weight but stores it in fewer bits."
+        }
+      ],
+      "correct": 1,
+      "answer": "Post-training quantization (PTQ) quantizes a trained model in minutes to hours, sometimes using a small calibration set (GPTQ, AWQ). Quantization-aware training simulates the rounding during training so the model learns to tolerate it; it can hold quality better at very low bit widths but costs a training run.",
+      "followups": [],
+      "learn": [
+        "16.4.1"
+      ]
+    },
+    {
+      "id": "q-16-406",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "A model card says \"4-bit, group size 128\". What does the group size mean?",
+      "answer": "Each block of 128 consecutive weights gets its own scale (and zero point), which maps its 4-bit integers back to real values. One scale for a whole matrix would fit badly: a single large weight would stretch the range, and all the small weights would be rounded to the same few levels.\n\nThe cost is storage. An FP16 scale per 128 weights adds 16 / 128 = 0.125 bits per weight, so 4-bit with group size 128 is really about 4.1 to 4.2 bits per weight once zero points are counted. Smaller groups, such as 32, follow the weights more closely and lose less quality, but store more scales. 128 is a common default for GPTQ and AWQ.",
+      "checklist": [
+        "One scale and zero point per 128 weights",
+        "Why not one scale per matrix: outliers stretch the range",
+        "Overhead: 16 / 128 = 0.125 bits per weight",
+        "Smaller groups: better quality, more overhead",
+        "Common default for GPTQ and AWQ"
+      ],
+      "followups": [],
+      "learn": [
+        "16.4.2",
+        "16.4.1"
+      ]
+    },
+    {
+      "id": "q-16-407",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is GPTQ and, at a high level, how does it work?",
+      "answer": "GPTQ is a **post-training, weight-only** quantization method, usually used at 4 bits, for GPU inference.\n\nIt runs a small **calibration set** of sample text through the model and records the inputs each layer sees. Then it quantizes **one layer at a time**, and inside a layer, one column of weights at a time. After rounding a column it **adjusts the weights not yet quantized** to compensate, so the layer's output on the calibration inputs stays as close as possible to the original. How much to adjust comes from approximate **second-order (Hessian) information** computed from those inputs.\n\nSo GPTQ corrects rounding error instead of just accepting it. It's a one-off offline job, and the calibration text should resemble my real traffic. vLLM, TGI and Transformers load the result.",
+      "checklist": [
+        "Post-training, weight-only, usually 4-bit",
+        "Calibration set records layer inputs",
+        "Layer by layer, column by column",
+        "Adjusts remaining weights to compensate error",
+        "Second-order (Hessian) information",
+        "Calibration text should resemble traffic"
+      ],
+      "followups": [
+        "q-16-408",
+        "q-16-409"
+      ],
+      "learn": [
+        "16.4.1"
+      ]
+    },
+    {
+      "id": "q-16-408",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which of these needs a calibration dataset to produce the quantized model?",
+      "options": [
+        {
+          "text": "Loading a model with bitsandbytes 4-bit NF4",
+          "why": "bitsandbytes quantizes as the model loads, using only the weights; no sample data is needed."
+        },
+        {
+          "text": "Converting an FP32 checkpoint to BF16",
+          "why": "This is a plain cast to a smaller float type; no data is involved."
+        },
+        {
+          "text": "GPTQ",
+          "why": "Correct. GPTQ runs sample text through the model and uses the recorded layer inputs to decide how to adjust weights while rounding."
+        },
+        {
+          "text": "Round-to-nearest: each weight rounded to the nearest 8-bit level, one scale per block",
+          "why": "Round-to-nearest computes scales from the weights alone; it needs no data."
+        }
+      ],
+      "correct": 2,
+      "answer": "GPTQ and AWQ both use a small calibration set: GPTQ to compute the second-order information it uses to compensate rounding error, AWQ to measure activation sizes. Data-free methods, such as plain round-to-nearest and bitsandbytes, quantize from the weights alone, which makes them quick but less careful.",
+      "followups": [],
+      "learn": [
+        "16.4.1",
+        "16.4.4"
+      ]
+    },
+    {
+      "id": "q-16-409",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is AWQ, and how is it different from GPTQ?",
+      "answer": "AWQ, activation-aware weight quantization, is also a **post-training, weight-only** method, usually 4-bit with group size 128, for GPUs.\n\nIts observation: a small fraction of weight channels, around 1%, matters far more than the rest, and you find them by looking at which input **activations are large** on calibration data, not which weights are large. Keeping those channels in 16-bit would make an awkward mixed-precision layout, so AWQ **scales** them up before quantizing and divides the matching activation by the same factor. The result is mathematically the same, but those channels' rounding error shrinks.\n\nVersus GPTQ: GPTQ fits the remaining weights to the calibration data using second-order information; AWQ only uses the data to measure activations. Both give similar 4-bit checkpoints; I'd compare them on my eval set.",
+      "checklist": [
+        "Post-training, weight-only, 4-bit, group size 128",
+        "About 1% of channels matter most",
+        "Found by activation size, not weight size",
+        "Scales them instead of mixed precision",
+        "GPTQ fits weights; AWQ only measures activations",
+        "Compare both on own eval set"
+      ],
+      "followups": [
+        "q-16-410"
+      ],
+      "learn": [
+        "16.4.2",
+        "16.4.1"
+      ]
+    },
+    {
+      "id": "q-16-410",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "How does AWQ protect the most important weights?",
+      "options": [
+        {
+          "text": "It keeps about 1% of the weights in FP16 and quantizes the rest to 4 bits",
+          "why": "That mixed-precision approach is the idea AWQ avoids, because it is awkward and slow on GPUs."
+        },
+        {
+          "text": "It finds important channels from activation sizes on calibration data and scales those weights up before quantizing, dividing the activations by the same factor",
+          "why": "Correct. The output is unchanged in exact arithmetic, and the scaled channels lose less to rounding."
+        },
+        {
+          "text": "It keeps the weights with the largest magnitudes at higher precision",
+          "why": "AWQ picks channels by activation size, not weight size."
+        },
+        {
+          "text": "It retrains the model briefly with simulated 4-bit rounding",
+          "why": "That is quantization-aware training; AWQ is post-training and does no gradient updates."
+        }
+      ],
+      "correct": 1,
+      "answer": "Because (w × s) × (x / s) = w × x, scaling a channel's weights up by s and its activation down by s leaves the output the same. Scaling one channel rarely changes the group's step size, so its rounding error stays about the same size while the weight is s times bigger; after dividing by s, that channel's error in the output shrinks. The division is folded into the previous layer, so it costs nothing at inference.",
+      "followups": [],
+      "learn": [
+        "16.4.2"
+      ]
+    },
+    {
+      "id": "q-16-411",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What is GGUF, and when would you use it?",
+      "answer": "GGUF is a **file format** from the **llama.cpp** project, the successor to the older GGML format. A single `.gguf` file holds the weights, quantized or not, plus metadata: architecture, context length, tokenizer and usually the chat template. So one file is everything needed to run the model.\n\nIt runs in llama.cpp and tools built on it, such as **Ollama** and LM Studio, on **CPUs, Apple Silicon** and GPUs, and it can offload some layers to the GPU and keep the rest on the CPU when the model doesn't fit in GPU memory.\n\nI'd use it for **local and edge** deployment: a laptop, a Mac, a machine without a big GPU. For high-throughput, many-user GPU serving I'd use vLLM with AWQ, GPTQ or FP8 checkpoints instead.",
+      "checklist": [
+        "File format from llama.cpp, successor to GGML",
+        "Single file: weights plus metadata and tokenizer",
+        "Runs on CPU, Apple Silicon, GPU",
+        "Partial GPU offload",
+        "Ollama and LM Studio use it",
+        "Local and edge; not high-throughput GPU serving"
+      ],
+      "followups": [
+        "q-16-412",
+        "q-16-414"
+      ],
+      "learn": [
+        "16.4.3"
+      ]
+    },
+    {
+      "id": "q-16-412",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You download `model-Q4_K_M.gguf`. What does `Q4_K_M` describe?",
+      "options": [
+        {
+          "text": "A model with 4 billion parameters, version K, medium context length",
+          "why": "The suffix describes quantization, not parameter count or context length."
+        },
+        {
+          "text": "4-bit k-quant quantization, medium variant",
+          "why": "Correct. Mostly 4-bit weights in the k-quant block scheme; M keeps some sensitive tensors at higher precision."
+        },
+        {
+          "text": "Weights quantized with GPTQ using 4 calibration batches",
+          "why": "GGUF quant types are llama.cpp's own schemes, not GPTQ settings."
+        },
+        {
+          "text": "4-way tensor parallelism across K GPUs",
+          "why": "Quant names say nothing about how the model is split across GPUs."
+        }
+      ],
+      "correct": 1,
+      "answer": "In GGUF names, Q plus a number is roughly the bits used for most weights; K means the k-quant family (super-blocks of 256 weights with sub-block scales); S, M and L are small, medium and large mixes, with M and L keeping more sensitive tensors at higher precision. The average is above 4 bits, so an 8B model as Q4_K_M is about 5 GB. Q4_K_M is a popular default balance of size and quality.",
+      "followups": [],
+      "learn": [
+        "16.4.3"
+      ]
+    },
+    {
+      "id": "q-16-413",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which of these GPUs supports FP8 natively in its tensor cores?",
+      "options": [
+        {
+          "text": "A100",
+          "why": "Ampere architecture: no native FP8."
+        },
+        {
+          "text": "T4",
+          "why": "Turing architecture: no native FP8."
+        },
+        {
+          "text": "A10G",
+          "why": "Ampere architecture: no native FP8."
+        },
+        {
+          "text": "L4",
+          "why": "Correct. Ada architecture, which supports FP8 natively, like the L40S, Hopper (H100) and newer Blackwell GPUs."
+        }
+      ],
+      "correct": 3,
+      "answer": "Native FP8 arrived with NVIDIA's Ada (L4, L40S) and Hopper (H100) GPUs and continues in Blackwell. There, FP8 halves memory compared with BF16 and the matrix multiplications themselves run in 8-bit, with quality usually close to BF16, so it is often the first format to try when 8-bit fits. Ampere (A100, A10G) and Turing (T4) lack it.",
+      "followups": [],
+      "learn": [
+        "16.4.4"
+      ]
+    },
+    {
+      "id": "q-16-414",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You serve with vLLM on an A10G (24 GB) and need an 8B model in 4 bits to leave room for the KV cache. Which checkpoint fits best?",
+      "options": [
+        {
+          "text": "An AWQ (or GPTQ) 4-bit checkpoint",
+          "why": "Correct. A GPU 4-bit format that vLLM serves with optimised kernels."
+        },
+        {
+          "text": "A GGUF Q4_K_M file",
+          "why": "GGUF is built for llama.cpp and Ollama; vLLM's GGUF support is documented as experimental."
+        },
+        {
+          "text": "An FP8 checkpoint",
+          "why": "FP8 is 8 bits, not 4, and the A10G (Ampere) has no native FP8 support."
+        },
+        {
+          "text": "Loading the BF16 model with bitsandbytes 4-bit NF4",
+          "why": "It saves memory but is aimed at experiments and QLoRA; its kernels aren't built for serving throughput."
+        }
+      ],
+      "correct": 0,
+      "answer": "For GPU serving at 4 bits, AWQ and GPTQ are the usual formats: vLLM reads their settings from the checkpoint and runs them with fast 4-bit kernels. The 8B weights drop from 16 GB to about 4 GB plus overhead, leaving most of the 24 GB for the KV cache.",
+      "followups": [],
+      "learn": [
+        "16.4.2",
+        "16.4.3",
+        "16.4.4"
+      ]
+    },
+    {
+      "id": "q-16-415",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Why does 4-bit weight quantization usually make token generation (decode) faster?",
+      "options": [
+        {
+          "text": "4-bit integer arithmetic is always faster than 16-bit arithmetic",
+          "why": "Weight-only methods convert weights back to 16-bit and multiply in 16-bit; the arithmetic isn't what speeds up."
+        },
+        {
+          "text": "Decode is limited by memory bandwidth, and each step reads about a quarter of the bytes",
+          "why": "Correct. Each decode step reads every weight, so fewer bytes per weight means less time per token."
+        },
+        {
+          "text": "Quantization removes layers from the model",
+          "why": "Every layer is kept; only the storage of the weights changes."
+        },
+        {
+          "text": "Quantized models produce shorter answers",
+          "why": "Output length is set by the model and the request, not by the weight format."
+        }
+      ],
+      "correct": 1,
+      "answer": "At small batch sizes decode does only a couple of arithmetic operations per weight read, so its speed is set by how fast weights come out of GPU memory. 4-bit weights are a quarter of the bytes of BF16. The actual gain depends on the GPU and kernels, is clearest at small batch sizes and shrinks at large ones; prefill, which is compute-bound, gains little from weight-only quantization. Measure it rather than assume a multiple.",
+      "followups": [],
+      "learn": [
+        "16.4.4",
+        "5.3.1"
+      ]
+    },
+    {
+      "id": "q-16-416",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "How would you check that a quantized model is good enough before switching production to it?",
+      "answer": "I'd compare it with the BF16 model on **my own task eval set**, not just a public benchmark.\n\n1. Run the eval set on BF16 as the baseline, with the same prompts and sampling settings.\n2. Run the quantized model on the same set and compare **per category**: maths, code, long documents, each language, JSON validity. An average can hide one category that dropped.\n3. Use perplexity only as a quick sanity check; a small change there doesn't prove my task is fine.\n4. Measure what I gained on my hardware: memory, time to first token, time per output token and throughput at real concurrency.\n5. Decide on cost per unit of quality.",
+      "checklist": [
+        "Own task eval set, BF16 baseline",
+        "Same prompts and sampling settings",
+        "Compare per category, not only average",
+        "Perplexity only a sanity check",
+        "Measure memory, latency, throughput on own hardware",
+        "Decide on cost per quality"
+      ],
+      "followups": [
+        "q-16-417"
+      ],
+      "learn": [
+        "16.4.4",
+        "11.1.2"
+      ]
+    },
+    {
+      "id": "q-16-417",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "You quantized your model to int4 and accuracy dropped. What do you do?",
+      "answer": "First I'd **measure where** it dropped: run the eval set on both models and compare per category. Maths, code, long contexts and non-English text can be hit harder than the average shows.\n\nThen, depending on the memory I have, I'd try:\n\n- **8-bit or FP8** instead of 4-bit, which is usually very close to BF16.\n- **A better 4-bit method or calibration set**: AWQ or GPTQ instead of plain rounding, calibrated on text like my real traffic.\n- **A larger model at 4-bit**, if it fits.\n- **Keeping BF16** and paying for the memory, if quality matters most.\n\nI'd pick by comparing cost per unit of quality across the options, not size alone.",
+      "checklist": [
+        "Measure per category on eval set",
+        "Maths, code, long context, non-English hit harder",
+        "Try 8-bit or FP8",
+        "Better 4-bit method or calibration set",
+        "Larger model at 4-bit",
+        "Keep BF16; compare cost per quality"
+      ],
+      "followups": [
+        "q-16-419"
+      ],
+      "learn": [
+        "16.4.4",
+        "16.4.2",
+        "16.4.1"
+      ]
+    },
+    {
+      "id": "q-16-418",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "You quantized a model's weights to 4 bits, but long-context requests still run out of GPU memory. What is the most likely reason?",
+      "options": [
+        {
+          "text": "The KV cache is still stored in 16-bit; weight quantization doesn't shrink it",
+          "why": "Correct. The KV cache grows with context length and is separate from the weights."
+        },
+        {
+          "text": "4-bit weights take more memory than BF16 at long contexts",
+          "why": "Weight memory doesn't depend on context length, and 4-bit is about a quarter of BF16."
+        },
+        {
+          "text": "The tokenizer is not quantized",
+          "why": "The tokenizer uses negligible GPU memory."
+        },
+        {
+          "text": "Quantization disables the KV cache",
+          "why": "The KV cache works the same with quantized weights."
+        }
+      ],
+      "correct": 0,
+      "answer": "Weight quantization frees memory for the KV cache but doesn't make the cache smaller. Engines can store the cache in FP8 separately (vLLM `--kv-cache-dtype fp8`), halving it compared with BF16, with its own quality check; otherwise cap context length or concurrency.",
+      "followups": [],
+      "learn": [
+        "16.4.4",
+        "5.3.3"
+      ]
+    },
+    {
+      "id": "q-16-419",
+      "topic": "16.4",
+      "level": "L1",
+      "type": "question",
+      "prompt": "With the same GPU memory, would you deploy a larger model at 4-bit or a smaller model at 16-bit?",
+      "answer": "It depends, so I'd test both. The memory can be equal: a 32B model at INT4 is 32 × 10⁹ × 0.5 = 16 GB, the same as an 8B model in BF16, 8 × 10⁹ × 2 = 16 GB.\n\nThe larger quantized model **often answers better**, because a good 4-bit method usually loses little on bigger models. But it has more layers, so it usually needs **more KV cache per token** (fewer concurrent requests or shorter contexts) and **more compute per token**.\n\nSo I'd run both on my eval set, measure latency and throughput at my real concurrency, and choose on cost per unit of quality.",
+      "checklist": [
+        "Equal memory: 32B INT4 = 8B BF16 = 16 GB",
+        "Larger quantized model often better quality",
+        "More KV cache per token",
+        "More compute per token",
+        "Test both on eval set and latency"
+      ],
+      "followups": [],
+      "learn": [
+        "16.4.4"
+      ]
+    },
+    {
+      "id": "q-16-501",
+      "topic": "16.5",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Roughly how much GPU memory do the weights of a 70-billion-parameter model take in BF16?",
+      "options": [
+        {
+          "text": "About 140 GB",
+          "why": "Correct. 70 × 10⁹ parameters × 2 bytes = 140 GB."
+        },
+        {
+          "text": "About 70 GB",
+          "why": "That is 1 byte per parameter, as in FP8 or INT8."
+        },
+        {
+          "text": "About 35 GB",
+          "why": "That is 0.5 bytes per parameter, as in 4-bit quantisation."
+        },
+        {
+          "text": "About 280 GB",
+          "why": "That is 4 bytes per parameter, as in FP32."
+        }
+      ],
+      "correct": 0,
+      "answer": "Weight memory ≈ parameters × bytes per parameter. BF16 uses 2 bytes, so 70 × 10⁹ × 2 = 140 GB (about 130 GiB). That is more than any single 80 GB GPU, before counting the KV cache and overhead, so a 70B model in BF16 needs several GPUs with tensor parallelism, or quantisation.",
+      "followups": [
+        "q-16-508"
+      ],
+      "learn": [
+        "16.5.1"
+      ]
+    },
+    {
+      "id": "q-16-502",
+      "topic": "16.5",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which of these does NOT change the KV-cache size per token?",
+      "options": [
+        {
+          "text": "The number of requests running at the same time",
+          "why": "Correct. More requests raise the total cache, but each token still costs the same bytes."
+        },
+        {
+          "text": "The number of layers",
+          "why": "Each layer stores its own keys and values, so per-token size scales with layers."
+        },
+        {
+          "text": "The number of KV heads",
+          "why": "Per-token size scales with KV heads; grouped-query attention shrinks the cache by using fewer of them."
+        },
+        {
+          "text": "Storing the cache in FP8 instead of BF16",
+          "why": "One byte per element instead of two halves the per-token size."
+        }
+      ],
+      "correct": 0,
+      "answer": "KV bytes per token = 2 × layers × KV heads × head dimension × bytes per element: all properties of the model and the storage type. The number of concurrent requests and their lengths set how many tokens are held, so they scale the **total** cache, not the cost of one token. For Llama-3.1-8B that cost is 128 KiB in BF16.",
+      "followups": [
+        "q-16-509"
+      ],
+      "learn": [
+        "16.5.2"
+      ]
+    },
+    {
+      "id": "q-16-503",
+      "topic": "16.5",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "600 users each send a request every 60 seconds on average, and each request spends 6 seconds in the system. On average, how many requests are in flight?",
+      "options": [
+        {
+          "text": "60",
+          "why": "Correct. λ = 600 ÷ 60 = 10 requests/s; L = λ × W = 10 × 6 = 60."
+        },
+        {
+          "text": "600",
+          "why": "That treats every user as always having a request in flight; they spend most of the time reading and typing."
+        },
+        {
+          "text": "10",
+          "why": "That is the arrival rate per second, not the number in the system."
+        },
+        {
+          "text": "100",
+          "why": "That divides users by time in system; Little's law multiplies arrival rate by time in system."
+        }
+      ],
+      "correct": 0,
+      "answer": "Little's law: in flight = arrival rate × time in system. The arrival rate is 600 users ÷ 60 s = 10 requests per second, and each stays 6 s, so on average 60 are in flight. That number, not the 600 users, drives the KV-cache memory and batch size.",
+      "followups": [
+        "q-16-506"
+      ],
+      "learn": [
+        "16.5.3"
+      ]
+    },
+    {
+      "id": "q-16-504",
+      "topic": "16.5",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A FastAPI service loads a 1.5 GB embedding model at startup and runs under Uvicorn with `--workers 4`. About how much memory do the model weights take?",
+      "options": [
+        {
+          "text": "About 6 GB",
+          "why": "Correct. Each worker is a separate process that loads its own copy: 4 × 1.5 GB."
+        },
+        {
+          "text": "About 1.5 GB",
+          "why": "Workers don't share the loaded model; each process holds its own copy."
+        },
+        {
+          "text": "About 3 GB",
+          "why": "There is no halving; every worker loads the full model."
+        },
+        {
+          "text": "About 1.5 GB plus a small per-worker overhead",
+          "why": "The per-worker cost is the whole model, not a small overhead."
+        }
+      ],
+      "correct": 0,
+      "answer": "Each Uvicorn worker is its own process and runs startup itself, so each holds a full copy: 4 × 1.5 = 6 GB, before the runtime and request buffers. To scale, prefer few workers per pod and more pods, or run the model once in a separate model server that batches requests from all API workers.",
+      "followups": [],
+      "learn": [
+        "16.5.1",
+        "13.1.4"
+      ]
+    },
+    {
+      "id": "q-16-505",
+      "topic": "16.5",
+      "level": "L1",
+      "type": "question",
+      "prompt": "How do you estimate how much GPU memory a model needs for serving?",
+      "answer": "Three terms: **weights + KV cache + overhead.**\n\n- **Weights:** parameters × bytes per parameter. BF16 is 2 bytes, FP8 or INT8 1, INT4 0.5. An 8B model is about 16 GB in BF16; a 70B is about 140 GB.\n- **KV cache:** 2 × layers × KV heads × head dimension × bytes per token (128 KiB for Llama-3.1-8B in BF16), times the tokens held by all in-flight requests.\n- **Overhead:** activations, the CUDA context and engine buffers, a few GB per GPU.\n\nThen I check it against the GPU, keeping margin: vLLM uses 90% of memory by default. I also check that the GPU supports the precision (no BF16 on a T4, FP8 needs Ada, Hopper or newer), and count copies: every process that loads the model holds its own.",
+      "checklist": [
+        "Weights = params × bytes per param",
+        "Bytes: BF16 2, FP8/INT8 1, INT4 0.5",
+        "KV per token formula × tokens in flight",
+        "Overhead a few GB per GPU",
+        "Margin: engine uses a fraction of memory",
+        "Precision support and per-process copies"
+      ],
+      "followups": [
+        "q-16-507",
+        "q-16-508"
+      ],
+      "learn": [
+        "16.5.1",
+        "16.5.2"
+      ]
+    },
+    {
+      "id": "q-16-506",
+      "topic": "16.5",
+      "level": "L1",
+      "type": "question",
+      "prompt": "The client says the app has 500 concurrent users. Why isn't that the number of requests your GPUs handle at once?",
+      "answer": "Most of the time users are reading, typing or thinking, so they have no request running. What loads the GPUs is **requests in flight**, given by Little's law: in flight = arrival rate × time in system.\n\nIf each of the 500 users sends a request every 30 seconds on average, the arrival rate is 500 ÷ 30 ≈ 16.7 per second. If each request takes about 10 seconds end to end, about 167 are in flight, not 500.\n\nSo I ask how often users send requests, how long prompts and answers are, and what the peak hour looks like. And I remember the feedback loop: if latency rises under load, in-flight requests rise with it, which needs more KV memory.",
+      "checklist": [
+        "Users idle between requests",
+        "Little's law: in flight = rate × time in system",
+        "Worked example ≈ 16.7 req/s, ≈ 167 in flight",
+        "Ask request frequency, lengths, peak",
+        "Higher latency raises in-flight count"
+      ],
+      "followups": [
+        "q-16-511"
+      ],
+      "learn": [
+        "16.5.3"
+      ]
+    },
+    {
+      "id": "q-16-507",
+      "topic": "16.5",
+      "level": "L2",
+      "type": "question",
+      "prompt": "Can you serve Llama-3.1-8B on a single 24 GB GPU such as an L4 or A10G? Walk me through it.",
+      "answer": "Yes, with limits on context and concurrency.\n\n**Weights:** about 8 × 10⁹ × 2 bytes = 16 GB in BF16.\n\n**KV room:** with vLLM's default 0.9 budget, 0.9 × 24 = 21.6 GB. Minus 16 GB of weights and, say, 1.5 GB overhead (an assumption; the startup log gives the real figure): about 4.1 GB.\n\n**Tokens:** KV per token is 2 × 32 × 8 × 128 × 2 = 128 KiB. 4.1 × 10⁹ ÷ 131,072 ≈ 31,000 tokens across all requests: about 3 requests at 8k tokens, or about 15 at 2k.\n\n**Context limit:** the default 128k context needs 16 GiB for one sequence, so vLLM won't start until I set `--max-model-len`, for example to 8,192.\n\n**More concurrency:**\n- FP8 weights (8 GB) on the L4, which supports FP8 natively: 12.1 GB of KV room, about 92,000 tokens.\n- An FP8 KV cache on top: about 184,000 tokens.\n- On the A10G, which lacks FP8, a 4-bit AWQ or GPTQ model does a similar job.\n\nEither way I run evaluations to confirm quality, then a load test to find the real concurrency at our latency targets.",
+      "checklist": [
+        "BF16 weights 16 GB",
+        "0.9 × 24 = 21.6 GB budget, ≈4.1 GB KV room",
+        "128 KiB/token → ≈31,000 tokens",
+        "128k context won't fit: set `--max-model-len`",
+        "FP8 weights or FP8 KV for more room",
+        "A10G lacks FP8: use 4-bit",
+        "Evaluate quality, load-test concurrency"
+      ],
+      "followups": [
+        "q-16-509"
+      ],
+      "learn": [
+        "16.5.1",
+        "16.5.2",
+        "16.3.1"
+      ]
+    },
+    {
+      "id": "q-16-508",
+      "topic": "16.5",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How many 80 GB GPUs does Llama-3.1-70B need, and why aren't two enough in BF16?",
+      "answer": "**Weights:** 70 × 10⁹ × 2 bytes = 140 GB in BF16, 70 GB in FP8, about 35 GB in INT4.\n\n**Two GPUs in BF16:** with a 0.9 budget, 2 × 80 × 0.9 = 144 GB. Minus 140 GB of weights and about 2 GB of overhead per GPU (an assumption), there is essentially **nothing** left for the KV cache, which costs 320 KiB per token (2 × 80 layers × 8 KV heads × 128 × 2 bytes), 2.5 GiB for one 8k-token request. It loads, but it can't serve real traffic.\n\n**Realistic set-ups:**\n\n| Set-up | KV room | 8k-token requests |\n|---|---|---|\n| 4 × 80 GB, BF16 | 288 − 140 − 8 = 140 GB | ≈ 52 |\n| 2 × H100, FP8 weights | 144 − 70 − 4 = 70 GB | ≈ 26 (≈ 52 with FP8 KV) |\n| 1 × 80 GB, INT4 | 72 − 35 − 2 ≈ 35 GB | ≈ 13 |\n\n(Each 8k request holds 2.68 GB in BF16 KV.) So FP8 on two H100s, or BF16 on four A100 80 GB (no native FP8 on the A100). INT4 on one GPU only if evaluations show quality holds.\n\nAll of these use tensor parallelism inside one server. The real concurrency at our latency targets comes from a load test.",
+      "checklist": [
+        "BF16 140 GB, FP8 70 GB, INT4 ≈35 GB",
+        "2 × 80 GB: 144 − 140 − 4 ≈ 0 KV room",
+        "70B KV 320 KiB per token, 2.5 GiB per 8k",
+        "4 × 80 GB BF16 or 2 × H100 FP8",
+        "A100 lacks native FP8",
+        "INT4 single GPU only if evals pass",
+        "Tensor parallelism; confirm by load test"
+      ],
+      "followups": [
+        "q-16-510"
+      ],
+      "learn": [
+        "16.5.1",
+        "16.5.2",
+        "16.3.1"
+      ]
+    },
+    {
+      "id": "q-16-509",
+      "topic": "16.5",
+      "level": "L2",
+      "type": "question",
+      "prompt": "What does an FP8 KV cache buy you, and what are the catches?",
+      "answer": "**What it buys.** Keys and values are stored in 1 byte per element instead of 2, so the bytes per token halve: Llama-3.1-8B goes from 128 KiB to 64 KiB, the 70B from 320 KiB to 160 KiB. The same KV room then holds twice the tokens, which means twice the concurrent requests at a given context length, or twice the context at the same concurrency. On two H100s serving the 70B in FP8 with about 70 GB of KV room, that's about 214,000 tokens with a BF16 cache and about 427,000 with FP8.\n\nIt is separate from weight quantisation: I can keep BF16 weights and only shrink the cache, or do both.\n\n**Catches:**\n- **Precision loss.** The cached values are rounded, which may cost a little quality, especially on long contexts. I'd run our evaluation set before and after, including long-context cases.\n- **Support** depends on the engine version and the GPU. In vLLM it's `--kv-cache-dtype fp8`; I'd check our version's docs.\n- **It doesn't fix everything.** If latency is limited by compute or by queueing at the request rate, more cache room alone won't help; I'd confirm the cache was the bottleneck first (cache usage near full, preemptions).",
+      "checklist": [
+        "Halves bytes per token (128→64, 320→160 KiB)",
+        "Doubles tokens / concurrency for the same memory",
+        "Independent of weight quantisation",
+        "Possible quality loss, evaluate incl. long context",
+        "Support depends on engine and GPU; `--kv-cache-dtype fp8`",
+        "Check the cache was the bottleneck first"
+      ],
+      "followups": [],
+      "learn": [
+        "16.5.2",
+        "5.3.3"
+      ]
+    },
+    {
+      "id": "q-16-510",
+      "topic": "16.5",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "We serve Llama-3.1-70B in FP8 on two H100s with an 8k context. Product now wants a 32k context. What happens to capacity, and what do you recommend?",
+      "answer": "**Clarify:** do all requests need 32k, or only one feature such as long contracts? What's the expected length distribution? Has the model been evaluated on long inputs for this task?\n\n**Arithmetic.** KV room is about 70 GB (0.9 × 160 − 70 GB weights − ~4 GB overhead). With an FP8 cache a token costs 160 KiB:\n\n- 8k sequence: 8,192 × 163,840 B ≈ 1.34 GB → about 52 at full length.\n- 32k sequence: 32,768 × 163,840 B ≈ 5.37 GB → about 13 at full length.\n\nFull-length capacity drops **4×**. The real effect depends on actual lengths: paged allocation only holds what each request uses, so if most requests stay short, little changes. But a few 32k requests take the space of four 8k ones each; at peak that means queueing, preemption and higher TTFT for everyone. Long prompts also add prefill work, so their own TTFT rises, and chunked prefill matters more to protect other users' streaming.\n\n**Recommend:**\n- Raise `--max-model-len` only where needed: route long-document traffic to a separate deployment or replica pool, and keep the main pool at 8k.\n- Add replicas sized for the long-context share.\n- Trim what goes into the context; retrieval often beats stuffing 32k tokens.\n\n**Prove it:** load-test with the expected mix of lengths, watching p95 TTFT, preemptions and KV usage, and run long-context evaluations.",
+      "checklist": [
+        "Clarify who needs 32k and the length mix",
+        "KV room ≈ 70 GB, FP8 KV 160 KiB/token",
+        "≈52 → ≈13 full-length sequences (4× drop)",
+        "Paged allocation: actual lengths matter",
+        "Long requests cause queueing, preemption, TTFT",
+        "Separate long-context pool or more replicas",
+        "Load-test with realistic mix and evaluate"
+      ],
+      "followups": [],
+      "learn": [
+        "16.5.2",
+        "16.3.4",
+        "16.3.3"
+      ]
+    },
+    {
+      "id": "q-16-511",
+      "topic": "16.5",
+      "level": "L2",
+      "type": "scenario",
+      "prompt": "A bank wants a 70B model on-premises for 500 concurrent users. How many GPUs do they need?",
+      "context": "If asked: internal knowledge assistant over policy documents; staff use it during office hours; the bank prefers to buy H100 servers.",
+      "answer": "**Clarify:** what \"concurrent\" means (logged in, or sending at once); how often each user sends a request; typical prompt and answer lengths (RAG makes prompts long); the peak hour; latency targets (p95 TTFT, TPOT); whether FP8 is acceptable if evaluations pass; failover needs; which GPUs they can buy.\n\n**Arithmetic with stated assumptions** (one request per user every 30 s; 2,000 input and 300 output tokens; ~10 s per request):\n\n- Requests: 500 ÷ 30 ≈ 16.7/s. In flight (Little's law): 16.7 × 10 ≈ **167**, not 500.\n- Weights: 140 GB in BF16, 70 GB in FP8. Unit: 2 × H100 with FP8, KV room ≈ 0.9 × 160 − 70 − 4 ≈ 70 GB (vLLM's default 90% memory share, minus weights and overhead).\n- KV: at most 167 × 2,300 ≈ 384,000 tokens × 160 KiB (FP8 cache) ≈ 63 GB. One unit just holds the average, with no room for peaks.\n- Throughput: 16.7 × 300 ≈ 5,000 output tokens/s. Units = 5,000 ÷ **measured** tokens/s per unit. If a load test showed 2,500 (an assumption, not a benchmark), that's 2.\n\n**Estimate:** take the larger of the memory and throughput counts at **peak**, then add one unit for failover. If peak were twice the average, that's 4 + 1 = 5 units, about 10 H100s, as a starting point.\n\n**Confirm:** load-test one unit on their hardware with realistic prompts, then present the number with its assumptions so it can be redone when the traffic estimate changes.",
+      "checklist": [
+        "Clarifying questions: usage pattern, lengths, peak, SLOs, precision",
+        "Little's law: ≈16.7 req/s, ≈167 in flight",
+        "Weights 140 GB BF16 / 70 GB FP8; 2 × H100 unit",
+        "KV estimate ≈63 GB with FP8 cache",
+        "Output tokens/s ÷ measured per-unit throughput",
+        "Assumed throughput clearly labelled",
+        "Size for peak, take larger count, add N+1",
+        "Confirm with a load test; state assumptions"
+      ],
+      "followups": [
+        "q-16-512"
+      ],
+      "learn": [
+        "16.5.3",
+        "16.5.2",
+        "16.5.1"
+      ]
+    },
+    {
+      "id": "q-16-512",
+      "topic": "16.5",
+      "level": "L2",
+      "type": "question",
+      "prompt": "How would you load-test a self-hosted LLM deployment to confirm the GPU count?",
+      "answer": "**Set-up:** one replica, exactly as it will run in production: same GPUs, model, precision, engine version and flags such as `--max-model-len`.\n\n**Realistic traffic:** a sample of real prompt and output lengths, from logs or the client's example questions, not one fixed prompt. Output length matters most for decode load, so I make sure requests produce realistic answer lengths. Shared system prompts should be shared, so prefix caching behaves as in production.\n\n**Ramp:** increase the request rate, or simulated users with think time, in stages, holding each long enough to settle.\n\n**Measure at each stage:** p50, p95 and p99 TTFT and TPOT from the client side, total output tokens per second, and from `/metrics` the waiting requests, KV-cache usage and preemptions.\n\n**Read the result:** throughput rises then flattens, while TTFT climbs sharply once requests queue. A replica's capacity is the highest load that meets the targets. Replicas needed = peak required tokens/s ÷ that capacity, plus one spare.\n\n**Tools:** vLLM's benchmark scripts, or Locust or k6 against the OpenAI-compatible endpoint. I rerun the test when the model, engine version or traffic mix changes.",
+      "checklist": [
+        "Production-identical single replica",
+        "Realistic prompt and output length mix",
+        "Ramp load in stages",
+        "Measure p50/p95/p99 TTFT, TPOT, throughput, queue, KV",
+        "Capacity = highest load meeting targets",
+        "Replicas = peak tokens/s ÷ capacity + spare",
+        "Rerun when model, engine or traffic changes"
+      ],
+      "followups": [],
+      "learn": [
+        "16.5.3",
+        "5.3.2"
+      ]
+    },
+    {
+      "id": "q-16-601",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Explain Pod, Deployment and Service in Kubernetes.",
+      "answer": "A **Pod** is the smallest unit Kubernetes runs: one or more containers sharing a network address. Pods are disposable; a dead pod is replaced by a new one with a new IP.\n\nA **Deployment** says \"keep N replicas of this pod template running\". It replaces failed pods and does rolling updates when I change the image tag. I create Deployments, not pods directly.\n\nA **Service** gives a changing set of pods one stable name and virtual IP, picking the pods by label and spreading traffic across the ones that are ready. Other services call `http://rag-api` rather than pod IPs. To expose HTTP outside the cluster I'd put an Ingress, which needs an Ingress controller, or a LoadBalancer Service in front.",
+      "checklist": [
+        "Pod: smallest unit, containers sharing a network address",
+        "Pods are disposable and replaced with new IPs",
+        "Deployment keeps N replicas and does rolling updates",
+        "Service: stable name and IP, selects pods by label",
+        "Traffic only to ready pods",
+        "Ingress or LoadBalancer for outside access"
+      ],
+      "followups": [
+        "q-16-602",
+        "q-16-613"
+      ],
+      "learn": [
+        "16.6.1"
+      ]
+    },
+    {
+      "id": "q-16-602",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which Service type is the default and reachable only from inside the cluster?",
+      "options": [
+        {
+          "text": "ClusterIP",
+          "why": "Correct. A virtual IP reachable only inside the cluster."
+        },
+        {
+          "text": "NodePort",
+          "why": "Opens a port (by default 30000–32767) on every node, reachable from outside the cluster."
+        },
+        {
+          "text": "LoadBalancer",
+          "why": "Asks the cloud provider for an external load balancer."
+        },
+        {
+          "text": "Ingress",
+          "why": "Ingress is a separate object for HTTP routing, not a Service type."
+        }
+      ],
+      "correct": 0,
+      "answer": "ClusterIP is the default and is used for internal calls such as API to vector database. NodePort adds a port on every node; LoadBalancer adds a cloud load balancer on top. HTTP routing by host and path from outside is the job of an Ingress, which needs an Ingress controller.",
+      "followups": [],
+      "learn": [
+        "16.6.1"
+      ]
+    },
+    {
+      "id": "q-16-603",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A container goes over its **memory** limit. What does Kubernetes do?",
+      "options": [
+        {
+          "text": "Kills it (`OOMKilled`, exit code 137) and restarts it",
+          "why": "Correct. Memory can't be taken back from a process, so the container is killed."
+        },
+        {
+          "text": "Throttles it until usage drops",
+          "why": "That's what happens at the CPU limit, not the memory limit."
+        },
+        {
+          "text": "Moves the pod to a node with more memory",
+          "why": "Kubernetes doesn't migrate running pods; it restarts the container in place."
+        },
+        {
+          "text": "Nothing until the node itself runs out of memory",
+          "why": "The limit is enforced per container."
+        }
+      ],
+      "correct": 0,
+      "answer": "Limits are caps: over the CPU limit a container is throttled (slowed); over the memory limit it is killed with `OOMKilled` and restarted. `kubectl describe pod` shows the reason in the last state. The usual fix is a higher limit or less memory per pod (fewer workers, smaller batches).",
+      "followups": [
+        "q-16-604"
+      ],
+      "learn": [
+        "16.6.1"
+      ]
+    },
+    {
+      "id": "q-16-604",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A new pod stays `Pending` with the event `Insufficient cpu`, yet monitoring shows every node at about 20% actual CPU use. Why?",
+      "options": [
+        {
+          "text": "The scheduler places pods by CPU **requests**, and the nodes' requested CPU is already fully reserved",
+          "why": "Correct. Scheduling reserves requested capacity, whatever the real usage is."
+        },
+        {
+          "text": "The pod's CPU limit is higher than any node's free CPU",
+          "why": "Scheduling looks at requests, not limits."
+        },
+        {
+          "text": "Monitoring averages CPU over too long a window",
+          "why": "Actual usage isn't what the scheduler checks."
+        },
+        {
+          "text": "CPU-bound pods are only scheduled at night",
+          "why": "There is no such rule."
+        }
+      ],
+      "correct": 0,
+      "answer": "The scheduler only places a pod on a node with enough **unreserved** CPU and memory, counted from the requests of the pods already there. Over-generous requests leave nodes idle but \"full\". Fix by right-sizing requests from real usage or adding nodes.",
+      "followups": [],
+      "learn": [
+        "16.6.1"
+      ]
+    },
+    {
+      "id": "q-16-605",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "How does a pod request one NVIDIA GPU in Kubernetes?",
+      "options": [
+        {
+          "text": "`resources.limits` with `nvidia.com/gpu: 1`, on a cluster running the NVIDIA device plugin",
+          "why": "Correct. The device plugin is what makes the `nvidia.com/gpu` resource exist."
+        },
+        {
+          "text": "`resources.requests` with `gpu: 1`",
+          "why": "There is no built-in `gpu` resource; the name comes from the device plugin, and GPUs are set in limits."
+        },
+        {
+          "text": "Add `--gpus all` to the container's `args`",
+          "why": "`args` are passed to your program; `--gpus all` is a `docker run` flag."
+        },
+        {
+          "text": "A `nodeSelector` for GPU nodes is enough",
+          "why": "That only chooses the node; without a GPU resource request the container isn't given a GPU."
+        }
+      ],
+      "correct": 0,
+      "answer": "GPUs are an extended resource advertised by the NVIDIA device plugin (often installed by NVIDIA's GPU Operator). They are requested in whole numbers under `limits` (a request, if set, must equal the limit) and are not shared between containers by default. If no node has a free GPU, the pod stays `Pending`.",
+      "followups": [
+        "q-16-612"
+      ],
+      "learn": [
+        "16.6.1"
+      ]
+    },
+    {
+      "id": "q-16-606",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Which statement about Kubernetes Secrets is true by default?",
+      "options": [
+        {
+          "text": "Values are base64-encoded, not encrypted; anyone allowed to read the Secret can decode them",
+          "why": "Correct. Protect them with RBAC and encryption at rest."
+        },
+        {
+          "text": "Values are encrypted with a key only the pod holds",
+          "why": "There's no per-pod encryption; pods receive the plain value."
+        },
+        {
+          "text": "Secrets cannot be read with kubectl",
+          "why": "Anyone with permission to read Secrets can fetch and decode them."
+        },
+        {
+          "text": "Base64 encoding makes them safe to commit to Git",
+          "why": "Base64 is an encoding, reversible by anyone."
+        }
+      ],
+      "correct": 0,
+      "answer": "Secrets are injected like ConfigMaps (environment variables or files); the difference is in how the cluster treats them, not in strong protection by default. Limit who can read them with RBAC, enable encryption at rest, or sync them from a cloud secret manager, and never commit them to Git.",
+      "followups": [],
+      "learn": [
+        "16.6.1"
+      ]
+    },
+    {
+      "id": "q-16-607",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "The liveness probe of your RAG API checks the database connection. The database goes down for two minutes. What happens?",
+      "options": [
+        {
+          "text": "Every pod fails liveness and is restarted at once, which fixes nothing and adds cold starts",
+          "why": "Correct. Liveness should check only the process itself."
+        },
+        {
+          "text": "Pods are taken out of the Service but keep running",
+          "why": "That's what a failing readiness probe does, not liveness."
+        },
+        {
+          "text": "Kubernetes restarts the database",
+          "why": "Probes act only on the container they belong to."
+        },
+        {
+          "text": "Nothing; probes ignore downstream errors",
+          "why": "The probe reports whatever the endpoint returns."
+        }
+      ],
+      "correct": 0,
+      "answer": "A failing liveness probe makes the kubelet kill and restart the container. Tying it to a shared dependency turns one outage into restarts across every replica. Keep liveness to \"is this process responsive\"; reflect dependency problems in readiness at most, or handle them in the request path with errors and retries.",
+      "followups": [
+        "q-16-608"
+      ],
+      "learn": [
+        "16.6.3"
+      ]
+    },
+    {
+      "id": "q-16-608",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A model server takes 5 minutes to load, and its liveness probe kills it during loading. Which change fixes this?",
+      "options": [
+        {
+          "text": "Add a `startupProbe` with `periodSeconds: 10` and `failureThreshold: 36`",
+          "why": "Correct. 36 × 10 = 360 s covers the 300 s load, and liveness doesn't run until the startup probe succeeds."
+        },
+        {
+          "text": "Add a `startupProbe` with `periodSeconds: 10` and `failureThreshold: 3`",
+          "why": "That allows only about 30 s, so the container is killed during loading."
+        },
+        {
+          "text": "Add a `readinessProbe` with `timeoutSeconds: 300`",
+          "why": "A readiness failure never restarts, and the liveness probe would still kill the container."
+        },
+        {
+          "text": "Remove all probes",
+          "why": "Stops the restarts, but traffic then reaches a pod that can't serve, and a hung process is never caught."
+        }
+      ],
+      "correct": 0,
+      "answer": "The startup window is about `failureThreshold × periodSeconds`. While the startup probe hasn't succeeded, liveness and readiness are not run; once it passes, liveness takes over with its normal fast settings. Size the window above the worst-case load time with a margin.",
+      "followups": [],
+      "learn": [
+        "16.6.3"
+      ]
+    },
+    {
+      "id": "q-16-609",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "An HPA targets 50% average CPU utilisation. The Deployment has 3 pods averaging 80%. How many replicas does the HPA ask for?",
+      "options": [
+        {
+          "text": "5",
+          "why": "Correct. ceil(3 × 80 ÷ 50) = ceil(4.8) = 5."
+        },
+        {
+          "text": "4",
+          "why": "4.8 is rounded up, not down."
+        },
+        {
+          "text": "6",
+          "why": "That would be doubling; the formula scales by the ratio 80 ÷ 50 = 1.6."
+        },
+        {
+          "text": "3",
+          "why": "The metric is above target, so it scales out."
+        }
+      ],
+      "correct": 0,
+      "answer": "desired replicas = ceil(current replicas × current metric ÷ target) = ceil(3 × 80 ÷ 50) = ceil(4.8) = 5. CPU utilisation is measured as a percentage of each pod's CPU request, so requests must be set, and CPU metrics come from the metrics-server.",
+      "followups": [
+        "q-16-610"
+      ],
+      "learn": [
+        "16.6.2"
+      ]
+    },
+    {
+      "id": "q-16-610",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What does a Horizontal Pod Autoscaler need in order to work, and how is KEDA different?",
+      "answer": "The **HPA** sets a Deployment's replica count between `minReplicas` and `maxReplicas` from a metric. It needs:\n- **metrics-server** running, for CPU and memory;\n- **CPU requests** on the pods, since utilisation is a percentage of the request;\n- an **adapter** such as the Prometheus Adapter for any other metric (queue length, requests per second);\n- **room for new pods**, or they stay `Pending` until a cluster autoscaler adds a node.\n\nIt scales down slowly (about a 5-minute look-back) and doesn't scale to zero on its own.\n\n**KEDA** is an add-on that scales on event sources such as Kafka or SQS queue length, Prometheus queries or a schedule. It drives an HPA underneath and can scale to **zero** when idle, which suits queue workers. The VPA is different again: it changes requests, not replica count.",
+      "checklist": [
+        "Replica count between min and max from a metric",
+        "metrics-server for CPU and memory",
+        "CPU requests must be set",
+        "Custom metrics need an adapter",
+        "New pods need node room: cluster autoscaler",
+        "Slow scale-down; no scale to zero",
+        "KEDA: event sources, scale to zero",
+        "VPA changes requests, not replica count"
+      ],
+      "followups": [],
+      "learn": [
+        "16.6.2"
+      ]
+    },
+    {
+      "id": "q-16-611",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A pod is in `CrashLoopBackOff`. Which command shows the output of the container run that crashed?",
+      "options": [
+        {
+          "text": "`kubectl logs <pod> --previous`",
+          "why": "Correct. Shows the logs of the previous, terminated container."
+        },
+        {
+          "text": "`kubectl get pods -o wide`",
+          "why": "Shows status, node and IP, not the container's output."
+        },
+        {
+          "text": "`kubectl apply -f deploy.yaml`",
+          "why": "Creates or updates objects; it shows no logs."
+        },
+        {
+          "text": "`kubectl rollout status deployment/<name>`",
+          "why": "Reports rollout progress, not container output."
+        }
+      ],
+      "correct": 0,
+      "answer": "`CrashLoopBackOff` means the container keeps exiting and Kubernetes waits longer between restarts, up to five minutes. Plain `kubectl logs` may show the new container that has just started; `--previous` shows the run that crashed. `kubectl describe pod` adds the events and last state (for example `OOMKilled` or failed probes).",
+      "followups": [],
+      "learn": [
+        "16.6.1"
+      ]
+    },
+    {
+      "id": "q-16-612",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A pod requesting `nvidia.com/gpu: 1` stays `Pending`. Which command shows you why first?",
+      "options": [
+        {
+          "text": "`kubectl describe pod <pod>`",
+          "why": "Correct. Its events show the scheduler's reason, such as `Insufficient nvidia.com/gpu`."
+        },
+        {
+          "text": "`kubectl logs <pod>`",
+          "why": "A pending pod has no running container, so there are no logs."
+        },
+        {
+          "text": "`kubectl exec -it <pod> -- nvidia-smi`",
+          "why": "You can't exec into a pod that hasn't started."
+        },
+        {
+          "text": "`kubectl rollout undo deployment/<name>`",
+          "why": "That rolls back a release; it doesn't diagnose scheduling."
+        }
+      ],
+      "correct": 0,
+      "answer": "`Pending` means not scheduled. The events from `kubectl describe pod` give the reason: every GPU already allocated, no node with the device plugin advertising `nvidia.com/gpu`, or not enough CPU or memory alongside the GPU. Fixes are freeing GPUs, adding a GPU node (or letting a cluster autoscaler do it) or fixing the device plugin.",
+      "followups": [],
+      "learn": [
+        "16.6.1"
+      ]
+    },
+    {
+      "id": "q-16-613",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "question",
+      "prompt": "How does a Deployment roll out a new version, and how do you roll back?",
+      "answer": "When I change the pod template, usually the image tag, and run `kubectl apply`, the Deployment starts a **rolling update**: it creates new pods and removes old ones as the new ones become **ready**. `maxSurge` (extra pods during the update) and `maxUnavailable` default to 25% each, so capacity stays up. Readiness probes are what make this safe: old pods serve until new ones pass readiness.\n\n`kubectl rollout status deployment/rag-api` watches it, and `kubectl rollout undo deployment/rag-api` returns to the previous version.\n\nFor GPU pods there's a catch: with no spare GPU, a surge pod can't be scheduled and the rollout stalls, so I use `maxSurge: 0` with `maxUnavailable: 1` to replace one pod at a time.",
+      "checklist": [
+        "New pods created, old removed as new become ready",
+        "maxSurge and maxUnavailable default 25%",
+        "Readiness probes gate the rollout",
+        "kubectl rollout status and rollout undo",
+        "GPU: maxSurge 0, maxUnavailable 1 when no spare GPU"
+      ],
+      "followups": [],
+      "learn": [
+        "16.6.1",
+        "16.6.3"
+      ]
+    },
+    {
+      "id": "q-16-614",
+      "topic": "16.6",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What do liveness, readiness and startup probes do, and what happens when each fails?",
+      "answer": "- **Liveness:** \"is the process alive and responsive?\" On failure the kubelet **kills and restarts** the container. It should check only the process, never a dependency.\n- **Readiness:** \"should it get traffic now?\" On failure the pod is **removed from the Service's endpoints** but not restarted, and it's added back when it passes. It runs for the pod's whole life, so a pod can go unready under overload.\n- **Startup:** \"has it finished starting?\" Until it succeeds, liveness and readiness **don't run**; if it fails `failureThreshold` times, the container is restarted. It's for slow starters like model servers, with a window of about `failureThreshold × periodSeconds`.\n\nEach is an HTTP, TCP, exec or gRPC check with `periodSeconds` (default 10), `timeoutSeconds` (1) and `failureThreshold` (3). Kubernetes ignores Docker's `HEALTHCHECK`.",
+      "checklist": [
+        "Liveness failure kills and restarts the container",
+        "Readiness failure removes the pod from Service endpoints, no restart",
+        "Startup probe suspends the other two until it succeeds",
+        "Startup window ≈ failureThreshold × periodSeconds",
+        "Defaults: period 10 s, timeout 1 s, failureThreshold 3",
+        "Docker HEALTHCHECK ignored"
+      ],
+      "followups": [
+        "q-16-607"
+      ],
+      "learn": [
+        "16.6.3"
+      ]
+    },
+    {
+      "id": "q-16-702",
+      "topic": "16.7",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A streamed response took 4.4 s end to end, with a TTFT of 0.4 s and 201 output tokens. What was its TPOT?",
+      "options": [
+        {
+          "text": "About 21.9 ms (4.4 s ÷ 201)",
+          "why": "Includes the TTFT and divides by all tokens; TPOT covers only the gaps after the first token."
+        },
+        {
+          "text": "22 ms (4.4 s ÷ 200)",
+          "why": "Still includes the time to the first token."
+        },
+        {
+          "text": "20 ms ((4.4 − 0.4) s ÷ 200)",
+          "why": "Correct. 4.0 s spread over the 200 gaps after the first token."
+        },
+        {
+          "text": "About 19.9 ms ((4.4 − 0.4) s ÷ 201)",
+          "why": "There are 200 gaps between 201 tokens, not 201."
+        }
+      ],
+      "correct": 2,
+      "answer": "TPOT = (end-to-end − TTFT) / (output tokens − 1) = (4.4 − 0.4) / 200 = 0.020 s = 20 ms, which is 50 tokens per second for this user.",
+      "followups": [],
+      "learn": [
+        "16.7.1"
+      ]
+    },
+    {
+      "id": "q-16-703",
+      "topic": "16.7",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Your Grafana panel shows the fleet's p95 TTFT as the average of the four vLLM replicas' own p95 values. What should it do instead?",
+      "options": [
+        {
+          "text": "Show the median of the four p95 values",
+          "why": "Still a percentile of percentiles; it ignores how many slow requests each replica actually served."
+        },
+        {
+          "text": "Show the highest of the four p95 values",
+          "why": "That is the worst replica's p95, not the fleet's; it overstates the tail when one replica is slow."
+        },
+        {
+          "text": "Add the replicas' latency histogram buckets together, then compute p95 from the combined histogram",
+          "why": "Correct. In Prometheus: sum the bucket rates by `le`, then apply `histogram_quantile(0.95, …)`."
+        },
+        {
+          "text": "Show mean TTFT instead",
+          "why": "A mean hides the tail that p95 is there to show."
+        }
+      ],
+      "correct": 2,
+      "answer": "Percentiles can't be averaged: the average of four p95 values is not the p95 of all requests, and it dilutes one slow replica's tail. Compute the percentile from all the raw values or, with Prometheus histograms, sum the bucket counts across replicas and apply `histogram_quantile` to the sum. The result is an estimate whose accuracy depends on the bucket boundaries.",
+      "followups": [],
+      "learn": [
+        "16.7.1",
+        "16.7.2"
+      ]
+    },
+    {
+      "id": "q-16-704",
+      "topic": "16.7",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "Users report the assistant got slow: application-level p95 latency doubled, but the model server's own p95 TTFT and TPOT are unchanged. Where do you look first?",
+      "options": [
+        {
+          "text": "The model server's GPU utilisation",
+          "why": "The server's own latency is flat, so the time isn't being spent there."
+        },
+        {
+          "text": "The steps outside the model server: retrieval, reranking, tool calls and the network",
+          "why": "Correct. Application latency includes them; engine latency doesn't."
+        },
+        {
+          "text": "The model's output length",
+          "why": "Longer outputs would raise the engine's end-to-end time too."
+        },
+        {
+          "text": "The client's browser",
+          "why": "Possible, but the application-level metric already rose, so the time is spent before the response leaves the app."
+        }
+      ],
+      "correct": 1,
+      "answer": "Latency measured inside the serving engine excludes everything the application does before and around the LLM call. When application latency rises and engine latency is flat, the extra time is in retrieval, reranking, tools, query rewriting or the network; the per-stage spans in traces show which.",
+      "followups": [],
+      "learn": [
+        "16.7.1",
+        "11.6.3"
+      ]
+    },
+    {
+      "id": "q-16-705",
+      "topic": "16.7",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What throughput metrics would you track for a self-hosted LLM server?",
+      "answer": "**Request rate**, but on its own it misleads because requests vary hugely in size. So mainly **output tokens per second**, aggregate and **per GPU**, and **input tokens per second** for prefill work.\n\n**Concurrency**: requests running and requests waiting; waiting above zero for minutes means the server is full. **KV-cache usage**: near 100%, new requests wait and the engine may preempt running ones. **GPU utilisation**, read with care, since it only says a kernel was running. And error or rejection rate.\n\nCapacity is the highest load at which the latency objectives still hold, found by load-testing real prompt and output lengths, not the peak tokens per second.",
+      "checklist": [
+        "Request rate and its limits",
+        "Output tokens/s, aggregate and per GPU",
+        "Input tokens/s",
+        "Running and waiting requests",
+        "KV-cache usage",
+        "GPU utilisation with caveats",
+        "Capacity defined by latency objectives"
+      ],
+      "followups": [
+        "q-16-708"
+      ],
+      "learn": [
+        "16.7.2"
+      ]
+    },
+    {
+      "id": "q-16-708",
+      "topic": "16.7",
+      "level": "L1",
+      "type": "mcq",
+      "prompt": "A load test at the same latency objectives gives: setup A, one replica on 2 GPUs with tensor parallelism, 2,400 output tokens/s; setup B, one replica on 1 GPU, 1,500 output tokens/s. Which uses its GPUs better?",
+      "options": [
+        {
+          "text": "A, because 2,400 tokens/s is more than 1,500",
+          "why": "That compares replicas, not GPUs; A uses twice the hardware."
+        },
+        {
+          "text": "B: 1,500 tokens/s per GPU against A's 1,200",
+          "why": "Correct. 2,400 ÷ 2 = 1,200 per GPU."
+        },
+        {
+          "text": "They are equal, because tensor parallelism doubles throughput with two GPUs",
+          "why": "If it had, A would serve 3,000 tokens/s; splitting a model across GPUs adds communication between them."
+        },
+        {
+          "text": "They can't be compared, because they use different numbers of GPUs",
+          "why": "Dividing by the number of GPUs is exactly what makes them comparable."
+        }
+      ],
+      "correct": 1,
+      "answer": "Per GPU means dividing by GPUs, not replicas: A gives 2,400 ÷ 2 = 1,200 tokens/s per GPU, B gives 1,500. GPUs are paid by the hour, so B serves each token more cheaply, provided the model fits on one GPU with enough KV-cache room for the context the product needs. Per-GPU tokens/s at the latency objectives is the figure that goes into cost per million tokens.",
+      "followups": [
+        "q-16-710"
+      ],
+      "learn": [
+        "16.7.2",
+        "16.7.3"
+      ]
+    },
+    {
+      "id": "q-16-709",
+      "topic": "16.7",
+      "level": "L1",
+      "type": "question",
+      "prompt": "What are Prometheus and Grafana, and what alerts would you set up for an LLM serving fleet?",
+      "answer": "**Prometheus** is an open-source monitoring system that scrapes metrics from each service's `/metrics` endpoint at a fixed interval, stores them as time series, and evaluates alert rules written in PromQL; **Alertmanager** routes alerts to Slack or a pager. **Grafana** is the dashboard tool that queries Prometheus and draws the panels. vLLM's OpenAI-compatible server exposes Prometheus metrics, and NVIDIA's DCGM exporter covers GPU health.\n\nAlerts: **p95 TTFT above the objective** for several minutes; **waiting requests or queue time rising**; **KV-cache usage near full** or preemptions; **tokens per second at zero** while requests arrive (stuck engine); a **replica missing from the scrape**; error rate; and **daily spend** against budget.",
+      "checklist": [
+        "Prometheus scrapes `/metrics` and stores time series",
+        "PromQL alert rules; Alertmanager routing",
+        "Grafana dashboards",
+        "vLLM and DCGM exporter as sources",
+        "Latency and queue alerts",
+        "KV-cache, stuck-engine and missing-replica alerts",
+        "Spend alert"
+      ],
+      "followups": [],
+      "learn": [
+        "16.7.2",
+        "16.7.1",
+        "16.7.3"
+      ]
+    },
+    {
+      "id": "q-16-710",
+      "topic": "16.7",
+      "level": "L1",
+      "type": "question",
+      "prompt": "How would you work out the cost per million tokens of a self-hosted model?",
+      "answer": "Divide the hourly GPU cost by the tokens actually served in that hour: **(GPU-hour price × number of GPUs) ÷ (average tokens/s × 3,600) × 1,000,000**.\n\nIn placeholder units: 2 GPUs at 3 units an hour cost 6 units an hour. Busy all hour at 1,200 tokens/s, that's 4.32 million tokens, so about **1.39 units per million**. A server capable of 2,000 tokens/s but busy only 30% of the time averages 600 tokens/s, so 2.16 million tokens and about **2.78 units per million**.\n\nThe key point is that **idle GPU-hours still cost**, so utilisation drives the number. I'd also state which tokens I'm counting, output only or input plus output.",
+      "checklist": [
+        "Formula: hourly GPU cost ÷ tokens served per hour",
+        "Average tokens/s over the hour, not peak",
+        "Worked example with arithmetic",
+        "Idle hours still cost; utilisation drives it",
+        "State which tokens are counted"
+      ],
+      "followups": [],
+      "learn": [
+        "16.7.3",
+        "14.6.1"
+      ]
+    },
+    {
+      "id": "q-16-712",
+      "topic": "16.7",
+      "level": "L1",
+      "type": "question",
+      "prompt": "Two tenants share one LLM deployment. How would you report cost per tenant?",
+      "answer": "Every request is **tagged** with tenant, feature, model and bundle, and its **token counts** are recorded.\n\nFor **API models**, each request's cost is computed from token counts and a versioned price table, stored with the request, and summed by tenant.\n\nFor a **self-hosted** model, the bill is per GPU-hour, not per request, so I allocate it by each tenant's **share of tokens**: a tenant that used 30% of the tokens carries about 30% of the GPU cost. I'd say it's an approximation, because a long prompt and a long answer don't cost the GPU the same.\n\nThen a dashboard of daily spend per tenant against a budget, with alerts at set shares of it.",
+      "checklist": [
+        "Tag every request with tenant and feature",
+        "Record token counts",
+        "API: per-request cost from a price table, summed",
+        "Self-hosted: allocate GPU cost by token share",
+        "Allocation is an approximation",
+        "Per-tenant budget alerts"
+      ],
+      "followups": [],
+      "learn": [
+        "16.7.3"
+      ]
+    }
+  ]
+}
