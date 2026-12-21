@@ -552,28 +552,52 @@ async function viewLearnTopic(topicId, subId) {
         const el = document.getElementById('s-' + active);
         if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
       }
-      spy = { topic: t, markRead, current: active };
+      // After a jump to a sub-topic, keep its entry highlighted while the jump settles: near the
+      // end of a page the browser can't bring its heading to the top, and the line would pick a later one.
+      spy = { topic: t, markRead, current: active, holdUntil: active ? performance.now() + 1000 : 0 };
     },
   });
 }
 
-// Highlight the section being read and remember it.
+// Highlight the section being read and remember it. Runs once per frame while scrolling
+// (not only after scrolling stops), so the list follows the page as it moves.
 let spy = null;
-let spyTimer = 0;
+let spyFrame = 0;
+function updateSpy() {
+  spyFrame = 0;
+  if (!spy || !document.querySelector('.article')) { spy = null; return; }
+  if (performance.now() < spy.holdUntil) return;
+  // The reading line sits just below the top bar. Over the last screen of the page it moves
+  // down to the bottom, so short sections at the end are reached too.
+  const vh = window.innerHeight;
+  const left = document.documentElement.scrollHeight - window.scrollY - vh;
+  const line = left >= vh ? 140 : 140 + (vh - 140) * (1 - Math.max(0, left) / vh);
+  let cur = null;
+  for (const s of spy.topic.subtopics) {
+    const el = document.getElementById('s-' + s.id);
+    if (el && el.getBoundingClientRect().top < line) cur = s.id;
+  }
+  if (cur === spy.current) return;
+  spy.current = cur;
+  let on = null;
+  document.querySelectorAll('[data-toc]').forEach((a) => {
+    const hit = a.dataset.toc === cur;
+    a.classList.toggle('on', hit);
+    if (hit) on = a;
+  });
+  // Keep the highlighted entry visible inside the list without moving the page.
+  const toc = on && on.closest('.toc');
+  if (toc && (on.offsetTop < toc.scrollTop || on.offsetTop + on.offsetHeight > toc.scrollTop + toc.clientHeight)) {
+    toc.scrollTop = on.offsetTop - toc.clientHeight / 2;
+  }
+  spy.markRead(cur);
+}
 window.addEventListener('scroll', () => {
-  if (!spy) return;
-  clearTimeout(spyTimer);
-  spyTimer = setTimeout(() => {
-    if (!spy || !document.querySelector('.article')) { spy = null; return; }
-    let cur = null;
-    for (const s of spy.topic.subtopics) {
-      const el = document.getElementById('s-' + s.id);
-      if (el && el.getBoundingClientRect().top < 140) cur = s.id;
-    }
-    document.querySelectorAll('[data-toc]').forEach((a) => a.classList.toggle('on', a.dataset.toc === cur));
-    if (cur !== spy.current) { spy.current = cur; spy.markRead(cur); }
-  }, 120);
+  if (spy && !spyFrame) spyFrame = requestAnimationFrame(updateSpy);
 }, { passive: true });
+window.addEventListener('resize', () => {
+  if (spy && !spyFrame) spyFrame = requestAnimationFrame(updateSpy);
+});
 
 // ---------- Search ----------
 async function viewSearch(q) {
