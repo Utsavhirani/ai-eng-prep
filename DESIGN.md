@@ -49,6 +49,7 @@ Text colours were chosen to keep at least 4.5:1 contrast against their backgroun
 | ≤ 1100 px | "On this page" list hidden |
 | ≤ 920 px | Sidebar becomes a slide-in menu behind a menu button; "Last visit" hidden |
 | ≤ 600 px | Brand and search box hidden (search icon instead); checklists and two-column areas become one column; filter chips scroll sideways; question-list meta moves under the text |
+| ≤ 360 px | Top bar spacing and tab padding tighten so it fits on 320 px phones |
 
 ## Rules for growing content
 

@@ -261,4 +261,8 @@ a.mcard:hover{border-color:var(--border-strong);color:var(--text)}
   .gate{padding:20px}
   .meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media (max-width:360px){
+  .topbar{gap:6px;padding:0 10px}
+  .tab{padding:8px 8px}
+}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
