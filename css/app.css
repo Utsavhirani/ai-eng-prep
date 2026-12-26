@@ -183,6 +183,11 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;backgro
 a.mcard:hover{border-color:var(--border-strong);color:var(--text)}
 .mcard .mn{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.03em}
 .mcard .mt{font-size:15px;font-weight:600;line-height:1.35;color:var(--text)}
+/* Learning cards: the title link covers the whole card; topic links and the button sit above it */
+div.mcard{position:relative}
+div.mcard:hover{border-color:var(--border-strong)}
+div.mcard a.mt::after{content:'';position:absolute;inset:0;border-radius:12px}
+div.mcard ul a,div.mcard .btn{position:relative;z-index:1}
 .mcard .ms{font-size:12px;color:var(--muted)}
 .mcard ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13px}
 .mcard ul a{color:var(--text-2)}
