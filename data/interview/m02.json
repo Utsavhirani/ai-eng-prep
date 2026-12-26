@@ -603,6 +603,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Why is the nested-loop solution to two-sum O(n²), and how does a hash map make it O(n)?",
+      "say": "The nested loop checks every pair, so if the input doubles, the work goes up about four times. With a hash map I only go through the list once. For each number, I ask whether I've already seen the one that would complete the target. That lookup takes constant time on average, so the whole thing is linear. The trade-off is the extra memory for the map.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "The nested loop checks every pair: n − 1 pairs for the first element, n − 2 for the next, and so on, which is **n(n − 1)/2 pairs**. That grows like n², so doubling the input roughly quadruples the time; at n = 100,000 it is about 5 × 10⁹ checks.\n\nWith a **hash map** I make one pass. For each element x, I ask \"have I already seen `target - x`?\" A dict lookup is **O(1) on average**, so the pass is O(n). If not found, I store x with its index and move on. The cost is **O(n) extra space** for the dict, so I'm trading memory for time.",
       "checklist": [
         "n(n − 1)/2 pairs in the nested loop",
@@ -624,6 +631,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between a stack and a queue, and how do you implement each in Python?",
+      "say": "A stack is last in, first out, like a pile of plates. A queue is first in, first out, like a line at a counter. In Python I use a normal list as a stack, with `append` and `pop`. For a queue I use a `deque` and take from the left. I don't use a list as a queue, because removing the first item shifts all the others.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "A **stack** is last-in, first-out: the most recently added item comes out first. I use a plain `list`: `append` to push, `pop()` to pop, `st[-1]` to peek, all O(1) (amortised for `append`). Typical uses are bracket matching, undo and iterative DFS.\n\nA **queue** is first-in, first-out: items leave in arrival order. I use `collections.deque`: `append` to add, `popleft()` to remove, both O(1). Typical use is BFS.\n\nI never use `list.pop(0)` as a queue: removing the first element shifts every other element, so it is O(n) per pop.",
       "checklist": [
         "Stack is LIFO, queue is FIFO",
@@ -643,6 +657,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Before you submit a solution in a coding round, which cases do you test?",
+      "say": "First I trace the given example by hand. Then I try the cases that usually break things: empty input, a single element, duplicates, and negatives or zeros. I check the edges too, like the target being first or last, or there being no answer at all. Finally I look at the largest input size, because if n is 100,000, a quadratic solution will almost certainly time out.",
+      "must": [
+        0,
+        1,
+        2,
+        6
+      ],
       "answer": "First I trace the given sample by hand through my code. Then I test the cases that usually break solutions:\n\n- **Empty input**: `[]`, `\"\"`, an empty grid.\n- **One element**, and two elements.\n- **Duplicates**, and all elements equal.\n- **Negatives and zeros**, especially in sum problems: an all-negative array breaks code that starts a maximum at 0.\n- **Boundaries**: target at the first or last index, k = 0, k = n, k larger than n.\n- **Sorted and reverse-sorted input.**\n- **No answer exists**: check I return what the brief asks for (−1, `None`, empty list).\n\nFinally I check the **largest input size** against my complexity: with n = 100,000, an O(n²) solution is about 10¹⁰ operations and will time out, so I need O(n log n) or better.",
       "checklist": [
         "Hand-traces the sample",
@@ -666,6 +687,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "When can you use binary search?",
+      "say": "When the data is sorted. Each step looks at the middle and throws away half, so even a million items take only about twenty steps. It also works on any yes-or-no question that flips just once, like finding the smallest capacity that works. If the data isn't sorted, sorting it first only pays off when I'll be searching many times.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "When the data is **sorted**, or more generally when there is a **monotonic yes/no question**: once the answer turns from \"no\" to \"yes\" it stays \"yes\". Each step looks at the middle and throws away half of the remaining range, so it takes **O(log n)** steps: about 20 for a million elements.\n\nOn unsorted data I'd have to sort first, which is O(n log n). That only pays off if I search many times; for a single lookup a linear scan, O(n), is cheaper.\n\nThe monotonic version shows up as \"find the smallest capacity, speed or size that works\": if capacity c works, every bigger c works too, so I binary search over c.",
       "checklist": [
         "Sorted data or a monotonic condition",
@@ -931,6 +959,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Walk me through the time complexity of the Python operations you use most in coding rounds.",
+      "say": "For a list, working at the end is cheap, but inserting or removing at the front is slow because everything shifts. Checking if something is in a list means scanning it, while a set or dict does it in constant time on average. Sorting is n log n. The thing I watch for is a slow operation hidden inside a loop, like checking a list each time round, because that quietly makes it quadratic.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "| Operation | Cost |\n|---|---|\n| `a[i]`, `len(a)` | O(1) |\n| `a.append(x)`, `a.pop()` | O(1) amortised |\n| `a.insert(0, x)`, `a.pop(0)` | O(n): everything shifts |\n| `x in a` (list) | O(n): linear scan |\n| `x in s`, `d[k]`, `s.add(x)` (set/dict) | O(1) average |\n| `a[i:j]` | O(j − i): it copies |\n| `sorted(a)`, `a.sort()` | O(n log n) |\n| `deque.append`, `deque.popleft` | O(1) |\n\nWhy it matters:\n\n- A **list is a dynamic array**, so work at the end is cheap and work at the front shifts every element.\n- **Sets and dicts are hash tables**, so membership is O(1) on average (O(n) worst case with many collisions).\n- **Hidden loops add up:** `x in some_list` or `a.pop(0)` inside a loop over n makes the whole thing O(n²).\n- **Strings are immutable:** building one with `+=` in a loop can be O(n²) overall; I collect pieces and `\"\".join` them once.\n- **Slices copy:** slicing in a loop or in each recursive call adds O(n) per step.",
       "checklist": [
         "list as a dynamic array: cheap at the end, O(n) at the front",
@@ -955,6 +990,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you decide which pattern to use when you first read a coding problem?",
+      "say": "I look at the input size first, because it tells me how fast the solution has to be. Then I look for clues. A contiguous subarray suggests a sliding window, sorted data suggests two pointers or binary search, matching brackets means a stack, and fewest steps means BFS. I say the brute force out loud first, point out what work it repeats, and pick the pattern that removes it.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "I look at the **constraints** first, then for **signal words**.\n\n**Constraints set the target complexity.** If n can be 100,000, an O(n²) solution is about 10¹⁰ operations, so I need O(n) or O(n log n). If n is 20, even 2ⁿ (about a million) is fine.\n\n**Signals:**\n\n| The problem says | I reach for |\n|---|---|\n| \"pair/complement\", \"seen before\", \"count frequencies\" | Hash map or set |\n| Sorted input, pair with a sum, in-place with O(1) space | Two pointers |\n| Contiguous subarray or substring, longest/shortest/max over windows | Sliding window |\n| Nesting, matching, \"most recent unmatched\" | Stack |\n| Sorted data, \"first position where\", \"smallest value that works\" | Binary search |\n| Overlapping ranges, \"merge\", \"schedule\" | Sort first |\n| \"Number of ways\", \"minimum cost\" with choices at each step | Dynamic programming |\n| Grid or network, connected regions, fewest steps | BFS/DFS (BFS for shortest path) |\n\nThen I say the **brute force** out loud with its complexity, name what it repeats, and pick the pattern that removes that repetition. That shows the interviewer my reasoning even before the optimal code is written.",
       "checklist": [
         "Uses input size to set the target complexity",
@@ -979,6 +1021,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You've solved two-sum with a hash map and with sorting plus two pointers. When would you choose each?",
+      "say": "If the input is unsorted and I need the original positions, I'd use the hash map. It's linear time, but it needs extra memory. If the input is already sorted, two pointers is better, because it's also linear and uses almost no memory. Sorting first would cost n log n and I'd lose the original positions. For finding all unique pairs, I also like two pointers, because skipping duplicates is easy.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "| | Hash map | Sort + two pointers |\n|---|---|---|\n| Time | O(n) | O(n log n) for the sort, then O(n) |\n| Extra space | O(n) for the dict | O(1) if already sorted; sorting a copy costs O(n) |\n| Original indices | Kept naturally | Lost by sorting; keep `(value, index)` pairs |\n\n- **Unsorted input, indices wanted:** the hash map. It is faster and keeps indices.\n- **Input already sorted:** two pointers. O(n) time and O(1) space, which beats the hash map on memory.\n- **Memory is tight and I may reorder the input:** sort in place and use two pointers.\n\nFor **all unique pairs** instead of one, two pointers on sorted data is cleaner: after a match I move both pointers and skip equal values on each side so the same pair isn't reported twice. With a hash map I'd need care with duplicates: for a pair like 3 + 3 = 6, I must count the value 3 twice, not just check that 3 is present.",
       "checklist": [
         "Compares time: O(n) vs O(n log n)",
@@ -1001,6 +1050,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "A set-based version of longest-substring-without-repeats has a `while` loop inside the `for` loop. Why is it still O(n), not O(n²)?",
+      "say": "Because I count the total work, not the worst single step. The right pointer moves forward n times. The left pointer also only moves forward, so across the whole run the inner loop can execute at most n times altogether. That's about two n steps in total, which is still linear. A nested loop is only quadratic if the inner one starts over each time.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "```python\ndef longest_unique(s):\n    window = set()\n    left = best = 0\n    for right, ch in enumerate(s):\n        while ch in window:\n            window.remove(s[left])\n            left += 1\n        window.add(ch)\n        best = max(best, right - left + 1)\n    return best\n```\n\nI count total work rather than the worst single iteration. `right` moves forward n times. `left` also only moves forward and never past `right`, so across the **whole run** the inner `while` executes at most n times in total, no matter how those moves are spread across iterations. Each set operation is O(1) on average. Total: at most 2n pointer moves, so **O(n)** time. This is an **amortised** argument.\n\nSpace is O(k), where k is the number of distinct characters the window can hold (bounded by the alphabet size).\n\nThe dict version, which stores each character's last index and jumps `left` straight past the repeat, has the same O(n) bound but no inner loop.",
       "checklist": [
         "Counts total work across the run",
@@ -1021,6 +1077,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Now the characters arrive as a stream too large to store. At any moment, report the first character that has appeared exactly once so far.",
+      "say": "I don't need the stream itself, just two small things: a count for each character, and a queue of characters in the order they first appeared. When someone asks, I look at the front of the queue and drop anything that has been seen more than once. Whatever is at the front then is the answer. Each character joins and leaves the queue at most once, so it's cheap, and memory depends only on how many different characters there are.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "I can't keep the stream, but I only need two small structures: a **count per character** and a **queue of candidates** in arrival order.\n\n```python\nfrom collections import deque\n\nclass FirstUnique:\n    def __init__(self):\n        self.count = {}\n        self.queue = deque()\n\n    def add(self, ch):\n        self.count[ch] = self.count.get(ch, 0) + 1\n        if self.count[ch] == 1:\n            self.queue.append(ch)       # new candidate\n\n    def first(self):\n        while self.queue and self.count[self.queue[0]] > 1:\n            self.queue.popleft()        # no longer unique; never will be again\n        return self.queue[0] if self.queue else None\n```\n\nFor the stream `a, b, a, c, b`, `first()` returns `a`, `a`, `b`, `b`, `c` after each character.\n\n**Why it is cheap:** each character enters the queue at most once and leaves at most once, so the cleanup in `first()` is **amortised O(1)**, and `add` is O(1) average. **Memory is O(k)** for k distinct characters, independent of the stream length: for ASCII text that is at most 128 entries.\n\nA dropped candidate never comes back, because counts only go up.",
       "checklist": [
         "Count per character in a dict",
@@ -1041,9 +1104,16 @@
       "level": "L2",
       "type": "question",
       "prompt": "Compare memoisation and tabulation using climbing stairs. Which would you use here, and can you reduce the space?",
-      "answer": "Both avoid the naive recursion, which recomputes the same subproblems and makes about 2ⁿ calls.\n\n**Memoisation (top-down)** keeps the recursion `ways(n) = ways(n - 1) + ways(n - 2)` and caches each result, for example with `functools.lru_cache(maxsize=None)`. It is quick to write from the recurrence and computes only the states it reaches. But it recurses n levels deep, so once n gets near 1000 (sooner on some Python versions, where the cache wrapper adds to the depth) it hits Python's default recursion limit of 1000 and raises `RecursionError`.\n\n**Tabulation (bottom-up)** fills the answers from the base cases upward in a loop: `ways(0) = 1`, `ways(1) = 1`, then each value from the two before it. No recursion, so no depth limit.\n\nBoth are **O(n) time**. Here I'd use tabulation, and because each value needs only the previous two, I keep **two variables instead of a table: O(1) space**.\n\nI'd pick memoisation when the state space is large but only a few states are reachable, or when the bottom-up order is awkward to work out.",
+      "say": "Both avoid solving the same step again and again. Memoisation keeps the recursion and saves each result. Tabulation starts from the smallest case and builds up in a loop. For climbing stairs I'd use the loop, because recursion can hit Python's depth limit when n gets large. And since each step only needs the previous two values, I can keep just two variables instead of a whole table.",
+      "must": [
+        1,
+        2,
+        3,
+        5
+      ],
+      "answer": "Both avoid the naive recursion, which recomputes the same subproblems and makes exponentially many calls (usually quoted as O(2ⁿ)).\n\n**Memoisation (top-down)** keeps the recursion `ways(n) = ways(n - 1) + ways(n - 2)` and caches each result, for example with `functools.lru_cache(maxsize=None)`. It is quick to write from the recurrence and computes only the states it reaches. But it recurses n levels deep, so once n gets near 1000 (sooner on some Python versions, where the cache wrapper adds to the depth) it hits Python's default recursion limit of 1000 and raises `RecursionError`.\n\n**Tabulation (bottom-up)** fills the answers from the base cases upward in a loop: `ways(0) = 1`, `ways(1) = 1`, then each value from the two before it. No recursion, so no depth limit.\n\nBoth are **O(n) time**. Here I'd use tabulation, and because each value needs only the previous two, I keep **two variables instead of a table: O(1) space**.\n\nI'd pick memoisation when the state space is large but only a few states are reachable, or when the bottom-up order is awkward to work out.",
       "checklist": [
-        "Naive recursion is about 2ⁿ calls",
+        "Naive recursion is exponential, O(2ⁿ)",
         "Memoisation: recursion plus cache",
         "Memo recursion depth vs the 1000 limit",
         "Tabulation: loop from base cases",
@@ -1065,6 +1135,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your recursive DFS for number of islands passes the samples but crashes on a 1,000 × 1,000 grid that is all land. Why, and how do you fix it?",
+      "say": "The whole grid is one island of a million cells, so the recursion can go hundreds of thousands of calls deep, and Python stops at about a thousand by default. The logic is fine, it's just too deep. I'd switch to BFS with a `deque`, or DFS with my own stack, which takes the same time. I'd mark each cell as visited when I add it, so nothing goes in twice.",
+      "must": [
+        0,
+        1,
+        2,
+        6
+      ],
       "answer": "The grid is one island of a million cells, and a recursive DFS goes one call deeper each time it steps to an unvisited neighbour, so the depth can grow towards the number of cells: hundreds of thousands of levels. CPython's default recursion limit is 1000, so it raises **`RecursionError`**. The algorithm isn't wrong; the **call stack** is too small for this input.\n\n**Fixes, in the order I'd choose:**\n\n1. **BFS with a `deque`.** The queue lives on the heap, so there is no depth limit. Same O(rows × cols) time.\n2. **Iterative DFS** with my own stack: a list, `append` neighbours and `pop()`. Same complexity.\n3. `sys.setrecursionlimit()` is a quick patch, but the limit protects the interpreter's own stack; depending on the Python version and platform, a very high limit can crash the process instead of raising a clean error. I wouldn't rely on it for input of this size.\n\nIn both iterative versions I mark a cell as visited when I push it, so no cell is added twice and memory stays O(rows × cols).",
       "checklist": [
         "Depth grows with island size",
@@ -1087,6 +1164,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why does BFS give the shortest path in an unweighted graph, and what changes if edges have different weights?",
+      "say": "BFS explores in layers: everything one step away, then two steps, and so on. So the first time it reaches a node, it got there in the fewest possible steps. That only works if every edge costs the same. With different weights, three cheap edges can beat one expensive one, so I'd use Dijkstra, which always expands the closest node next. That needs the weights to be non-negative.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "BFS explores in **layers**. It starts with the source at distance 0, puts all its neighbours (distance 1) in the FIFO queue, and only after all of those are processed does it reach nodes at distance 2. So the queue always holds nodes in non-decreasing order of distance. When BFS **first** reaches a node, it is through a node one layer closer, along a path with the fewest possible edges. I record `dist[nxt] = dist[node] + 1` and mark the node visited at that moment, so a later, longer path can't overwrite it.\n\nThis relies on **every edge costing the same**. With weights, the fewest edges is not the lowest cost: a path of three cheap edges can beat one expensive edge. Then I use **Dijkstra's algorithm**, which always expands the node with the smallest known distance using a priority queue (`heapq`), and needs non-negative weights.\n\nDFS doesn't give shortest paths in either case: it returns whichever path it explores first.",
       "checklist": [
         "Explores layer by layer",
@@ -1109,6 +1193,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why not just take the largest coin first in coin change?",
+      "say": "Because it doesn't always give the best answer. Say the coins are one, three and four, and I need six. Greedy takes the four, then two ones, so three coins. But two threes is better. Dynamic programming tries every coin as the last one, so it's always right, just slower. If the coins are fixed and I know greedy works for them, then greedy is fine.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "Greedy is optimal for some coin systems but not for all, and the problem gives arbitrary coins.\n\nCounter-example: coins `[1, 3, 4]`, amount 6. Greedy takes 4, then 1, then 1: **3 coins**. The optimum is 3 + 3: **2 coins**. Taking the 4 looked best locally but left a remainder (2) that only 1s can make.\n\nDP avoids this because `dp[a] = min(dp[a - c] + 1)` tries **every coin as the last coin** and reuses the optimal answer for each remainder. It costs O(amount × number of coins) instead of greedy's near-instant result, but it is always correct.\n\nIf an interviewer insists on greedy, I'd ask whether the coin system is fixed and known to be greedy-safe; otherwise I'd show the counter-example and use DP.",
       "checklist": [
         "Greedy works only for some coin systems",
@@ -1462,6 +1553,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Why is it enough to test divisors only up to √n when checking whether n is prime?",
+      "say": "Because divisors come in pairs. If n is a times b, they can't both be bigger than the square root, or the product would be more than n. So if n has any divisor besides one and itself, at least one of them is at or below the square root. If I find nothing by then, n is prime. In code I write `i * i <= n`, which includes the root itself and avoids floating point.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "If n is composite, I can write it as a × b with a ≤ b. Both factors can't be bigger than √n, because then a × b would be bigger than n. So the smaller factor is at most √n, and if nothing from 2 to √n divides n, n has no divisor other than 1 and itself.\n\nThat turns an O(n) loop into O(√n). For n around 10¹² it's about a million checks instead of a trillion, or about 500,000 if I test 2 once and then only odd divisors. I write the condition as `i * i <= n`, which includes √n itself, so 9 and 25 are caught, and avoids floating-point square roots.",
       "checklist": [
         "Divisors come in pairs a × b with a ≤ b",
@@ -1607,6 +1705,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Why does Euclid's algorithm give the HCF, and how many steps does it take?",
+      "say": "It works because the HCF of two numbers doesn't change if I replace the bigger one with the remainder. Any number that divides both also divides the remainder. So I keep doing that until the remainder is zero, and what's left is the answer. For 48 and 18, I get 18 and 12, then 12 and 6, then 6 and 0, so it's 6. The number of steps is logarithmic, so it's very fast.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "It relies on gcd(a, b) = gcd(b, a mod b). Write a = q × b + r. Any d that divides a and b also divides a − q × b, which is r. Any d that divides b and r also divides q × b + r, which is a. So the two pairs have exactly the same common divisors, and therefore the same greatest one. The second number shrinks every step, so it reaches 0, and gcd(a, 0) = a. For 48 and 18: (48, 18) → (18, 12) → (12, 6) → (6, 0), so the HCF is 6.\n\nIt takes O(log min(a, b)) steps, because the numbers at least halve every two steps; the worst case is two consecutive Fibonacci numbers. Trying every candidate down from min(a, b) is O(min(a, b)).",
       "checklist": [
         "gcd(a, b) = gcd(b, a mod b)",
@@ -1692,6 +1797,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Compare checking a palindrome with `s == s[::-1]` against the two-pointer approach.",
+      "say": "Both take linear time. Reversing with a slice is one line and quick in practice, but it makes a full copy of the string. Two pointers compare from both ends, so they need no extra memory and can stop at the first mismatch. For a simple check I'd use the slice. If the interviewer asks for constant space, or wants me to ignore punctuation, I'd go with two pointers.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Both are O(n) time. The slice builds a reversed copy, so it needs O(n) extra space, and it builds the whole copy before comparing anything. Two pointers compare characters from both ends in place, so they need O(1) extra space and stop at the first mismatch.\n\nThe slice is one line, and in CPython the slicing and comparison run in C, so for a plain string I'd happily use it. When the rules say ignore case and punctuation, the slice version first needs a cleaned copy, another O(n); two pointers just skip those characters. If the interviewer asks for O(1) extra space, two pointers is the answer.",
       "checklist": [
         "Both O(n) time",
@@ -1779,6 +1891,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Your recursive Fibonacci returns instantly for n = 20 but takes ages for n = 40. Why?",
+      "say": "It solves the same small problems over and over. Each call makes two more calls, so the total grows exponentially. For n of 20 it's about 22,000 calls, but for 40 it's over 330 million. The fix is to work out each value only once, either by caching the results or with a simple loop that keeps the last two numbers. Both are linear.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "`fib(n)` calls `fib(n − 1)` and `fib(n − 2)`, and both branches recompute the same smaller values again and again; `fib(5)` already computes `fib(2)` three times. The total number of calls is 2 × F(n + 1) − 1: 21,891 calls for n = 20, but 331,160,281 for n = 40, about 15,000 times more work.\n\nThe call count grows by a factor of about 1.618, the golden ratio φ, for each step in n, so it's exponential: Θ(φⁿ) tightly, usually quoted as O(2ⁿ). The fix is to compute each value once: memoise the recursion, or loop with two variables, both O(n).",
       "checklist": [
         "The same subproblems are recomputed",
@@ -1799,6 +1918,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Your loop-based Fibonacci works. What happens for large n, in Python and in a language with 64-bit integers? And why not use the closed-form formula instead?",
+      "say": "In Python it just works, because integers can be as big as they need to be. With signed 64-bit integers, the 92nd Fibonacci number is the last one that fits, and in Java the next one silently wraps to a negative number. I wouldn't use the closed-form formula, because it relies on floating point, and the rounding goes wrong at around n equals 71. The loop is simple and exact.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "In Python nothing breaks: integers have arbitrary precision, so the loop returns F(100) = 354224848179261915075 exactly. The numbers just get longer, which is no problem at screening sizes.\n\nWith 64-bit signed integers, F(92) is the last term that fits. F(93) overflows, and a Java `long` silently wraps to a negative number, so I'd need a big-integer type, or arithmetic modulo some number if the problem asks for that.\n\nThe closed-form Binet formula, round(φⁿ / √5), looks O(1), but it uses floats and the rounding error in φⁿ grows with n: with 64-bit floats a straightforward version is already wrong at n = 71. So I'd keep the exact integer loop. If O(log n) were really needed, I'd mention fast doubling or matrix exponentiation, which stay in exact integers.",
       "checklist": [
         "Python integers have arbitrary precision: F(100) is exact",
@@ -1819,6 +1945,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Compare the sorting and counting approaches to checking whether two strings are anagrams.",
+      "say": "With sorting, I sort both strings and compare them. It's one line, but it takes n log n time. With counting, I count the characters in each and compare the counts. That's linear, and the memory depends only on how many different characters there are. For short strings I'd pick whichever reads better, and for long ones I'd count. Either way, I check the lengths first.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Sorting both strings works because anagrams sort to the same sequence. It's one line, `sorted(a) == sorted(b)`, and costs O(n log n) time and O(n) extra space, because `sorted` returns new lists.\n\nCounting builds a character-to-count map for each string, with `Counter` or a dict, and compares them. That's O(n) time and O(k) space for k distinct characters; for lowercase English letters k is at most 26, so the space is effectively constant.\n\nFor short strings both are fast, and I'd pick whichever reads more clearly. For long strings, or if the interviewer asks for linear time, I'd count. Either way I check lengths first, because strings of different lengths can't be anagrams.",
       "checklist": [
         "Sorting: O(n log n) time, O(n) space",
@@ -2059,6 +2192,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "In PostgreSQL, `ORDER BY last_login DESC` puts users who have never logged in at the top. Why, and how do you fix it?",
+      "say": "Those users have a NULL last login, and PostgreSQL sorts NULL as if it's bigger than everything else. So in descending order they come first. I'd add `NULLS LAST` to the `ORDER BY`. MySQL does the opposite and treats NULL as the smallest, so the same query can behave differently there.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Users who never logged in have `last_login` NULL. PostgreSQL sorts NULL as if it were larger than any value, so NULLs come last in ascending order and **first in descending order**. The fix is `ORDER BY last_login DESC NULLS LAST`.\n\nMySQL does the opposite: it treats NULL as smaller than any value, so NULLs come first in ascending order and last in descending order. If the same query must behave identically on both, `ORDER BY last_login IS NULL, last_login DESC` works, because false sorts before true.",
       "checklist": [
         "NULL last_login for users who never logged in",
@@ -2077,6 +2217,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Explain the different types of join.",
+      "say": "An inner join keeps only the rows that match in both tables. A left join keeps everything from the left table and fills the gaps with NULLs, and a right join is the mirror image. A full join keeps both sides. A cross join gives every combination, and a self join is a table joined to itself, like employees to their managers. One thing to remember is that a customer with three orders shows up three times.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "A join combines rows from two tables where a condition holds.\n\n- **INNER JOIN** returns only matching pairs.\n- **LEFT JOIN** returns every row from the left table, with NULLs in the right table's columns where nothing matches. **RIGHT JOIN** is the mirror image.\n- **FULL JOIN** returns every row from both sides, matched where possible.\n- **CROSS JOIN** returns every combination: 4 rows × 4 rows = 16.\n- A **self join** joins a table to itself under two aliases, for example employees to their managers in the same table.\n\nEach match produces a row, so a customer with three orders appears three times after the join. NULL keys never match anything, not even another NULL.",
       "checklist": [
         "INNER: matching pairs only",
@@ -2162,6 +2309,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between WHERE and HAVING?",
+      "say": "`WHERE` filters rows before they're grouped, and `HAVING` filters the groups afterwards. So if I want departments with more than five people, the count goes in `HAVING`, because it doesn't exist yet when `WHERE` runs. If I only want to count people earning over 50,000, that condition goes in `WHERE`. A query can easily use both.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "`WHERE` filters individual rows before they are grouped; `HAVING` filters groups after `GROUP BY` has aggregated them. So a condition on an aggregate, like `COUNT(*) > 5`, can only go in `HAVING`: counts don't exist yet when `WHERE` runs.\n\nDepartments with more than 5 employees earning over 50,000:\n\n```sql\nSELECT dept, COUNT(*) AS headcount\nFROM employees\nWHERE salary > 50000\nGROUP BY dept\nHAVING COUNT(*) > 5;\n```\n\nA condition on a grouped column could technically go in `HAVING`, but I put row conditions in `WHERE`: it states the intent, and rows are discarded before the grouping work.",
       "checklist": [
         "WHERE filters rows before grouping",
@@ -2184,7 +2338,14 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a CTE, and why would you use one instead of a subquery?",
-      "answer": "A CTE, or common table expression, is a named subquery defined with `WITH` at the top of a statement. The main query then uses it like a table.\n\nI use CTEs for readability: a multi-step query, such as \"total per day, then compare with the previous day\", reads top to bottom instead of inside out. A CTE can also be referenced more than once in the same query, and `WITH RECURSIVE` can walk hierarchies, which a plain subquery can't.\n\nPerformance is usually the same. Since PostgreSQL 12, a non-recursive CTE referenced once is inlined like a subquery; `MATERIALIZED` forces it to be computed once and stored. A CTE exists only for its one statement; for reuse across queries I'd create a view.",
+      "say": "It's a named subquery that I write at the top with `WITH`, and then use like a table. The main reason is readability: a query with several steps reads from top to bottom instead of inside out. I can also use it more than once in the same query, and a recursive one can walk something like an org chart. Performance is usually about the same as a subquery.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "answer": "A CTE, or common table expression, is a named subquery defined with `WITH` at the top of a statement. The main query then uses it like a table.\n\nI use CTEs for readability: a multi-step query, such as \"total per day, then compare with the previous day\", reads top to bottom instead of inside out. A CTE can also be referenced more than once in the same query, and `WITH RECURSIVE` can walk hierarchies, which a plain subquery can't.\n\nPerformance is usually the same. Since PostgreSQL 12, a non-recursive, side-effect-free CTE referenced once is inlined like a subquery; `MATERIALIZED` forces it to be computed once and stored. A CTE exists only for its one statement; for reuse across queries I'd create a view.",
       "checklist": [
         "Named subquery defined with WITH",
         "Readability for multi-step logic",
@@ -2237,6 +2398,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between a window function and GROUP BY?",
+      "say": "`GROUP BY` squashes each group into one row, while a window function keeps every row and adds the result next to it. So with `GROUP BY` I get one average salary per department. With a window function I get every employee with their department's average beside them, so I can compare the two. Windows are also what I use for ranking and running totals.",
+      "must": [
+        0,
+        1,
+        3
+      ],
       "answer": "`GROUP BY` collapses each group into one output row. A window function computes a value over a set of related rows but keeps every row. `SELECT dept, AVG(salary) FROM employees GROUP BY dept` gives one row per department; `AVG(salary) OVER (PARTITION BY dept)` gives every employee with their department's average beside them, so I can compare each salary with it.\n\n`PARTITION BY` plays the role of the grouping, and `ORDER BY` inside `OVER` adds an order, which enables ranking (`ROW_NUMBER`, `RANK`, `DENSE_RANK`), `LAG`/`LEAD`, and running totals. Window functions are computed after `WHERE`, `GROUP BY` and `HAVING`, so to filter on one I wrap the query and filter outside.",
       "checklist": [
         "GROUP BY collapses rows, a window keeps them",
@@ -2291,7 +2458,14 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is an index, and why not index every column?",
-      "answer": "An index is a separate data structure that lets the database find rows without reading the whole table. The default in PostgreSQL and MySQL is a B-tree, which keeps the indexed values sorted, so it serves equality lookups, ranges and `ORDER BY`. Finding a row takes O(log n) steps instead of scanning all n rows.\n\nI don't index everything because each index has a cost: every `INSERT`, `UPDATE` and `DELETE` must also update the indexes, and each index takes disk space. So I index the columns that frequent queries filter, join and sort on, including foreign key columns, which PostgreSQL doesn't index automatically, and check with `EXPLAIN` that the index is used.",
+      "say": "An index is like the index of a book: a separate, sorted structure that helps the database find rows without reading the whole table. But it isn't free. Each one takes disk space, and inserts, updates and deletes get slower because the index has to be kept up to date. So I only index columns that common queries filter, join or sort on, and I check with `EXPLAIN` that it's actually used.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "answer": "An index is a separate data structure that lets the database find rows without reading the whole table. The default in PostgreSQL and MySQL is a B-tree, which keeps the indexed values sorted, so it serves equality lookups, ranges and `ORDER BY`. Finding a row takes O(log n) steps instead of scanning all n rows.\n\nI don't index everything because each index has a cost: the database has to keep it in sync with the table, which adds work to inserts, updates and deletes, and it takes disk space. So I index the columns that frequent queries filter, join and sort on, including foreign key columns, which PostgreSQL doesn't index automatically, and check with `EXPLAIN` that the index is used.",
       "checklist": [
         "Separate structure to find rows without a full scan",
         "B-tree keeps values sorted: equality, range, ORDER BY",
@@ -2528,6 +2702,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "The `orders` table has 50 million rows and your latest-order-per-customer query is slow. How would you speed it up?",
+      "say": "I'd start with `EXPLAIN ANALYZE` to see where the time goes. Usually it's reading all the rows and doing a big sort. So I'd add an index on customer, then date descending, then order ID, so the rows are already in the right order. If there are far fewer customers than orders, I'd do one quick index lookup per customer instead. If it runs all the time, I'd keep a small latest-order table. Then I'd check the plan again.",
+      "must": [
+        0,
+        1,
+        2,
+        6
+      ],
       "answer": "First I'd run `EXPLAIN ANALYZE` to see where the time goes rather than guess. For this query it is usually a scan of all 50 million rows plus a large sort to compute the window.\n\n1. **An index matching the window's order:** `CREATE INDEX ON orders (customer_id, created_at DESC, order_id DESC);` The database can then read each customer's rows already sorted instead of sorting the whole table. On a live table I'd build it with `CREATE INDEX CONCURRENTLY` so writes aren't blocked. The planner may still choose a full scan when it has to read every row anyway, so I check the new plan.\n2. **`DISTINCT ON` in PostgreSQL** says the same thing more simply and can use the same index:\n\n```sql\nSELECT DISTINCT ON (customer_id) order_id, customer_id, amount, created_at\nFROM orders\nORDER BY customer_id, created_at DESC, order_id DESC;\n```\n\n3. **Read one row per customer instead of all 50 million.** If there are far fewer customers than orders, a lateral join does one short index lookup per customer:\n\n```sql\nSELECT o.*\nFROM customers c\nCROSS JOIN LATERAL (\n  SELECT * FROM orders\n  WHERE customer_id = c.id\n  ORDER BY created_at DESC, order_id DESC\n  LIMIT 1\n) o;\n```\n\n4. **If the query runs constantly**, precompute it: a `latest_order` table updated on each insert, or a materialized view refreshed on a schedule.\n\nThen I re-run `EXPLAIN ANALYZE` to confirm the plan and the time actually improved.",
       "checklist": [
         "Starts with EXPLAIN ANALYZE, not guessing",
@@ -2552,6 +2733,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Write the latest-order-per-customer query without a window function. What changes?",
+      "say": "I'd get the latest date for each customer with a `GROUP BY`, and join that back to the orders table to get the full row. What changes is ties. If a customer has two orders at exactly the same time, both come back, so I'd need an extra rule, like taking the higher order ID. In PostgreSQL, `DISTINCT ON` handles that neatly. For speed, I'd compare the plans rather than guess.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "One way is to join each order to its customer's latest timestamp:\n\n```sql\nSELECT o.*\nFROM orders o\nJOIN (\n  SELECT customer_id, MAX(created_at) AS latest\n  FROM orders\n  GROUP BY customer_id\n) m ON m.customer_id = o.customer_id AND o.created_at = m.latest;\n```\n\nA correlated subquery does the same: `WHERE o.created_at = (SELECT MAX(created_at) FROM orders o2 WHERE o2.customer_id = o.customer_id)`.\n\nThe catch is ties: if two orders share the latest timestamp, both come back. On the sample data customer 9 returns orders 104 and 105, so it doesn't meet the \"higher order_id wins\" rule without another step. In PostgreSQL, `DISTINCT ON (customer_id) ... ORDER BY customer_id, created_at DESC, order_id DESC` handles the tie-break in one pass. Which form is fastest depends on the indexes and the data, so I'd compare plans with `EXPLAIN ANALYZE` rather than guess.",
       "checklist": [
         "Writes a working join to MAX per group (or a correlated subquery)",
@@ -2573,6 +2761,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Walk me through the order in which SQL logically evaluates a query. What does it mean for aliases, aggregates and window functions?",
+      "say": "It starts with `FROM` and the joins, then `WHERE`, `GROUP BY`, `HAVING`, `SELECT`, and finally `ORDER BY` and `LIMIT`. That explains a lot of errors. I can't use a `SELECT` alias in `WHERE`, because it doesn't exist yet. A condition on a count has to go in `HAVING`. And to filter on a window function like row number, I wrap the query and filter outside. That's the logical order, though. The database can run it differently.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "The logical order is: `FROM` and joins build the input rows, `WHERE` filters rows, `GROUP BY` forms groups, `HAVING` filters groups, `SELECT` computes the output columns, window functions are computed over the rows left, then `DISTINCT`, `ORDER BY`, and finally `LIMIT`/`OFFSET`.\n\nConsequences I run into all the time:\n\n- **Aliases**: an alias defined in `SELECT` can't be used in `WHERE`, because `WHERE` runs first. PostgreSQL accepts it in `ORDER BY` and `GROUP BY`, but not in `WHERE` or `HAVING`.\n- **Aggregates**: `WHERE COUNT(*) > 1` is invalid because the groups don't exist yet when `WHERE` runs; that condition belongs in `HAVING`.\n- **Window functions**: I can't write `WHERE ROW_NUMBER() OVER (...) = 1`. I compute the row number in a subquery or CTE and filter outside it.\n\nThis order defines what the query *means*, not how it physically runs. The planner can use an index to read rows already sorted, or push a filter down into a join, as long as the result is the same. So for performance I look at `EXPLAIN`, not at the clause order.",
       "checklist": [
         "Clause order from FROM to LIMIT",
@@ -2595,6 +2790,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "A report counts orders with `WHERE coupon_code <> 'FREE100'`, and the count is far lower than the number of orders that didn't use FREE100. What's going on?",
+      "say": "It's the NULLs. Orders without a coupon have NULL there, and comparing NULL with anything gives unknown, not true. `WHERE` only keeps rows that are true, so all those orders disappear. I'd confirm it by comparing the count of all rows with the count of that column. To fix it, I'd add `OR coupon_code IS NULL`, or in PostgreSQL use `IS DISTINCT FROM`.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Most orders have no coupon, so their `coupon_code` is NULL. `NULL <> 'FREE100'` isn't true, it's unknown, and `WHERE` keeps only rows where the condition is true. So every order without a coupon is silently dropped.\n\nI'd confirm it by comparing `COUNT(*)` with `COUNT(coupon_code)` on the table: the gap is the NULL rows.\n\nFixes, depending on what the report means:\n\n- `WHERE coupon_code IS DISTINCT FROM 'FREE100'` treats NULL as an ordinary value that differs from 'FREE100', so those rows are kept.\n- `WHERE coupon_code <> 'FREE100' OR coupon_code IS NULL` says the same thing explicitly.\n- `WHERE COALESCE(coupon_code, '') <> 'FREE100'` also works, but wrapping a column in a function can stop an index on it from being used.\n\nThe same three-valued logic is behind the `NOT IN` trap: if the subquery returns a NULL, `NOT IN` matches nothing. While I'm in the report I'd check the other NULL behaviours too: `AVG` ignores NULLs, and `SUM` over no rows is NULL, not 0.",
       "checklist": [
         "Comparison with NULL gives unknown, not true",
@@ -2619,6 +2821,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Our API pages through 5 million orders with `ORDER BY created_at DESC LIMIT 20 OFFSET n`. The first pages are fast, page 10,000 takes seconds. Why, and how do you fix it?",
+      "say": "Offset doesn't jump to the page. The database reads all the skipped rows and throws them away, so page 10,000 means reading about 200,000 rows to return twenty. I'd use keyset pagination: the client sends the last row it saw, and I ask for the next twenty after that. I'd sort by date and then order ID to handle ties, with an index to match. The catch is you can't jump straight to page 500.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "`OFFSET` doesn't jump: the database still produces every skipped row and throws it away. Page 10,000 at 20 rows per page reads about 200,000 rows to return 20, so the cost grows with the page number.\n\nI'd switch to **keyset pagination** (also called cursor pagination). The client sends back the sort key of the last row it saw, and the query asks for rows after it:\n\n```sql\nSELECT order_id, created_at\nFROM orders\nWHERE (created_at, order_id) < (:last_created_at, :last_order_id)\nORDER BY created_at DESC, order_id DESC\nLIMIT 20;\n```\n\nTwo details matter:\n\n- **A unique order.** `created_at` alone can tie, and ties at a page boundary cause skipped or repeated rows, so I add `order_id` as a tie-breaker.\n- **A matching index** on `(created_at, order_id)`. Each page is then a short index read from the cursor position, the same cost on page 1 and page 10,000.\n\nThe trade-off: clients can move to the next page but can't jump straight to page 500. For an infinite-scroll feed or an export job that's fine. Keyset paging also stays stable when new orders arrive, whereas with `OFFSET` every insert shifts the later pages.",
       "checklist": [
         "OFFSET reads and discards skipped rows",
@@ -2640,6 +2849,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "A query meant to list every customer with their paid orders, `... FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.status = 'paid'`, is missing customers who have no paid orders. Why?",
+      "say": "The `WHERE` is cancelling out the left join. If a customer has no orders, the order columns are NULL, so the check for paid isn't true and the row gets dropped. It ends up behaving like an inner join. I'd move the paid condition into the `ON` part. Then it only decides which orders match, and every customer still shows up.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "The `WHERE` clause undoes the `LEFT JOIN`. For a customer with no orders, the join produces one row with every `o` column NULL. `WHERE o.status = 'paid'` is unknown for that NULL, so the row is dropped. Customers whose only orders are refunded are dropped too. The result is the same as an inner join.\n\nThe fix is to move the condition on the right-hand table into `ON`:\n\n```sql\nSELECT c.name, o.order_id, o.status\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid';\n```\n\nNow the condition decides which orders *match*, and every customer still appears, with NULLs when nothing matches. The rule I use: in an outer join, conditions on the outer-joined table go in `ON`; `WHERE` filters the final result. A condition on the left table, such as `c.city = 'Surat'`, is fine in `WHERE`.\n\nThe deliberate exception is `WHERE o.order_id IS NULL`, the anti-join pattern for customers with no matching order.",
       "checklist": [
         "WHERE on the right table removes the NULL-extended rows",
@@ -2663,6 +2879,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "`SELECT * FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)` returns no rows, although some customers have never ordered. Why?",
+      "say": "Some orders probably have a NULL customer ID, like guest checkouts. `NOT IN` means \"not equal to each value in the list\", and comparing with NULL gives unknown. So the condition is never true for anyone, and I get nothing back, without any error. I'd use `NOT EXISTS` instead, because it only asks whether a matching order exists, so a NULL can't break it.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "The subquery returns a NULL: some orders have no `customer_id`, such as guest checkouts. `id NOT IN (1, 2, NULL)` expands to `id <> 1 AND id <> 2 AND id <> NULL`. The last comparison is unknown for every id, so the whole condition is never true and `WHERE` drops every row. No error, just an empty result.\n\nThe fix I default to:\n\n```sql\nSELECT c.*\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1 FROM orders o WHERE o.customer_id = c.id\n);\n```\n\n`NOT EXISTS` only asks whether a matching row exists. A NULL `customer_id` never matches, so it can't poison the result. Alternatively, keep `NOT IN` but add `WHERE customer_id IS NOT NULL` inside the subquery.\n\nI use `NOT EXISTS` (or `LEFT JOIN ... WHERE o.order_id IS NULL`) for anti-joins because it is correct whatever the data looks like. `NOT IN` with a literal list that can't contain NULL is fine. Plain `IN` doesn't have this problem: a NULL in the list simply never matches, and the other values still do.",
       "checklist": [
         "The subquery returns a NULL",
@@ -2685,6 +2908,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "After a developer joined `orders` to `payments` to show paid amounts, the dashboard's total order value went up by 40%. Nothing else changed. What happened?",
+      "say": "Some orders have more than one payment, so the join repeats the order once per payment and its amount gets added more than once. I'd confirm it by looking for orders with several payments. The fix is to add up the payments per order first, so there's one row each, and then join. I'd use a left join so unpaid orders still count. `SUM(DISTINCT)` isn't a fix, because two different orders can have the same amount.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "That is **fan-out**. An order paid in instalments has several payment rows, so the join returns the order once per payment, and `SUM(o.amount)` counts its amount once per payment. An order of 1000 paid as 600 + 400 contributes 2000 to the total.\n\nTo confirm, I'd compare the row count of `orders` with the row count of the join, or list orders with more than one payment: `SELECT order_id FROM payments GROUP BY order_id HAVING COUNT(*) > 1`.\n\nThe fix is to bring the \"many\" side down to one row per order before joining:\n\n```sql\nWITH paid AS (\n  SELECT order_id, SUM(paid) AS paid\n  FROM payments\n  GROUP BY order_id\n)\nSELECT SUM(o.amount) AS order_total, SUM(p.paid) AS paid_total\nFROM orders o\nLEFT JOIN paid p ON p.order_id = o.order_id;\n```\n\nI use `LEFT JOIN` so unpaid orders still count in the order total. `SUM(DISTINCT o.amount)` is not a fix: two different orders with the same amount would be counted once. The general rule: know the grain of each side (one row per what?) before joining, and aggregate each one-to-many side separately.",
       "checklist": [
         "Identifies fan-out from a one-to-many join",
@@ -2707,6 +2937,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why does `SELECT dept, name, MAX(salary) FROM employees GROUP BY dept` fail in PostgreSQL, and how do you get the name of the top earner in each department?",
+      "say": "After grouping, each row is a whole department, and there are many names in it, so PostgreSQL doesn't know which one I want. `MAX` gives me the salary, not the person. To get the person, I'd rank employees by salary inside each department with a window function and keep rank one. `RANK` gives me everyone who's tied at the top. If I only want one, I'd use `ROW_NUMBER` with a tie-breaker.",
+      "must": [
+        1,
+        3,
+        4,
+        5
+      ],
       "answer": "After `GROUP BY dept`, each output row stands for a whole department. `MAX(salary)` is one value per department, but there are many names, and the query doesn't say which to show. PostgreSQL rejects it: every selected column must be in `GROUP BY` or inside an aggregate. (The exception is columns fixed by a grouped primary key.) Modern MySQL rejects it too under its default `ONLY_FULL_GROUP_BY` mode; with that mode off, MySQL returns a name from an arbitrary row, which is worse because it looks right.\n\nAlso, `MAX` returns a value, not a row, so it can't tell me *whose* salary it is. To get the row, I rank inside each department:\n\n```sql\nSELECT dept, name, salary\nFROM (\n  SELECT e.*, RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS rnk\n  FROM employees e\n) t\nWHERE rnk = 1;\n```\n\n`RANK` returns everyone tied for the top. If exactly one row per department is wanted, I'd use `ROW_NUMBER` with a tie-breaker such as `id`. Joining back to a `GROUP BY dept` subquery of `MAX(salary)` gives the same result as the `RANK` version.",
       "checklist": [
         "Selected columns must be grouped or aggregated",
@@ -2730,6 +2967,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "In one query, give me per customer: the number of orders, the total paid amount, and the number of refunds.",
+      "say": "I'd group by customer once and put the conditions inside the aggregates. So a normal count for orders, a sum that adds the amount only when the status is paid, and another sum that adds one for each refund. In PostgreSQL I could use `FILTER`, which reads better, but it gives NULL instead of zero for a customer with no paid orders. Doing it in one pass is also better than joining three separate queries.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "I'd use conditional aggregation: one pass over `orders`, grouped by customer, with the condition inside each aggregate.\n\n```sql\nSELECT customer_id,\n       COUNT(*) AS orders,\n       SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS paid_amount,\n       SUM(CASE WHEN status = 'refunded' THEN 1 ELSE 0 END) AS refunds\nFROM orders\nGROUP BY customer_id;\n```\n\nIn PostgreSQL the `FILTER` clause says the same thing more readably: `SUM(amount) FILTER (WHERE status = 'paid')` and `COUNT(*) FILTER (WHERE status = 'refunded')`. One difference: `FILTER` gives NULL for a customer with no paid orders where the `CASE` version gives 0, so I'd wrap it in `COALESCE(..., 0)` if the report needs zeros.\n\nThis beats three separate queries joined together: it reads the table once and can't fan out. For a refund rate I'd write `100.0 * COUNT(*) FILTER (WHERE status = 'refunded') / COUNT(*)`. The `100.0` matters, because integer division truncates in PostgreSQL, so `refunds / orders` would be 0 for any rate below 100%.",
       "checklist": [
         "Conditional aggregation in one GROUP BY",
@@ -2750,6 +2994,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Find employees who earn more than their department's average. Write it with a correlated subquery, then tell me another way and which you'd use.",
+      "say": "With a correlated subquery, I compare each person's salary to the average of their own department. It's easy to read, but the average can get worked out again for every employee. The other way is a window function: I put the department average next to each row, then filter in an outer query. I'd use that one, because it reads the table once. On a big table I'd still check the plan.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "```sql\nSELECT e.name, e.dept, e.salary\nFROM employees e\nWHERE e.salary > (\n  SELECT AVG(e2.salary)\n  FROM employees e2\n  WHERE e2.dept = e.dept\n)\nORDER BY e.id;\n```\n\nThe subquery refers to `e.dept` from the outer row, so it is correlated: logically it runs once per employee and recomputes that department's average each time. PostgreSQL generally executes a correlated scalar subquery like this once per outer row, so on a large table it repeats the same work many times.\n\nTwo alternatives compute each average once. A join to a pre-aggregated table:\n\n```sql\nSELECT e.name, e.dept, e.salary\nFROM employees e\nJOIN (\n  SELECT dept, AVG(salary) AS avg_salary\n  FROM employees\n  GROUP BY dept\n) d ON d.dept = e.dept\nWHERE e.salary > d.avg_salary;\n```\n\nOr a window function, which reads the table once:\n\n```sql\nSELECT name, dept, salary\nFROM (\n  SELECT e.*, AVG(salary) OVER (PARTITION BY dept) AS dept_avg\n  FROM employees e\n) t\nWHERE salary > dept_avg\nORDER BY id;\n```\n\nI'd use the window version: one pass, and every column of the row is available. The join version is the fallback for databases without window functions. On a big table I'd compare the plans with `EXPLAIN ANALYZE` rather than assume.",
       "checklist": [
         "Correct correlated subquery on dept",
@@ -2771,7 +3022,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "Using the `employees` table with `manager_id`, list everyone who reports to Asha (id 1), directly or indirectly, with how many levels below her they are.",
-      "answer": "```sql\nWITH RECURSIVE reports AS (\n  -- anchor: the starting manager\n  SELECT id, name, manager_id, 0 AS depth\n  FROM employees\n  WHERE id = 1\n  UNION ALL\n  -- recursive step: everyone whose manager is already in the result\n  SELECT e.id, e.name, e.manager_id, r.depth + 1\n  FROM employees e\n  JOIN reports r ON e.manager_id = r.id\n)\nSELECT id, name, depth\nFROM reports\nORDER BY depth, id;\n```\n\nA recursive CTE has two parts joined by `UNION ALL`. The **anchor** selects the starting row, Asha at depth 0. The **recursive part** joins `employees` to the rows found so far, picking up everyone whose manager is already in the result, one level deeper each round. The database repeats it on the newly found rows until a round finds nothing new.\n\nIf Ben and Chen report to Asha and Hari reports to Ben, the result is Asha 0, Ben 1, Chen 1, Hari 2. To exclude Asha herself, filter `WHERE depth > 0` in the final select.\n\nTwo things I'd mention:\n\n- **Cycles.** If bad data makes A manage B and B manage A, the recursion never runs out of new rows. I'd add a guard such as `WHERE r.depth < 20` in the recursive part.\n- **The upward walk**, an employee's chain of managers to the top, flips the join: start from the employee and join `ON e.id = r.manager_id`.",
+      "say": "I'd use a recursive CTE. It starts with Asha at level zero. Then it joins employees to the people already found, so each round picks up the next level down and adds one to the depth. It stops when a round finds nobody new. I'd also add a depth limit, because if bad data has Asha reporting to someone below her, it would never finish.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
+      "answer": "```sql\nWITH RECURSIVE reports AS (\n  -- anchor: the starting manager\n  SELECT id, name, manager_id, 0 AS depth\n  FROM employees\n  WHERE id = 1\n  UNION ALL\n  -- recursive step: everyone whose manager is already in the result\n  SELECT e.id, e.name, e.manager_id, r.depth + 1\n  FROM employees e\n  JOIN reports r ON e.manager_id = r.id\n)\nSELECT id, name, depth\nFROM reports\nORDER BY depth, id;\n```\n\nA recursive CTE has two parts joined by `UNION ALL`. The **anchor** selects the starting row, Asha at depth 0. The **recursive part** joins `employees` to the rows found so far, picking up everyone whose manager is already in the result, one level deeper each round. The database repeats it on the newly found rows until a round finds nothing new.\n\nIf Ben and Chen report to Asha and Hari reports to Ben, the result is Asha 0, Ben 1, Chen 1, Hari 2. To exclude Asha herself, filter `WHERE depth > 0` in the final select.\n\nTwo things I'd mention:\n\n- **Cycles.** If bad data makes Asha report to someone below her, the recursion loops round the same people and never runs out of new rows. I'd add a guard such as `WHERE r.depth < 20` in the recursive part.\n- **The upward walk**, an employee's chain of managers to the top, flips the join: start from the employee and join `ON e.id = r.manager_id`.",
       "checklist": [
         "WITH RECURSIVE with anchor and recursive part",
         "Recursive part joins back to the CTE",
@@ -2792,6 +3050,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "From a table with one row of revenue per day, give me a running total and a 7-day moving average. What can go wrong?",
+      "say": "I'd use two window functions ordered by day: a sum over everything up to the current row, and an average over the current row and the six before it. The main trap is that seven rows isn't always seven days. If a day has no sales and no row, the window covers more than a week, so I'd fill in the missing days with zero. Also, the first six days are only averaging a partial week.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "```sql\nSELECT day, revenue,\n       SUM(revenue) OVER (ORDER BY day\n                          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total,\n       AVG(revenue) OVER (ORDER BY day\n                          ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS avg_7\nFROM daily_revenue\nORDER BY day;\n```\n\nThe frame clause decides which rows each aggregate covers. What can go wrong:\n\n- **The default frame.** With only `ORDER BY` in `OVER`, the frame is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`, which includes every row tied on the sort value. If `day` can repeat (raw transactions rather than daily totals), tied rows get the same running total. I write `ROWS` explicitly and aggregate to one row per day first.\n- **Missing days.** `ROWS BETWEEN 6 PRECEDING AND CURRENT ROW` means 7 rows, not 7 days. If days without sales have no row, the window stretches over more than a week. I'd fill the gaps by joining to a calendar of dates (`generate_series` in PostgreSQL) with 0 revenue.\n- **The first six days** average fewer than 7 values. If a partial average would mislead, I'd blank those rows by checking that `COUNT(*)` over the same frame is 7.\n- **Groups.** For per-store figures, add `PARTITION BY store_id`, or the total runs across stores.",
       "checklist": [
         "SUM over ORDER BY for the running total",
@@ -2812,6 +3077,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Generalise it: return the Nth-highest salary. How do you handle ties, an N that's too large, and NULL salaries?",
+      "say": "I'd use `DENSE_RANK` over salary, highest first, and pick rank N. It gives tied salaries the same rank with no gaps, so rank N is really the Nth different salary. I'd filter out NULLs first, because PostgreSQL puts them at the top in descending order. If N is too large, I'd wrap the query so it returns NULL instead of no rows. I'd also check whether they want the salary or the people earning it.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "First I'd confirm that \"Nth-highest\" means the Nth distinct value; that's the usual meaning. Then:\n\n```sql\nSELECT (\n  SELECT DISTINCT salary\n  FROM (\n    SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS dr\n    FROM employee\n    WHERE salary IS NOT NULL\n  ) t\n  WHERE dr = 3          -- N\n) AS nth_highest;\n```\n\nN is 3 here; in application code it would be a query parameter.\n\n- **Ties:** `DENSE_RANK` gives equal salaries the same rank with no gaps, so for 92000, 92000, 85000, 78000 the ranks are 1, 1, 2, 3 and rank N is the Nth distinct value. `RANK` would give 1, 1, 3, 4, so \"rank 2\" wouldn't exist. `ROW_NUMBER` numbers rows, so rank 2 would be the second 92000. `DISTINCT` in the outer select collapses tied rows to one value.\n- **N too large:** the inner query returns no rows, and the scalar subquery wrapper turns that into one row with NULL.\n- **NULL salaries:** PostgreSQL sorts NULLs first in `DESC` order, so without `WHERE salary IS NOT NULL` a NULL would take rank 1 and shift every answer.\n\nAn equivalent is `SELECT DISTINCT salary ... ORDER BY salary DESC LIMIT 1 OFFSET N - 1`, with the same wrapper and NULL filter. If the interviewer wants the *employees* earning the Nth-highest salary, I select names instead of `DISTINCT salary`, and several rows can come back.",
       "checklist": [
         "DENSE_RANK: ties share a rank, no gaps",
@@ -2836,6 +3108,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Same `employees` table: now return the second-highest salary in each department, with the employees who earn it.",
+      "say": "It's `DENSE_RANK` again, but partitioned by department, and I keep rank two in an outer query. I use `DENSE_RANK` because if two people tie for the top, `RANK` skips straight to three and that department returns nothing. Everyone tied for second comes back. A department with only one salary won't show up, so if it has to, I'd left join from a list of departments.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "```sql\nSELECT dept, name, salary\nFROM (\n  SELECT e.*,\n         DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS dr\n  FROM employees e\n) t\nWHERE dr = 2\nORDER BY dept, name;\n```\n\nOn the sample data this returns Asha and Chen (Eng, 90000) and Divya (Sales, 70000).\n\n`DENSE_RANK` is the right choice because of ties at the top. In Sales, Esha and Farid share 75000, so Divya's 70000 is the second-highest distinct salary: `DENSE_RANK` gives her 2. `RANK` would give her 3 (1, 1, 3), and Sales would return nothing. `ROW_NUMBER` would return Farid or Esha, who earn the *highest* salary. Asha and Chen tie at 90000 in Eng, and both come back.\n\nHR has one employee, so it has no second-highest salary and no row. If the report must show every department, with NULL where there's no second salary, I'd start from the list of departments and left join, keeping the rank condition in `ON`:\n\n```sql\nSELECT d.dept, t.name, t.salary\nFROM (SELECT DISTINCT dept FROM employees) d\nLEFT JOIN (\n  SELECT e.*, DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS dr\n  FROM employees e\n) t ON t.dept = d.dept AND t.dr = 2\nORDER BY d.dept, t.name;\n```\n\nPutting `t.dr = 2` in `WHERE` instead would drop HR again.",
       "checklist": [
         "DENSE_RANK partitioned by dept",
@@ -2857,6 +3136,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Duplicates keep coming back after the clean-up. Separately, another table has duplicates but no id column at all. How do you handle both?",
+      "say": "For the first one, I'd find where the duplicates come from, maybe a retry or an import running twice. Then I'd add a unique constraint so the database blocks them. Checking in the code isn't enough, because two requests can pass the check at the same time. For the table with no ID, PostgreSQL has a hidden `ctid` for each row that I can use to delete the extras. Or I'd copy the distinct rows into a new table.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "**Stopping recurrence.** First I'd find the source: a client retrying an insert after a timeout, an import that runs twice, or two requests racing. Then I'd make the database enforce it with a unique constraint on the key, such as `UNIQUE (email)`, or in PostgreSQL a unique index on `LOWER(email)` if emails should be case-insensitive. An application check like \"SELECT, then INSERT if missing\" isn't enough: two concurrent requests can both pass the check. With the constraint in place, inserts use `INSERT ... ON CONFLICT DO NOTHING` (or `DO UPDATE`) in PostgreSQL, so a retry is harmless. Adding the constraint fails while duplicates remain, which doubles as proof the clean-up worked.\n\n**No id column.** If the copies are identical, there's no \"lowest id\" to keep. In PostgreSQL I'd use the hidden `ctid` column, the row's physical location, within a single statement: number the rows per key with `ROW_NUMBER() OVER (PARTITION BY ...)` while selecting `ctid`, then `DELETE ... WHERE ctid IN (...)` for rows numbered above 1. Which copy survives is arbitrary, which is fine for identical rows. A row's `ctid` changes when it's updated, so I never store it. The portable alternative is `CREATE TABLE clean AS SELECT DISTINCT * FROM t`: check the counts, recreate indexes and constraints, swap the tables. Then I'd add a primary key.",
       "checklist": [
         "Finds the source of the duplicates",
@@ -2878,6 +3164,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "There's an index on `users(email)`, but `WHERE LOWER(email) = 'asha@example.com'` and `WHERE email LIKE '%@example.com'` both do a Seq Scan. Why? When else won't an index help?",
+      "say": "The index stores the email as it is, not the lower-case version, so it can't help with `LOWER`. I'd create an index on the lower-cased email. For the second one, the index is sorted from the first letter, so it can't help when the pattern starts with a wildcard. There I'd use a trigram index, or store the domain separately. An index also won't help much if most rows match, or the table is tiny.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**Function on the column.** The index stores `email`, not `LOWER(email)`, so it can't serve that expression. Fixes: an expression index, `CREATE INDEX ON users (LOWER(email))`, or store emails lower-cased and compare directly. The same applies to `DATE(created_at) = '2026-12-01'`, which I'd rewrite as a range: `created_at >= '2026-12-01' AND created_at < '2026-12-02'`.\n\n**Leading wildcard.** A B-tree is sorted from the first character, so a prefix pattern like `LIKE 'asha%'` can narrow the search but `'%@example.com'` can't. In PostgreSQL I'd use a trigram index (the `pg_trgm` extension with GIN) for arbitrary substring search, or here, a separate indexed `email_domain` column. (Even the prefix case needs the index built with `text_pattern_ops` unless the database uses the C collation.)\n\nOther cases where the planner rightly skips an index:\n\n- **Low selectivity:** when a condition matches a large share of the table, like `status = 'active'`, one sequential read is cheaper than many index lookups. A partial index helps if I query the rare value.\n- **Small tables:** a few pages are cheapest to read whole.\n- **Stale statistics:** the planner misjudges row counts; I run `ANALYZE`.\n\nI'd confirm each fix with `EXPLAIN ANALYZE`.",
       "checklist": [
         "A function on the column defeats a plain index",
@@ -2900,6 +3193,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you read an EXPLAIN ANALYZE plan? What do you look for first?",
+      "say": "`EXPLAIN` shows the plan, and `EXPLAIN ANALYZE` actually runs the query and gives real times. I read it from the inside out and look for the step where the time jumps. Then I check for a full scan of a big table that throws most rows away, which often means a missing index. I also compare estimated rows with actual rows. If they're far apart, the statistics may be out of date, so I'd run `ANALYZE`.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "`EXPLAIN` shows the plan the planner chose; `EXPLAIN ANALYZE` actually runs the query and adds real row counts and timings. Because it runs the statement, I wrap an `UPDATE` or `DELETE` in `BEGIN; ... ROLLBACK;`.\n\nThe plan is a tree: each node feeds rows to its parent, so I read from the most indented nodes upwards. What I look for first:\n\n1. **The slowest node.** A node's actual time includes its children, so I look for where the time jumps. Inside a nested loop, time and rows are per loop, so I multiply by `loops`.\n2. **A Seq Scan on a big table with a selective `Filter`** and a large \"Rows Removed by Filter\": a missing or unusable index.\n3. **Estimated rows far from actual rows**, say 10 estimated against 500,000 actual: the planner chose a plan for the wrong size. I run `ANALYZE` to refresh statistics and look again.\n4. **A big Sort**, especially one that spills to disk: an index matching the `ORDER BY` can remove it.\n5. **A Nested Loop with a large outer side** and no index on the inner side.\n\nCost numbers are in arbitrary planner units: good for comparing plans, not milliseconds. After a change I re-run `EXPLAIN ANALYZE` to prove the plan and the timing improved.",
       "checklist": [
         "EXPLAIN vs EXPLAIN ANALYZE, which runs the query",

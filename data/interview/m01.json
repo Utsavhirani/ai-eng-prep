@@ -169,6 +169,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between mutable and immutable types in Python? Give examples.",
+      "say": "An immutable object can't change once it's created, like an int, a string or a tuple. A mutable one can be changed in place, like a list, a dict or a set. It matters because variables are just names pointing at objects. If two names point at the same list and I append through one, the other sees it too. With a string, a change just builds a new string, so nobody else is affected.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "An **immutable** object can't change after it's created; an operation that looks like a change builds a new object. `int`, `float`, `bool`, `str`, `bytes`, `tuple` and `frozenset` are immutable. A **mutable** object can be changed in place: `list`, `dict`, `set`, `bytearray` and most class instances.\n\nIt matters because variables are just names bound to objects. If two names point at the same list, a change through one is visible through the other. With a string, `s += \"x\"` builds a new string and rebinds `s`, so other names still see the old value.\n\nTwo practical consequences: dict keys and set items must be hashable, which in practice means immutable (a tuple qualifies only if everything inside it is hashable), and mutating a list or dict passed into a function changes the caller's object.",
       "checklist": [
         "Immutable: cannot change after creation",
@@ -476,6 +483,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "When would you use a list, a tuple, a dict and a set?",
+      "say": "I use a list for an ordered collection that changes, like results I keep appending to. A tuple is for a small fixed group, like latitude and longitude, and it can be a dict key if everything inside is hashable. A dict is for looking things up by key. A set is for unique items and quick \"have I seen this?\" checks, which are much faster than searching a list.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "- **List:** an ordered collection that changes: append results, iterate, index by position. Fast at the end; `x in list` is a linear scan.\n- **Tuple:** a fixed group of values, like `(lat, lon)` or a function returning `(total, count)`. It's immutable, so if its contents are hashable it can be a dict key or set member.\n- **Dict:** look up values by key in O(1) on average: a cache, a config, counting or grouping (`defaultdict`, `Counter`). It keeps insertion order.\n- **Set:** unique items and fast membership tests: \"have I seen this id?\", de-duplication, intersections. It's unordered.\n\nThe common performance win is replacing `if x in some_list` inside a loop with a set, which turns O(n²) into O(n).",
       "checklist": [
         "List: ordered and mutable",
@@ -528,6 +542,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between `d[key]`, `d.get(key)` and a `defaultdict`?",
+      "say": "The difference is what happens when the key is missing. Square brackets raise a `KeyError`, so I use them when a missing key means a bug. `get` returns None, or a default I choose, and doesn't add anything to the dict. A `defaultdict` creates the missing value and stores it, which is handy for grouping, because I can append to a list without checking whether it exists first.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "- `d[key]` returns the value, or raises **`KeyError`** if the key is missing. I use it when a missing key is a bug.\n- `d.get(key)` returns **`None`** when the key is missing, and `d.get(key, default)` returns the default. It doesn't add the key.\n- `collections.defaultdict(factory)` calls the factory to **create and store** a value the first time a missing key is accessed. `defaultdict(list)` lets me write `groups[k].append(v)` without checking first; `defaultdict(int)` makes counting easy.\n\nFor counting specifically, `collections.Counter` is the clearest, with `most_common(n)`. And `d.setdefault(k, [])` is the plain-dict way to insert a default and get it back in one call.",
       "checklist": [
         "d[key] raises KeyError if missing",
@@ -802,6 +823,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What are `*args` and `**kwargs`, and when do you use them?",
+      "say": "They let a function accept arguments it doesn't know in advance. Star args collects the extra positional arguments into a tuple, and double-star kwargs collects the extra keyword arguments into a dict. I mostly use them in wrappers, like a decorator or a retry helper that passes everything straight through to another function. In ordinary functions I'd rather write the parameters out, because it's clearer and the editor can catch mistakes.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "In a function definition, `*args` collects any extra **positional** arguments into a tuple, and `**kwargs` collects any extra **keyword** arguments into a dict. The names are only convention; the `*` and `**` do the work.\n\nI use them when a function must accept arguments it doesn't know in advance, mostly **wrappers that forward everything**: a decorator, a retry helper, or a thin wrapper around a client call, written as `return func(*args, **kwargs)`.\n\nAt the call site the same symbols do the reverse: `f(*my_list)` spreads a sequence into positional arguments and `f(**my_dict)` spreads a dict into keyword arguments.\n\nI avoid them in ordinary functions, because explicit parameters document the interface and let editors and type checkers catch mistakes.",
       "checklist": [
         "*args collects extra positionals into a tuple",
@@ -1046,6 +1074,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a lambda, and when would you use one instead of `def`?",
+      "say": "A lambda is a small function without a name, and its body is just one expression. I use it for short throwaway functions I'm passing to something else, usually a sort key, like sorting rows by their score. If it needs more than one step, or a proper name, or a test, I write a normal `def`.",
+      "must": [
+        0,
+        3,
+        4
+      ],
       "answer": "A lambda is a small anonymous function written as a **single expression**, whose value is returned: `lambda x: x * 2`. It can take parameters and defaults like a normal function and can close over outer variables, but its body can't contain statements: no assignment with `=`, no `return`, no loops, no `try`, and no annotations or docstring.\n\nI use one for short throwaway functions passed to another function, mainly sort keys: `sorted(rows, key=lambda r: r[\"score\"])`, or `max(..., key=...)`. If the logic needs more than one expression, a name, or a test, I write a `def`. Assigning a lambda to a name (`f = lambda x: ...`) is discouraged by PEP 8: `def` does the same and gives a proper name in tracebacks.",
       "checklist": [
         "Anonymous single-expression function",
@@ -1160,6 +1194,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between `b = a`, a shallow copy and a deep copy of a list?",
+      "say": "With `b = a` there's no copy at all, just two names for the same list. A shallow copy gives me a new outer list, but the items inside are still shared, so if I change a nested dict, both lists see it. A deep copy copies the nested objects too, so the two are independent. If the list only holds things like numbers or strings, a shallow copy is enough.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "- **`b = a`** copies nothing. Both names point at the **same** object, so any change made through `b` shows in `a`.\n- A **shallow copy** (`a[:]`, `list(a)`, `a.copy()`, `copy.copy(a)`) creates a **new outer list**, but its elements are the same objects as in `a`. Adding or removing items in `b` doesn't affect `a`, but mutating a nested list or dict inside `b` does, because `a` holds that same nested object.\n- A **deep copy** (`copy.deepcopy(a)`) recursively copies every mutable object inside, so `b` is fully independent.\n\nA shallow copy is enough when the elements are immutable, such as a list of ints or strings, because nobody can change a shared int. For nested mutable data that will be modified, use `copy.deepcopy` or build new objects.",
       "checklist": [
         "Assignment makes an alias, not a copy",
@@ -1407,6 +1448,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Why are a bare `except:` and `except Exception: pass` considered bad practice?",
+      "say": "Because they hide problems. A bare `except` catches everything, even Ctrl+C, so you may not be able to stop the program cleanly. And `except Exception: pass` swallows real bugs, so the code carries on in a bad state and breaks somewhere else with no traceback. I catch the specific exception I can handle. A broad catch is fine at the top level, like a request handler, as long as I log it.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "A bare `except:` catches **everything**, including the `BaseException` subclasses that aren't errors: `KeyboardInterrupt` (Ctrl+C) and `SystemExit` (`sys.exit()`). A loop with one inside can't be stopped cleanly.\n\n`except Exception: pass` is narrower but still swallows real bugs: a typo's `NameError`, a `TypeError` from bad data, a `KeyError`. The program carries on with wrong state and the failure shows up later, somewhere unrelated, with no traceback.\n\nInstead, catch the **specific** exceptions you can handle, as close to the failing call as possible, for example `except json.JSONDecodeError`. At a top-level boundary such as a request handler or worker loop, catching `Exception` is reasonable if you log it with the traceback (`logger.exception(...)`) and return a proper error.",
       "checklist": [
         "Bare except catches BaseException, including KeyboardInterrupt and SystemExit",
@@ -1491,6 +1539,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What are type hints, and does Python enforce them?",
+      "say": "Type hints say what type a variable, parameter or return value should be. Python itself doesn't enforce them, so I can pass an int where the hint says string and it'll still run. A tool like mypy or pyright checks them without running the code, usually in CI. Some libraries, like Pydantic and FastAPI, do use them at runtime, but that's the library's doing, not Python's.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Type hints are annotations that state what types a variable, parameter or return value should have: `def count_tokens(text: str) -> int:` or `scores: dict[str, float] = {}`.\n\n**Python doesn't enforce them.** The interpreter stores them in `__annotations__` and otherwise ignores them, so `count_tokens(42)` runs and fails, if at all, only where the code actually misuses the value.\n\nThey are checked by **static type checkers** such as mypy or pyright, which read the code without running it, usually in CI. Editors also use them for autocompletion and inline errors. Some libraries read them at runtime on purpose: Pydantic validates data against them and FastAPI uses them to parse requests, but that's the library's behaviour, not Python's.\n\nThey are worth it because they document intent, catch bugs such as passing `None` where a `str` is required before the code runs, and make refactoring safer.",
       "checklist": [
         "Annotations for variables, parameters and return values",
@@ -1603,6 +1658,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Does Python pass arguments by value or by reference?",
+      "say": "Neither, exactly. The function gets a new name for the same object the caller passed. So if I change that object in place, like appending to a list, the caller sees it. If I just reassign the name inside the function, the caller doesn't. That's why a helper that pops from a messages list can quietly change someone's chat history. To be safe, I return a new object or make a copy first.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "Neither exactly. Python passes **references to objects**, often described as *pass by object reference* or *pass by assignment*: the parameter becomes a new name bound to the same object the caller passed.\n\nWhat the caller sees depends on what the function does with that name:\n\n- **Mutating** the object (`items.append(x)`, `items += [x]`, `d[k] = v`) changes the one shared object, so the caller sees it.\n- **Rebinding** the name (`items = []`, or `n += 1` on an int, which creates a new int) only changes the local name. The caller's variable still points at the original object.\n\nSo with an immutable argument it behaves like pass-by-value, because nothing can mutate it. With a mutable argument, in-place changes leak out, which is a common bug: a helper that \"cleans\" a list of messages with `messages.pop()` also changes the caller's conversation history.\n\nMy rule: functions either return a new object or are clearly named as mutating (like `list.sort()`, which returns `None`). If I must modify an argument locally, I copy it at the start, shallow or deep depending on nesting.",
       "checklist": [
         "Passes references to objects (pass by assignment)",
@@ -1625,10 +1687,17 @@
       "level": "L2",
       "type": "question",
       "prompt": "`a = 256; b = 256` gives `a is b` as `True`, but with 257 it is sometimes `False`. Why, and what does it mean for your code?",
-      "answer": "`is` checks **identity**: whether two names refer to the same object. `==` checks **equality** of values.\n\nCPython, as an optimisation, pre-creates and reuses the small integers from -5 to 256, so every `256` in the program is the same object and `a is b` is `True`. Larger ints are normally created as new objects, so two equal 257s may be different objects. I say \"sometimes\" because it also depends on context: constants in the same compiled block can be shared, so the same lines can behave differently in a script and in the interactive shell. Strings have a similar behaviour called interning.\n\nAll of that is an **implementation detail** of CPython, not a language rule, and it can differ between versions and interpreters. So the lesson is simple:\n\n- Compare values with `==`, always, for numbers, strings, lists and so on.\n- Use `is` only for singletons and sentinels: `if x is None:`, or a module-level `_MISSING = object()` used to detect \"argument not passed\".\n\nLinters flag `is` with a literal for exactly this reason, and since Python 3.8 the interpreter emits a `SyntaxWarning` for it.",
+      "say": "`is` checks whether two names point to the same object, while double equals checks whether the values are equal. CPython keeps one shared copy of each small integer. Up to Python 3.14 that stopped at 256, so a 257 may or may not be the same object, and newer versions go higher. It's just an implementation detail, so I never rely on it. I compare values with double equals and keep `is` for things like None.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
+      "answer": "`is` checks **identity**: whether two names refer to the same object. `==` checks **equality** of values.\n\nCPython, as an optimisation, pre-creates and reuses a range of small integers: -5 to 256 up to Python 3.14, extended to 1024 in 3.15. So every `256` in the program is the same object and `a is b` is `True`. Ints outside that range are normally created as new objects, so on 3.14 and earlier two equal 257s may be different objects. I say \"sometimes\" because it also depends on context: constants in the same compiled block can be shared, so the same lines can behave differently in a script and in the interactive shell. Strings have a similar behaviour called interning.\n\nAll of that is an **implementation detail** of CPython, not a language rule, and it can differ between versions and interpreters. So the lesson is simple:\n\n- Compare values with `==`, always, for numbers, strings, lists and so on.\n- Use `is` only for singletons and sentinels: `if x is None:`, or a module-level `_MISSING = object()` used to detect \"argument not passed\".\n\nLinters flag `is` with a literal for exactly this reason, and since Python 3.8 the interpreter emits a `SyntaxWarning` for it.",
       "checklist": [
         "is checks identity, == checks equality",
-        "CPython caches small ints (-5 to 256)",
+        "CPython caches small ints (-5 to 256; up to 1024 from 3.15)",
         "Result depends on context; not guaranteed",
         "Implementation detail, not a language rule",
         "Use == for values",
@@ -1645,6 +1714,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your report builder appends each line to a string with `report += line` inside a loop. It's fine for 100 lines but slow for 200,000. Why, and what do you change?",
+      "say": "Strings can't be changed in place, so each `+=` generally builds a new string and copies everything so far. The report keeps growing, so the copying grows roughly with the square of the number of lines. CPython can sometimes avoid that, but I wouldn't count on it. I'd collect the lines in a list and join them once at the end, which copies each piece only once.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "Strings are **immutable**. Each `report += line` can't extend the existing string, so in general it builds a new string and copies everything accumulated so far plus the new line. Over n lines the copying adds up to roughly 1 + 2 + … + n line-lengths, which is **O(n²)** in total characters. At 100 lines that's invisible; at 200,000 it dominates.\n\nCPython sometimes avoids the copy by resizing the string in place when nothing else references it, which is why the slowdown isn't always visible, but that optimisation is an implementation detail and easily defeated (another reference to the string, a different interpreter). I wouldn't rely on it.\n\nThe fix is to collect the pieces in a list and join once:\n\n```python\nparts = []\nfor row in rows:\n    parts.append(format_line(row))\nreport = \"\\n\".join(parts)\n```\n\n`append` is O(1) amortised and `join` computes the final size once and copies each character once, so the whole thing is **O(total length)**. If the lines are going to a file anyway, I'd write them directly to the file, or use `io.StringIO` as a buffer.",
       "checklist": [
         "Strings are immutable",
@@ -1665,6 +1741,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "A tuple is immutable. So what happens with `t = ([1], 2)`: can its contents change, and can it be a dict key?",
+      "say": "The tuple itself can't change, but the list inside it can. So I can't replace the first item, but I can append to it. And no, it can't be a dict key, because a tuple is only hashable if everything inside it is, and a list isn't. If I needed it as a key, I'd turn the inner list into a tuple first.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "A tuple's immutability is **shallow**: it fixes *which* objects the tuple holds, not the state of those objects. So `t[0] = [9]` raises `TypeError`, but `t[0].append(5)` works, because it mutates the list the tuple points at.\n\nFor the same reason it can't be a dict key. A tuple is hashable only if **all** its elements are hashable, because its hash is computed from theirs. A list is unhashable (its contents could change and its hash with them), so `hash(t)` raises `TypeError: unhashable type: 'list'`.\n\nThere's a well-known puzzle here:\n\n```python\nt = ([1], 2)\nt[0] += [2]   # raises TypeError...\nprint(t)      # ...but prints ([1, 2], 2)\n```\n\n`+=` does two steps: it extends the list in place (that succeeds), then tries to store the result back into `t[0]` (that's item assignment on a tuple, so it fails). The mutation has already happened when the error is raised.\n\nIf I need a hashable composite key from list data, I convert the inner parts: `(tuple(tags), user_id)`.",
       "checklist": [
         "Tuple immutability is shallow",
@@ -1686,6 +1769,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why is `x in my_set` fast but `x in my_list` slow? How does a dict lookup actually work?",
+      "say": "With a list, Python has to compare against each item one by one, so it gets slower as the list grows. Sets and dicts are hash tables. Python hashes the key, uses that to jump to a slot, and then checks that the key there is really equal. On average that takes the same time however big the set is. It's also why keys have to be hashable: if the hash changed, Python would look in the wrong slot.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "A **list** is a dynamic array of references with no index by value, so `x in my_list` compares `x` against each element in turn: **O(n)**.\n\nA **set** and a **dict** are **hash tables**. For a lookup, Python:\n\n1. Calls `hash(x)` to get an integer.\n2. Uses it to pick a slot in an internal table.\n3. If that slot holds an entry with the same hash, checks `==` to confirm it's really the same key; on a collision it probes other slots.\n\nWith a good hash spread, that's a constant amount of work regardless of size: **O(1) on average**. The worst case is O(n) if many keys collide, but with built-in types that's rare in practice. The table is resized as it fills, so inserts are O(1) amortised.\n\nThis is also why keys must be **hashable**: the hash must never change, or the entry would sit in the wrong slot and never be found again, and objects that are equal must hash equally. That's why `1`, `1.0` and `True` are the same key.\n\nThe practical upshot: inside a loop, a membership check against a list makes the whole loop O(n²); building a set once makes it O(n).",
       "checklist": [
         "List membership is a linear scan, O(n)",
@@ -1708,6 +1798,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "When would you use a list comprehension and when a generator expression?",
+      "say": "It depends on whether I need the whole list. A list comprehension builds everything right away, so I use it when I need the length, indexing, or more than one pass. A generator expression produces one item at a time, so it uses very little memory, but I can only go through it once. That's a good fit for feeding `sum` or `any`, especially with a big file.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Both describe the same transformation; the difference is **when the values are produced**.\n\n- A **list comprehension** `[f(x) for x in xs]` builds the whole list immediately. Memory grows with the number of items. I use it when I need the result more than once, need `len()` or indexing, or the data is small.\n- A **generator expression** `(f(x) for x in xs)` is lazy: it produces one value at a time as it's consumed, so memory stays constant however large the input is. It can be iterated **only once**.\n\nSo I use a generator expression when the result is consumed once by something like `sum`, `max`, `any`, `all`, `\"\".join` or a `for` loop, and especially over big inputs: `total = sum(len(line) for line in open_file)` never holds the file in memory. `any(...)` and `all(...)` also short-circuit, so `any(is_bad(doc) for doc in docs)` stops at the first bad document instead of checking them all.\n\nThe trade-off: a generator gives no `len`, no indexing, and a second pass silently yields nothing, which is a classic bug when someone passes a generator to code that loops over it twice.",
       "checklist": [
         "List comprehension builds everything at once",
@@ -1728,6 +1825,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why does a mutable default argument like `def f(x=[])` cause bugs, and how do you fix it?",
+      "say": "The default is created once, when the function is defined, not each time it's called. So every call that uses the default shares the same list, and anything appended stays there. In a chat service, that could mean one user's messages showing up in another user's history. The fix is to default to None and create a new list inside the function when it's None.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Default values are evaluated **once, when the `def` statement runs**, not on each call. The resulting object is stored on the function (you can see it in `f.__defaults__`). If it's mutable and the function mutates it, the change persists into every later call that relies on the default.\n\nIn a long-running service this is nasty: imagine `def build_messages(user_msg, history=[])` that appends to `history`. Every request that doesn't pass a history shares one growing list, so users start seeing each other's messages, and memory grows.\n\nThe standard fix is a `None` sentinel:\n\n```python\ndef build_messages(user_msg, history=None):\n    if history is None:\n        history = []\n    history.append({\"role\": \"user\", \"content\": user_msg})\n    return history\n```\n\nI use `is None` rather than `if not history`, so an empty list passed deliberately is still respected. If `None` is a meaningful value for the caller, I use a private sentinel like `_MISSING = object()` instead.\n\nThe same rule covers other defaults computed at definition time, such as `{}`, `set()` or `timestamp=datetime.now()`, which freezes the time the module was loaded. Linters such as pylint and ruff flag mutable defaults.",
       "checklist": [
         "Defaults evaluated once at definition time",
@@ -1748,6 +1852,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What do `/` and `*` mean in a signature like `def f(a, b, /, c, *, d)`, and why would you use them?",
+      "say": "They control how arguments can be passed. Anything before the slash has to be passed by position, and anything after the star has to be passed by name. What's in between can go either way. I use the star quite often for options like temperature and max tokens, so nobody mixes up two numbers. The slash is rarer. It's useful in a library when I want to be free to rename a parameter later.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "They control **how** each argument may be passed:\n\n- Parameters **before `/`** are positional-only (Python 3.8+): `a` and `b` must be passed by position; `f(a=1, ...)` raises `TypeError`.\n- Parameters **between** them, like `c`, can be passed either way.\n- Parameters **after `*`** are keyword-only: `d` must be written `d=...`.\n\nSo `f(1, 2, 3, d=4)` and `f(1, 2, c=3, d=4)` work; `f(1, 2, 3, 4)` and `f(a=1, b=2, c=3, d=4)` don't.\n\n**Why keyword-only:** for options and flags. `call_llm(prompt, *, temperature=0.0, max_tokens=512)` stops someone writing `call_llm(p, 0.7, 100)` and mixing up which number is which, and the call site reads clearly. It also lets me add or reorder options later without breaking callers.\n\n**Why positional-only:** when the parameter name means nothing to callers (like `len(obj)`), or in a library where I want freedom to rename a parameter later without breaking anyone who passed it by name. It also avoids clashes when the function also takes `**kwargs` that might contain the same name.\n\nIn application code I use keyword-only parameters often and positional-only rarely.",
       "checklist": [
         "Before /: positional-only (3.8+)",
@@ -1768,6 +1879,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain Python's LEGB scope rule, and what `global`, `nonlocal` and closures are.",
+      "say": "LEGB is the order Python looks up a name: local, then enclosing functions, then global, then built-in. If I assign to a name inside a function, Python treats it as local, unless I say `global` for the module's variable or `nonlocal` for the outer function's. A closure is an inner function that remembers variables from the outer one, even after the outer one has returned. That's how most decorators work.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "When Python looks up a name it searches four scopes in order: **Local** (the current function), **Enclosing** (any outer functions, innermost first), **Global** (the module), then **Built-in** (`len`, `print`, `list`...). The first match wins.\n\nThe twist is how assignment works: **assigning to a name anywhere in a function makes it local to that function**, decided when the function is compiled. So `count += 1` inside a function, with `count` defined at module level, raises `UnboundLocalError`.\n\n- `global count` says \"this name refers to the module variable\", so assignments rebind the global.\n- `nonlocal n` says \"this name refers to the nearest enclosing function's variable\".\n\nA **closure** is an inner function that uses variables from its enclosing function and keeps them alive after that function returns:\n\n```python\ndef make_counter():\n    n = 0\n    def inc():\n        nonlocal n\n        n += 1\n        return n\n    return inc\n```\n\nEach `make_counter()` call gets its own `n`. Closures capture the **variable**, not its value at creation, which is why lambdas created in a loop all see the last loop value. Decorators are built on closures.\n\nIn practice I avoid `global` for mutable state and pass values explicitly, and I never shadow built-ins like `list` or `id`.",
       "checklist": [
         "Lookup order: Local, Enclosing, Global, Built-in",
@@ -1791,7 +1909,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your recursive function that walks nested JSON from a client passes its tests but raises `RecursionError` on a large machine-generated document. What's going on, and what are your options?",
-      "answer": "Each recursive call adds a frame to the call stack, and CPython caps the depth: the **default recursion limit is 1000** (`sys.getrecursionlimit()`). Recursion whose depth grows with the input, such as walking a deeply nested JSON document, a DFS on a large grid or a long linked list, goes past it and raises `RecursionError`.\n\nPython also does **no tail-call optimisation**: even `return f(n - 1)` keeps the caller's frame. That's a deliberate design choice that keeps full tracebacks, so rewriting as tail recursion doesn't help.\n\nOptions, in the order I'd choose:\n\n1. **Make it iterative** with an explicit stack: a list with `append` and `pop()` for DFS-style work, or a `collections.deque` for BFS. The stack lives on the heap, so the depth is limited only by memory.\n2. If the depth is naturally small but just over 1000, `sys.setrecursionlimit()` can raise the limit. But the limit protects the interpreter's own stack: depending on the Python version and platform, a very high limit can **crash the process** instead of raising a clean exception. I'd use it only with a modest increase and known bounds.\n\nMemoising the function with a cache (`functools.lru_cache`) removes repeated work but not depth, so it doesn't fix this on its own.",
+      "say": "The document is nested deeper than Python's recursion limit, which is 1000 calls by default. My tests just didn't go that deep. The proper fix is to replace the recursion with a loop and my own stack, just a list I push to and pop from, so depth is only limited by memory. I could raise the limit a little if I knew the maximum depth, but setting it too high can crash the whole process.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "answer": "Each recursive call adds a frame to the call stack, and CPython caps the depth: the **default recursion limit is 1000** (`sys.getrecursionlimit()`). Recursion whose depth grows with the input, such as walking a deeply nested JSON document, a DFS on a large grid or a long linked list, goes past it and raises `RecursionError`.\n\nPython also does **no tail-call optimisation**: even `return f(n - 1)` keeps the caller's frame. That's a deliberate design choice that keeps full tracebacks, so rewriting as tail recursion doesn't help.\n\nOptions, in the order I'd choose:\n\n1. **Make it iterative** with an explicit stack: a list with `append` and `pop()` for DFS-style work, or a `collections.deque` for BFS. The stack lives on the heap, so the depth of my walk is limited only by memory. The JSON parser has its own nesting limit, though: an extremely deep document can make `json.loads` itself raise `RecursionError`, and then I'd reject it as invalid input.\n2. If the depth is naturally small but just over 1000, `sys.setrecursionlimit()` can raise the limit. But the limit protects the interpreter's own stack: depending on the Python version and platform, a very high limit can **crash the process** instead of raising a clean exception. I'd use it only with a modest increase and known bounds.\n\nMemoising the function with a cache (`functools.lru_cache`) removes repeated work but not depth, so it doesn't fix this on its own.",
       "checklist": [
         "Default recursion limit is 1000",
         "RecursionError when exceeded",
@@ -1813,6 +1938,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You create one callback per tool in a loop: `handlers[name] = lambda: run(name)`. Every handler runs the last tool. Why, and how do you fix it?",
+      "say": "The lambda doesn't save the value of `name`, it looks it up when it's called. All the lambdas share that one loop variable, and by then the loop is over, so they all see the last tool. I'd fix it with `functools.partial`, which stores the current value straight away. The other common trick is a default argument, `name=name`. The same thing happens with a normal `def` inside a loop.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "This is **late binding**. A lambda (like any inner function) doesn't store the *value* of `name`; it stores a reference to the **variable** `name` in the enclosing scope and looks it up **when it's called**. All the handlers share that one variable, and by the time any of them runs, the loop has finished and `name` holds the last tool.\n\nTwo standard fixes bind the current value at creation time:\n\n1. **Default argument:** `lambda name=name: run(name)`. Defaults are evaluated when the lambda is created, so each one keeps its own value. The downside is that a caller could accidentally pass an argument and override it.\n2. **`functools.partial`:** `handlers[name] = partial(run, name)`. It stores the argument immediately and is explicit about intent; this is the one I prefer.\n\nA third option is a small factory function, `def make_handler(n): return lambda: run(n)`, because each call creates a new scope with its own `n`.\n\nThe same bug appears with `def` inside a loop, so it isn't specific to lambdas. To catch it, I'd add a test that calls two different handlers and checks they do different things.",
       "checklist": [
         "Late binding: variable looked up at call time",
@@ -1834,6 +1966,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "In a chat service, each request builds its prompt like this:\n\n```python\nmessages = BASE_MESSAGES.copy()       # module-level list of message dicts\nmessages[0][\"content\"] += f\"\\nUser name: {name}\"\nmessages.append({\"role\": \"user\", \"content\": user_text})\n```\n\nAfter a few hours the system prompt contains dozens of user names. What's wrong, and how do you fix it?",
+      "say": "The copy is shallow. I get a new list, but the system message inside it is still the same dict as in the module-level template. So adding the user's name changes the template itself, and that stays in memory for every later request. I'd build the messages fresh for each request and keep only the prompt text as a constant. Then I'd add a test that builds it twice with different names.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "`.copy()` is a **shallow** copy. `messages` is a new list, so `messages.append(...)` doesn't touch `BASE_MESSAGES`. But its first element is the **same dict object** as `BASE_MESSAGES[0]`. `+=` on the string builds a new string (strings are immutable) and stores it back **into that shared dict**, so the module-level template changes. A module stays loaded for the life of the server process, so every request adds another name. With several worker processes, each has its own polluted copy, which makes the bug look random.\n\nFixes, best first:\n\n1. **Don't edit a shared template; build the structure per request.** Keep only immutable pieces, like the prompt string, at module level:\n\n```python\ndef build_messages(name, user_text):\n    return [\n        {\"role\": \"system\", \"content\": f\"{SYSTEM_PROMPT}\\nUser name: {name}\"},\n        {\"role\": \"user\", \"content\": user_text},\n    ]\n```\n\n2. If a template really must be copied and then edited, use `copy.deepcopy(BASE_MESSAGES)`, or **replace** the element instead of mutating it: `messages[0] = {**messages[0], \"content\": new_content}`.\n\nI'd also add a test that calls the builder twice with different names and asserts that the second result contains only the second name.",
       "checklist": [
         "`.copy()` is shallow: new list, same dict elements",
@@ -1857,6 +1996,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How does `copy.deepcopy` work, and when shouldn't you use it?",
+      "say": "It walks through the whole structure and copies every mutable object it finds, nested ones included. It also remembers what it has already copied, so shared objects stay shared and circular references don't loop forever. I avoid it for big data on a busy path, because it's slow and uses a lot of memory, and for things like locks or connections, which often can't be copied. Often it's cleaner to just build a fresh object.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "`deepcopy` walks the object graph recursively. For each mutable object it creates a new one and copies the contents into it, recursing into those. Immutable atoms such as ints, strings and `None` are returned as they are, since sharing them is safe, and a tuple is rebuilt only if something inside it needed copying.\n\nIt keeps a **memo** dict that maps `id(original)` to the copy. That does two jobs: if one object appears twice in the structure, the copy also contains one shared object twice, and **cycles** such as `a = [1]; a.append(a)` terminate instead of recursing forever.\n\nClasses can customise it with `__deepcopy__` (and `__copy__` for shallow copies); otherwise instances are rebuilt with the same protocol pickling uses (`__reduce_ex__`).\n\nWhen not to use it:\n\n- **Large data on a hot path.** The work and memory are proportional to the whole structure, so it's much slower than a shallow copy. If you only change the top level, a shallow copy is enough; if you change one nested part, copy just that part.\n- **Objects that hold resources**: locks, sockets, open files, database connections, API clients. Many raise `TypeError`, and the rest produce a confusing duplicate. Copy the data, not the client that holds it.\n- When the real fix is **to stop mutating shared state**: building a fresh object per request is clearer than deep-copying a template.",
       "checklist": [
         "Recursively copies mutable objects",
@@ -1878,6 +2024,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You're wrapping an LLM provider's SDK in your own client class. How would you design the exceptions it raises?",
+      "say": "I'd define my own exceptions so callers never deal with the SDK's. There'd be one base error, then two groups under it: temporary ones, like timeouts and rate limits, and permanent ones, like a bad request or an auth failure. That way the retry code knows to retry only the temporary ones. When I convert an SDK error, I use `raise from`, so the original still shows up in the traceback.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "Callers shouldn't need to know the SDK's or the HTTP library's exception types, so I translate them at the boundary into a small hierarchy of my own:\n\n```python\nclass LLMError(Exception):\n    \"\"\"Base class for every error from our LLM client.\"\"\"\n\nclass TransientLLMError(LLMError):\n    \"\"\"Worth retrying: timeouts, rate limits, 5xx responses.\"\"\"\n\nclass RateLimitError(TransientLLMError):\n    def __init__(self, message, retry_after=None):\n        super().__init__(message)\n        self.retry_after = retry_after\n\nclass PermanentLLMError(LLMError):\n    \"\"\"Retrying won't help: bad request, auth failure, context too long.\"\"\"\n```\n\nDesign points:\n\n- Subclass **`Exception`**, never `BaseException`, so ordinary `except Exception` handlers still see them.\n- One **base class** lets a caller catch everything from the client in one clause. The **transient vs permanent** split lets a retry helper retry only `TransientLLMError`; retrying a context-length error only wastes time and money.\n- Attach useful data as **attributes** (`retry_after`, status code, request id) so callers don't parse the message.\n- Translate with **`raise ... from e`**:\n\n```python\ntry:\n    resp = self._sdk.create(**params)\nexcept SDKRateLimitError as e:\n    raise RateLimitError(\"rate limited\", retry_after=e.retry_after) from e\n```\n\n`from e` stores the original as `__cause__`, so the traceback shows the SDK's error under \"The above exception was the direct cause of the following exception\", which is what you need when debugging. Without `from`, the original still appears as implicit context, but the traceback reads like a second bug in the handler.",
       "checklist": [
         "Translate SDK errors into your own hierarchy at the boundary",
@@ -1898,7 +2051,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "You ask an LLM to return JSON for a support ticket and parse it like this:\n\n```python\nclass Ticket(TypedDict):\n    title: str\n    priority: Literal[\"low\", \"high\"]\n\ndef parse_ticket(raw: str) -> Ticket:\n    return json.loads(raw)\n```\n\nmypy passes. Is the result now guaranteed to be a valid `Ticket`?",
-      "answer": "No. Nothing in this code checks the data.\n\n- **`json.loads` returns `Any`.** mypy trusts `Any`, so returning it from a function declared `-> Ticket` passes by default. (`--warn-return-any`, which `--strict` turns on, would flag it.) The annotation is a promise nobody verified.\n- **A `TypedDict` is a plain `dict` at runtime.** It exists only for the type checker; no keys or values are checked when the object is created.\n\nLLM output breaks such promises routinely: `\"priority\": \"urgent\"`, a missing `title`, a number where a string should be, extra keys, or JSON wrapped in a Markdown code fence so that `json.loads` raises `JSONDecodeError`. Each of those flows on as a \"`Ticket`\" and fails later, far from the cause.\n\nWhat I'd do:\n\n1. **Validate at runtime at the boundary**, for example by declaring `Ticket` as a Pydantic model (`class Ticket(BaseModel)` with the same fields): `Ticket.model_validate_json(raw)` checks the types and the allowed literal values, and raises `ValidationError` with a precise message. Pydantic can also validate an existing `TypedDict` through `TypeAdapter(Ticket).validate_json(raw)`.\n2. **Decide what happens on failure**: retry with the validation error in the prompt, fall back, or return an error, and log the raw output.\n\nThe general rule: type hints and mypy protect the code **inside** your program; anything that crosses a trust boundary (HTTP input, files, LLM output) needs runtime validation.",
+      "say": "No, nothing here actually checks the data. `json.loads` returns `Any`, so mypy just trusts it, and at runtime a TypedDict is only a plain dict. If the model sends a priority of \"urgent\" or forgets the title, it goes straight through and breaks something later. I'd make `Ticket` a Pydantic model and validate the text as it arrives. If that fails, I'd retry with the error or fall back.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "answer": "No. Nothing in this code checks the data.\n\n- **`json.loads` returns `Any`.** mypy trusts `Any`, so returning it from a function declared `-> Ticket` passes by default. (`--warn-return-any`, which `--strict` turns on, would flag it.) The annotation is a promise nobody verified.\n- **A `TypedDict` is a plain `dict` at runtime.** It exists only for the type checker; no keys or values are checked when the object is created.\n\nLLM output breaks such promises routinely: `\"priority\": \"urgent\"`, a missing `title`, a number where a string should be, extra keys, or JSON wrapped in a Markdown code fence so that `json.loads` raises `JSONDecodeError`. Each of those flows on as a \"`Ticket`\" and fails later, far from the cause.\n\nWhat I'd do:\n\n1. **Validate at runtime at the boundary**, for example by declaring `Ticket` as a Pydantic model (`class Ticket(BaseModel)` with the same fields): `Ticket.model_validate_json(raw)` checks the types and the allowed literal values, and raises `ValidationError` with a precise message. Pydantic can also validate an existing `TypedDict` through `TypeAdapter(Ticket).validate_json(raw)`; before Python 3.12 that needs `TypedDict` imported from `typing_extensions` rather than `typing`.\n2. **Decide what happens on failure**: retry with the validation error in the prompt, fall back, or return an error, and log the raw output.\n\nThe general rule: type hints and mypy protect the code **inside** your program; anything that crosses a trust boundary (HTTP input, files, LLM output) needs runtime validation.",
       "checklist": [
         "json.loads returns Any, which mypy trusts",
         "TypedDict is a plain dict at runtime; nothing is validated",
@@ -1918,6 +2078,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your code is fully annotated and mypy passes in CI, yet production crashes with `AttributeError: 'NoneType' object has no attribute ...`. How can that happen?",
+      "say": "Because mypy only checks what it can see, and nothing is enforced at runtime. The usual gap is `Any`. Something like `json.loads` returns it, checking is off from there, and a None slips through. It also skips unannotated functions by default, and it trusts every `type: ignore`. I'd trace where the None came from, validate that data when it comes in, and then make the mypy settings stricter.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "mypy only proves things about what it can see and is told to check; several gaps let a `None` through:\n\n- **Hints aren't enforced at runtime.** If a value's real type differs from its annotation, nothing stops it.\n- **`Any` switches checking off, and it spreads.** Values from `json.loads`, from libraries without type information, or typed `dict[str, Any]` are unchecked, and anything derived from them is too. A `None` from an API response can flow into a function typed `str` without a warning.\n- **Unannotated functions aren't checked by default.** mypy skips the body of a function with no annotations unless you enable `--check-untyped-defs` (included in `--strict`).\n- **Escape hatches**: `# type: ignore`, `cast(...)` and wrong third-party stubs tell the checker to trust something that may be false.\n- **External data annotated but not validated**: declaring an LLM or HTTP response as a `TypedDict` doesn't make it one.\n\nWhat I'd do: read the traceback to find where the `None` came from, which is usually one of the gaps above. Then tighten the checker step by step (`--strict`, or at least `warn_return_any` and `check_untyped_defs`), validate external input at runtime (for example with Pydantic), and add a test for the failing case. Type checking reduces bugs; it doesn't replace tests or validation.",
       "checklist": [
         "Hints are not enforced at runtime",
@@ -2001,6 +2168,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between an iterable and an iterator in Python?",
+      "say": "An iterable is anything I can loop over, like a list. An iterator is the thing that does the walking: it remembers where it is and gives me the next item until there are none left. A `for` loop gets an iterator from the iterable behind the scenes. The practical difference is that I can loop over a list again and again, but an iterator, like a generator, is used up after one pass.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "An **iterable** is anything I can loop over, like a list, dict, string or file. It has `__iter__`, which returns an iterator. An **iterator** is the object that actually walks the data and remembers its position: it has `__next__`, which returns the next item or raises `StopIteration` at the end, and its `__iter__` returns itself.\n\nA `for` loop calls `iter()` on the iterable once, then `next()` until `StopIteration`.\n\nThe practical difference is reuse. A list hands out a fresh iterator each time, so I can loop over it again and again. An iterator, such as a generator, `map`, `zip` or an open file, is **single-pass**: once exhausted, a second loop silently gets nothing.",
       "checklist": [
         "Iterable has `__iter__` returning an iterator",
@@ -2115,6 +2289,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a decorator in Python, and what does the `@` syntax actually do?",
+      "say": "A decorator takes a function and returns a replacement, usually a wrapper that does something extra before or after the original, like timing or retries. The at sign is just a shortcut. Putting `@timed` above `embed` is the same as writing `embed = timed(embed)`. That happens once, when the function is defined, and then the wrapper runs on every call.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "A decorator is a callable that takes a function and returns a replacement for it, usually a **wrapper** that adds behaviour before or after calling the original: timing, logging, retries, caching, access checks.\n\n`@timed` above `def embed(...)` is just shorthand for `embed = timed(embed)`. That line runs **once, when the function is defined**, usually at import time. The wrapper it returns is what runs on every call.\n\nIt works because functions are objects in Python and because of **closures**: the wrapper is defined inside the decorator, so it remembers the original function. A typical wrapper takes `*args, **kwargs`, calls the original, returns its result, and is marked with `functools.wraps` so it keeps the original's name and docstring.\n\nIn AI backends I use them for timing LLM calls, retrying network calls, `lru_cache`, and route registration like FastAPI's `@app.get`.",
       "checklist": [
         "Takes a function, returns a replacement",
@@ -2293,6 +2474,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a context manager, and why use `with` instead of opening and closing a resource yourself?",
+      "say": "It's an object that handles setup and cleanup around a block of code. The benefit of `with` is that the cleanup always runs, even if the block raises an error or returns early. Without it I'd need a `try`/`finally` every time, and if I forgot, I could leave a file open or a lock held. Files, locks and database transactions are the usual examples.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "A context manager is an object that defines setup and cleanup for a block of code, through `__enter__` and `__exit__`. The `with` statement calls `__enter__` at the start, binds its return value to the `as` name, and **always** calls `__exit__` when the block ends, whether it finishes normally, returns early or raises.\n\nDoing it by hand needs a `try`/`finally` every time, and if someone forgets, an exception leaks a file handle, leaves a lock held or leaves a transaction open. `with` makes the cleanup impossible to forget.\n\nCommon ones: `open()` for files, `with lock:` for threading locks, database transactions that commit or roll back, and timers or tracing spans around an LLM call.",
       "checklist": [
         "Setup and cleanup via `__enter__` and `__exit__`",
@@ -2534,6 +2722,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between an instance method, a `@classmethod` and a `@staticmethod`? When would you use a classmethod?",
+      "say": "It's about what gets passed in. An instance method gets the object as `self`. A classmethod gets the class as `cls`. A staticmethod gets neither, so it's just a normal function that lives in the class. I use a classmethod mostly as a second way to create an object, like `from_dict` on a config class. Because it uses `cls`, it also builds the right type when I call it on a subclass.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "An **instance method** gets the instance as `self` and works with its data. A **`@classmethod`** gets the class as `cls` instead, so it can work without an instance. A **`@staticmethod`** gets neither; it's a plain function that lives in the class's namespace because it belongs there logically.\n\nThe main use of a classmethod is an **alternative constructor**:\n\n```python\nclass LLMConfig:\n    def __init__(self, model, temperature):\n        self.model, self.temperature = model, temperature\n\n    @classmethod\n    def from_dict(cls, d):\n        return cls(d[\"model\"], d.get(\"temperature\", 0.0))\n```\n\nBecause it calls `cls(...)` rather than `LLMConfig(...)`, calling it on a subclass builds the subclass. A staticmethod suits a helper such as a validation function that doesn't need any class or instance state.",
       "checklist": [
         "Instance method receives `self`",
@@ -2584,6 +2779,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "What does `@property` do, and why would you use it instead of a getter method?",
+      "say": "It lets me call a method as if it were a plain attribute, so callers write `cfg.temperature` with no brackets. If I add a setter, I can also check the value when someone assigns it, like making sure temperature is between zero and two. The nice part is I can start with a normal attribute and add that check later without changing any of the code that uses it.",
+      "must": [
+        0,
+        1,
+        3
+      ],
       "answer": "`@property` turns a method into something read like an attribute: `cfg.temperature` instead of `cfg.get_temperature()`. Adding a `@temperature.setter` lets me run code on assignment too, for example to validate the value:\n\n```python\nclass GenConfig:\n    def __init__(self, temperature):\n        self.temperature = temperature        # goes through the setter\n\n    @property\n    def temperature(self):\n        return self._temperature\n\n    @temperature.setter\n    def temperature(self, value):\n        if not 0 <= value <= 2:\n            raise ValueError(\"temperature must be between 0 and 2\")\n        self._temperature = value\n```\n\nThe main benefit is that I can start with a plain attribute and later add validation or computation **without changing any caller**. Properties also suit computed values such as `area` from width and height. Without a setter the property is read-only: assigning raises `AttributeError`.",
       "checklist": [
         "Method read like an attribute",
@@ -2634,6 +2835,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What does `__slots__` do, and when is it worth using?",
+      "say": "Normally each object keeps its attributes in its own dictionary. With `__slots__` I list the attributes up front, and Python uses fixed storage instead, so each object takes less memory. It also stops you setting an attribute that isn't on the list. It's worth it when I'm creating a huge number of small objects, like millions of chunk records. For a few service objects it isn't worth the bother.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Normally every instance stores its attributes in its own `__dict__`. Declaring `__slots__ = (\"id\", \"score\")` on the class replaces that dictionary with fixed storage for exactly those attributes.\n\nTwo effects: each instance uses **less memory**, and assigning an attribute that isn't listed raises **`AttributeError`**, which also catches typos.\n\nIt's worth it when I create very many small objects, say millions of chunk records held in memory. For a handful of service objects the saving doesn't matter and the restriction just gets in the way. With dataclasses, `@dataclass(slots=True)` generates it, from Python 3.10.",
       "checklist": [
         "Replaces per-instance `__dict__` with fixed storage",
@@ -2653,6 +2861,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What does the `@dataclass` decorator generate for you, and what doesn't it do?",
+      "say": "It writes the boring parts of a class for me: the `__init__`, a readable `__repr__`, and an `__eq__` that compares the fields. What it doesn't do is check types. If I say a page is an int and pass a string, it just accepts it. So I use dataclasses for data my own code creates, and Pydantic for anything coming from outside.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "From the class's annotated fields, `@dataclass` generates an **`__init__`** that takes the fields in order with their defaults, a readable **`__repr__`** like `Chunk(doc_id='a', page=4)`, and an **`__eq__`** that compares all fields, like comparing tuples. With `eq=True` and not frozen, it sets `__hash__` to `None`, so instances are unhashable by default. Options add more: `order=True` gives comparison operators, `frozen=True` blocks assignment and adds a hash.\n\nWhat it **doesn't** do is validate. The type annotations aren't checked at run time, so `Chunk(doc_id=5, page=\"four\")` is accepted. Mutable defaults need `field(default_factory=list)`, and I can add checks in `__post_init__`, but for untrusted input I'd use Pydantic.",
       "checklist": [
         "`__init__` from annotated fields",
@@ -2771,6 +2986,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is Pydantic, and why is it so common in AI backends?",
+      "say": "Pydantic is a validation library. I describe the shape of the data with type hints, and it checks and converts whatever comes in. If something's wrong, I get one error listing every problem. It's common in AI backends because so much data comes from outside. FastAPI uses it for requests and responses, and I'd use it to check the JSON an LLM returns before trusting it.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Pydantic is a validation library. I declare the data's shape as a `BaseModel` subclass with type hints and constraints, and when data comes in, Pydantic **checks it and converts** it where that's safe (the string `\"42\"` to the int 42), or raises one `ValidationError` that lists every problem with its location.\n\nIn AI backends data crosses trust boundaries all the time, and Pydantic sits at each one:\n\n- **API requests and responses**: FastAPI uses Pydantic models for bodies and generates the API docs from them.\n- **LLM output**: models return JSON that can be malformed or missing fields, so I validate it with `model_validate_json` before using it, and `model_json_schema()` gives me a schema to describe the expected format.\n- **Configuration**: settings from environment variables, validated at startup.\n\nVersion 2 has a Rust core, so validation is fast, and it renamed the v1 methods, for example `model_validate` and `model_dump`.",
       "checklist": [
         "Declares data shape with type hints",
@@ -3012,6 +3234,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You need to embed a 5 GB JSONL file of documents. Why would you use a generator instead of loading a list, and what are the trade-offs?",
+      "say": "With a list, all five gigabytes would sit in memory at once, and probably more as Python objects. But I only need one batch at a time. A generator reads line by line, so I group the documents into batches, embed each one, and memory stays small. The downside is that I only get one pass and I don't know the length. Errors can also show up halfway through, so I'd make the job resumable.",
+      "must": [
+        0,
+        1,
+        3,
+        6
+      ],
       "answer": "Loading it all into a list means every parsed document sits in memory at once: 5 GB of text becomes more than that as Python objects, which can kill a small container. The embedding API only needs one batch at a time anyway.\n\nSo I'd write a **generator pipeline**: one generator reads the file line by line and yields parsed documents, a second groups them into batches of, say, 64, and the loop sends each batch to the embedding API and writes the vectors out. Memory stays at roughly one batch, whatever the file size, and the first batch goes out immediately instead of after the whole file is parsed.\n\n```python\ndef read_jsonl(path):\n    with open(path, encoding=\"utf-8\") as f:\n        for line in f:\n            yield json.loads(line)\n```\n\nThe **trade-offs**: a generator is **single-pass**, so if I need two passes (count first, then process) I either re-open the file by calling the function again or store what I need. There is no `len()` or indexing, so progress bars need the count from elsewhere. And because work happens lazily, an error on line 3 million appears in the middle of the run, so I log the line number and make the write step resumable.",
       "checklist": [
         "A list holds every document in memory",
@@ -3035,6 +3264,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What does `yield from` do, and how is it different from looping and yielding each item yourself?",
+      "say": "It passes along every item from another iterable or generator. For something simple like a list, it's the same as looping and yielding each item. With another generator it does a bit more: it gives me that generator's return value, and it forwards anything sent or thrown into the outer one. I mostly use it to combine generators, like yielding all the pages from each PDF in a folder.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "`yield from sub` hands out every item of `sub`, an iterable or another generator, as if the outer generator yielded them itself. For plain iterables it's shorthand for `for x in sub: yield x`.\n\nWith a sub-generator it does two more things:\n\n1. Its value is the sub-generator's **`return` value**. A generator's `return` doesn't produce an item; it is carried on the `StopIteration`, and `result = yield from inner()` captures it.\n2. It passes `send()` values and exceptions thrown into the outer generator straight through to the inner one, which a hand-written loop doesn't do.\n\n```python\ndef inner():\n    yield 1\n    yield 2\n    return \"done\"\n\ndef outer():\n    result = yield from inner()\n    yield result\n\nlist(outer())   # [1, 2, 'done']\n```\n\nIn practice I use it to compose generators: a `walk_documents()` that does `yield from read_pdf_pages(path)` for each file, for example.",
       "checklist": [
         "Yields every item of the sub-iterable",
@@ -3054,6 +3290,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you write a decorator that takes arguments, like `@retry(times=3)`? Why does it need three levels of functions?",
+      "say": "Because there's an extra step. Python first calls `retry(times=3)`, and whatever that returns gets applied to my function. So the outer function takes the settings, the middle one takes the function, and the inner one is the wrapper that runs on every call. The wrapper tries the function, and if the last attempt fails, it raises the error. I'd also add `functools.wraps` so the function keeps its name.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "`@retry(times=3)` is evaluated in two steps: first Python **calls** `retry(times=3)`, then it applies whatever that returns to the function. So `retry` must return a decorator, and that decorator returns the wrapper:\n\n```python\nimport functools\n\ndef retry(times, exceptions=(Exception,)):   # level 1: settings\n    def decorator(fn):                        # level 2: the function\n        @functools.wraps(fn)\n        def wrapper(*args, **kwargs):         # level 3: every call\n            for attempt in range(1, times + 1):\n                try:\n                    return fn(*args, **kwargs)\n                except exceptions:\n                    if attempt == times:\n                        raise\n        return wrapper\n    return decorator\n```\n\nLevel 1 runs once with the settings, level 2 runs once when the function is defined, and level 3 runs on every call. Each inner function reads the outer variables through **closures**, so `times` and `fn` are remembered.\n\nThe classic mistake is writing `@retry` without parentheses: then the function itself is passed as `times` and the name ends up bound to `decorator`. Calling `fetch(url)` doesn't fetch anything; it passes `url` into `decorator` and silently returns a wrapper function, and a call with no arguments fails with a `TypeError`.\n\nFor a real retry I'd add a wait with backoff between attempts and retry only transient errors.",
       "checklist": [
         "`retry(...)` is called first and returns the decorator",
@@ -3077,6 +3320,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How does `functools.lru_cache` work, and when would you not use it?",
+      "say": "It remembers results. If I call the function again with the same arguments, it returns the saved answer, and when the cache is full it drops the least recently used one. The arguments have to be hashable, so no lists. I wouldn't use it if the answer can change, like a database read, because it would go stale. I'd also avoid an unbounded cache in a long-running server, because memory just keeps growing.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "`lru_cache` is a decorator that **memoises** a function: it keeps a dictionary from the call's arguments to the result, and on a repeat call returns the stored result without running the function. With a `maxsize` (128 by default) it evicts the **least recently used** entry when full; `maxsize=None`, or `functools.cache` in 3.9+, is unbounded. `cache_info()` shows hits and misses and `cache_clear()` empties it.\n\nBecause the arguments form a dictionary key, they **must be hashable**: a list argument raises `TypeError: unhashable type`, so I pass a tuple instead.\n\nI use it for memoised recursion in DP problems and for loading something expensive once, like a config or tokenizer.\n\nI **don't** use it when:\n\n- the function isn't **pure**: anything reading a database, a file or the time would return stale data;\n- the server runs for a long time with many distinct arguments and the cache is **unbounded**, because memory only grows;\n- it's on a **method**, since the cache holds `self` and keeps instances alive;\n- the arguments are unhashable or huge.\n\nIt also doesn't remove recursion depth: a cold memoised recursion still goes n levels deep.",
       "checklist": [
         "Maps arguments to stored results",
@@ -3100,6 +3350,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your `@lru_cache` recursive Fibonacci raises `RecursionError` for n = 600, although the recursion limit is 1000. Why, and how do you fix it?",
+      "say": "Caching saves repeated work, but it doesn't make the recursion less deep. The first time, `fib(600)` still has to go all the way down before anything is cached. The cache wrapper can also count towards the limit, so it can run out well before 1000, and the exact point depends on the Python version. I'd rewrite it as a loop. Raising the recursion limit is risky, because it can crash the process.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "Memoisation saves repeated work, but not depth. On a cold cache, `fib(600)` calls `fib(599)`, which calls `fib(598)`, all the way down before anything is stored, so the call chain is about 600 levels deep.\n\nOn top of that, the **cache wrapper itself adds to the depth**. On CPython 3.10, for example, each level counts twice, once for my function and once for the C `lru_cache` wrapper, so the default limit of **1000** is reached at about n = 500. How C-level calls count towards the limit has changed between versions, so the exact point varies, and I wouldn't design around it.\n\nFixes, in the order I'd choose:\n\n1. **Rewrite it as a loop** (bottom-up): no recursion, O(n) time, and for Fibonacci only two variables.\n2. **Warm the cache bottom-up**: call `fib(100)`, `fib(200)`, ... in order, so each call only recurses about 100 levels before hitting a cached value.\n3. `sys.setrecursionlimit` is a patch: the limit protects the interpreter's own stack, and set too high it can crash the process instead of raising a clean error.",
       "checklist": [
         "Cold cache still recurses n levels",
@@ -3120,6 +3377,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Write a context manager that times a block of code. Why does the `try`/`finally` matter?",
+      "say": "I'd write a generator with `contextmanager` from `contextlib`. It saves the start time, yields, and then prints how long it took. The code before the yield runs on the way in, and the code after it runs on the way out. The `finally` matters because if the block fails, the error comes back at the yield, and without it the timing line would be skipped. With it, I still get the time and the error still reaches the caller.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "With `contextlib.contextmanager` it's a generator with one `yield`:\n\n```python\nimport time\nfrom contextlib import contextmanager\n\n@contextmanager\ndef timer(label):\n    start = time.perf_counter()\n    try:\n        yield\n    finally:\n        elapsed = time.perf_counter() - start\n        print(f\"{label}: {elapsed:.3f}s\")\n\nwith timer(\"retrieval\"):\n    results = search(query)\n```\n\nCode before `yield` runs on entry, the block runs at the `yield`, and code after it runs on exit. I use `time.perf_counter()` because it's a monotonic, high-resolution clock meant for measuring intervals.\n\nThe `try`/`finally` matters because if the block raises, the exception is **re-raised at the `yield`** inside my generator. Without `finally`, everything after `yield` is skipped, so failed calls would never be timed or logged, and in a manager that releases a resource, the resource would leak. With `finally` the cleanup runs and the exception still propagates, since I don't catch it.\n\nThe class version is the same logic in `__enter__` and `__exit__`, returning `False` from `__exit__`.",
       "checklist": [
         "`@contextmanager` generator with one `yield`",
@@ -3142,6 +3406,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Write a context manager for a database transaction that commits on success and rolls back on error. What arguments does `__exit__` get?",
+      "say": "`__exit__` gets three things: the exception type, the exception itself, and the traceback. If the block went fine, they're all None. So in `__enter__` I return a cursor, and in `__exit__` I commit if there's no exception and roll back if there is. Then I return False so the caller still sees the error. If I returned True, a failed insert would look like it worked.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "`__exit__` receives `exc_type`, `exc_value` and `traceback`. If the block finished normally all three are `None`; if it raised, they describe the exception. That's exactly what a transaction needs:\n\n```python\nclass Transaction:\n    def __init__(self, conn):\n        self.conn = conn\n\n    def __enter__(self):\n        return self.conn.cursor()\n\n    def __exit__(self, exc_type, exc, tb):\n        if exc_type is None:\n            self.conn.commit()\n        else:\n            self.conn.rollback()\n        return False\n\nwith Transaction(conn) as cur:\n    cur.execute(\"INSERT INTO chunks (doc_id, text) VALUES (?, ?)\", (1, \"...\"))\n```\n\nThe return value matters: returning `False` (or `None`) lets the exception propagate after the rollback, so the caller still sees the failure. Returning `True` would suppress it, and a failed insert would look like a success.\n\nI'd also check what the driver already does: a `sqlite3` connection used as `with conn:` already commits or rolls back, but it does not close the connection.",
       "checklist": [
         "`exc_type`, `exc_value`, `traceback`",
@@ -3162,6 +3433,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You need to open a list of files whose length is only known at run time and guarantee every one is closed, even if opening one of them fails. How?",
+      "say": "I'd use `ExitStack` from `contextlib`. I open the files one by one and register each with the stack. When the block ends, it closes everything it holds, in reverse order. So if the fifth file fails to open, the first four still get closed. Before doing that, though, I'd ask whether I need them all open at once. If not, one file at a time in a loop is simpler.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "A single `with` statement needs the managers written out, so for a run-time number I use `contextlib.ExitStack`:\n\n```python\nfrom contextlib import ExitStack\n\nwith ExitStack() as stack:\n    files = [stack.enter_context(open(p, encoding=\"utf-8\")) for p in paths]\n    for f in files:\n        process(f)\n```\n\n`enter_context` enters each manager and registers its exit. When the `with` ends, normally or by exception, the stack exits everything it holds in **reverse order**. If opening the fifth file raises, the four already opened are still closed, which a hand-written list plus `try`/`finally` easily gets wrong. `stack.callback(fn)` registers any other cleanup function.\n\nIf the files are huge or very many, I'd also check whether I really need them all open at once; processing them one at a time with a plain `with` inside the loop avoids hitting the open-file limit.",
       "checklist": [
         "`contextlib.ExitStack`",
@@ -3182,6 +3460,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain the MRO. In a diamond where `D(B, C)` and both `B` and `C` inherit from `A`, what does `super()` inside `B` call?",
+      "say": "It calls `C`, not `A`. The MRO is the order Python searches classes for a method, and here it's D, B, C, then A. `super()` doesn't mean \"my parent\", it means the next class in that order, based on the actual object. So for a D object, the next one after B is C. That way, if every class calls `super()`, each one runs once, including A.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "The **method resolution order** is the single list of classes Python searches when looking up an attribute. With multiple inheritance it's computed by **C3 linearisation**, which keeps a child before its parents, keeps parents in the order they were listed, and includes each class once. For `class D(B, C)` with `B(A)` and `C(A)`:\n\n```python\n[k.__name__ for k in D.__mro__]   # ['D', 'B', 'C', 'A', 'object']\n```\n\n`super()` means **the next class in the MRO of the object's actual class**, not \"my parent\". So for a `D` instance, `super()` inside `B` calls `C`, even though `B` doesn't inherit from `C`. If each class's `hi()` returns its letter plus `super().hi()`, `D().hi()` gives `'DBCA'`: every class runs once, and `A` runs once instead of twice.\n\nThat is why cooperative classes should all call `super()` with compatible signatures, often accepting `**kwargs`. And if no consistent order exists, for example `class X(A, B)` where `B` already subclasses `A`, Python refuses to create the class with a `TypeError`.",
       "checklist": [
         "MRO is the lookup order of classes",
@@ -3205,6 +3490,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You add an `__eq__` method to a class, and now putting its instances in a set raises `TypeError: unhashable type`. Why, and how should `__eq__` and `__hash__` be written together?",
+      "say": "When I define `__eq__` without `__hash__`, Python makes the class unhashable on purpose. The rule is that equal objects must have the same hash, and the default hash is based on identity, so it would break that. I'd write `__hash__` using the same fields that `__eq__` compares, and make sure those fields never change. The easiest way is a frozen dataclass, which gives me both.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "When a class defines `__eq__` without `__hash__`, Python sets `__hash__` to `None`. The reason is the rule sets and dicts depend on: **objects that compare equal must have equal hashes**. The inherited default hash is based on identity, which would break that rule for two equal but distinct objects, so Python makes the class unhashable instead.\n\nTo make it hashable I define `__hash__` from the **same fields** `__eq__` compares:\n\n```python\nclass DocKey:\n    def __init__(self, source, page):\n        self.source, self.page = source, page\n    def __eq__(self, other):\n        if not isinstance(other, DocKey):\n            return NotImplemented\n        return (self.source, self.page) == (other.source, other.page)\n    def __hash__(self):\n        return hash((self.source, self.page))\n```\n\nThe fields used in the hash must **not change** while the object is in a set or used as a dict key; if they do, its hash changes and lookups can no longer find it. So I only make immutable value objects hashable. The simplest way to get all of this right is `@dataclass(frozen=True)`, which generates matching `__eq__` and `__hash__` and blocks assignment.",
       "checklist": [
         "Defining `__eq__` sets `__hash__` to `None`",
@@ -3228,6 +3520,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your service calls two LLM providers and will add more. How would you use classes so the rest of the code doesn't care which provider it's using?",
+      "say": "I'd define one interface, say `LLMClient` with a `generate` method, and write one class per provider behind it. The rest of the code gets a client passed in and only knows about that interface. Each provider class deals with its own request format and errors. So adding a provider means adding one class, and in tests I can pass in a fake client that never touches the network.",
+      "must": [
+        0,
+        3,
+        4,
+        5
+      ],
       "answer": "I'd define one interface and one class per provider. With an **abstract base class**:\n\n```python\nfrom abc import ABC, abstractmethod\n\nclass LLMClient(ABC):\n    @abstractmethod\n    def generate(self, prompt: str, max_tokens: int) -> str: ...\n\nclass ProviderA(LLMClient):\n    def generate(self, prompt, max_tokens):\n        ...   # call provider A's SDK, return the text\n\nclass FakeClient(LLMClient):\n    def generate(self, prompt, max_tokens):\n        return \"stub answer\"\n```\n\nThe rest of the code depends only on `LLMClient`: it receives a client in its constructor (dependency injection) and calls `generate`. A subclass that forgets to implement `generate` can't even be instantiated (`TypeError`), so mistakes show up immediately rather than on the first request. Adding a provider means adding a class, not editing every caller, and tests use the fake client with no network.\n\nEach provider class translates its own request and response formats and errors into mine, so provider details never leak out. Python's duck typing would also work without the ABC, and `typing.Protocol` can describe the interface for type checkers; I prefer the ABC when I want the instantiation check.",
       "checklist": [
         "One interface, one class per provider",
@@ -3249,6 +3548,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "When would you use `@dataclass(frozen=True)`, and what does `order=True` add? Any gotchas?",
+      "say": "I'd use `frozen` for things that shouldn't change after they're created, like a config object or a cache key. You can't reassign the fields, and you get a hash, so it works as a dict key. `order` adds less-than and greater-than, comparing the fields in the order I wrote them. The catch is that frozen is only shallow. If a field is a list, people can still append to it, and the object can't be hashed.",
+      "must": [
+        1,
+        2,
+        4,
+        5
+      ],
       "answer": "`frozen=True` makes instances read-only: assigning a field raises `FrozenInstanceError`. Combined with the default `eq=True`, it also **generates `__hash__`**, so instances can be dict keys and set members. I use it for value objects that shouldn't change after creation: a cache key such as `(model, prompt_version, doc_id)`, or a configuration object passed around a service where accidental mutation would be a bug. To \"change\" one, I make a copy with `dataclasses.replace(cfg, temperature=0.2)`.\n\n`order=True` generates `<`, `<=`, `>` and `>=` that compare fields **in definition order, like tuples**, so I can `sort()` a list of `Version(major, minor)` directly. Field order then becomes meaningful, so I put the sort key first.\n\nGotchas:\n\n- Frozen is **shallow**: a list field can still be appended to.\n- A frozen instance with a list field is **unhashable**, because the hash hashes every field.\n- Validation still isn't automatic; I'd add checks in `__post_init__`.",
       "checklist": [
         "Assignment raises `FrozenInstanceError`",
@@ -3270,6 +3576,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your LLM is asked to return JSON with an answer, a confidence between 0 and 1, and a label of yes, no or unsure. How do you validate the output with Pydantic, and what happens when it's invalid?",
+      "say": "I'd define a Pydantic model: the answer is a string, confidence has to be between zero and one, and the label is a `Literal` with just those three values. Then I validate the raw text in one call, and that catches broken JSON too. If it fails, I send the errors back to the model and retry once or twice. If it's still wrong, I return a safe fallback and log it.",
+      "must": [
+        0,
+        1,
+        5,
+        6
+      ],
       "answer": "I define the expected shape as a model:\n\n```python\nfrom typing import Literal\nfrom pydantic import BaseModel, Field, ValidationError\n\nclass Verdict(BaseModel):\n    answer: str = Field(min_length=1)\n    confidence: float = Field(ge=0, le=1)\n    label: Literal[\"yes\", \"no\", \"unsure\"]\n```\n\nThen I parse the raw text with **`Verdict.model_validate_json(raw)`**, which parses and validates in one step, so malformed JSON (a truncated response, or JSON wrapped in Markdown fences) also comes back as a `ValidationError` rather than a separate `json` exception. `Field` constraints catch out-of-range numbers, and `Literal` catches invented labels like `\"maybe\"`.\n\nI also use `Verdict.model_json_schema()` to describe the format in the prompt or the provider's structured-output option, so the model and my validator share one definition.\n\nWhen validation fails:\n\n1. `err.errors()` lists **every** problem with its location and message, for example `confidence: Input should be less than or equal to 1`.\n2. I retry once or twice, sending those messages back to the model and asking it to fix its output.\n3. If it still fails, I return a safe fallback and log the raw output and errors, so I can count failures per prompt version.",
       "checklist": [
         "Model with `Field` constraints and `Literal`",
@@ -3293,6 +3606,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "When would you use a `field_validator` and when a `model_validator` in Pydantic v2? What are the `before` and `after` modes?",
+      "say": "I use a field validator when the rule is about one field, like trimming a title. I use a model validator when the rule needs several fields, like the end date not being before the start date. The mode is about timing. \"After\" runs once Pydantic has converted the types, so I get clean values. \"Before\" gets the raw input, which is useful if I need to reshape it first, like splitting a comma-separated string.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "A **`field_validator`** checks or transforms **one field**: stripping whitespace, rejecting a blank string, normalising a label. It's declared with the field name and `@classmethod`, raises `ValueError` to fail, and whatever it returns is stored.\n\nA **`model_validator`** sees **the whole model**, so it's for **cross-field rules**: `end` must not be before `start`, or `sources` must be non-empty when `label` is `\"yes\"`.\n\n```python\n@field_validator(\"title\")\n@classmethod\ndef strip_title(cls, v: str) -> str:\n    v = v.strip()\n    if not v:\n        raise ValueError(\"title is blank\")\n    return v\n\n@model_validator(mode=\"after\")\ndef check_order(self):\n    if self.end < self.start:\n        raise ValueError(\"end must not be before start\")\n    return self\n```\n\nThe **mode** decides when it runs. **`after`** (the default for field validators) runs after Pydantic's own type conversion, so it receives clean, typed values. **`before`** receives the raw input, which is useful for reshaping it first, for example turning a comma-separated string into a list, or wrapping a bare string into a dict.\n\nEither way the `ValueError` becomes part of the normal `ValidationError`. One gotcha: validators don't run on default values unless the field sets `validate_default=True`.",
       "checklist": [
         "`field_validator`: one field",
@@ -3314,6 +3634,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "A teammate says: \"Once it's a Pydantic model, the data is guaranteed valid.\" Is that true?",
+      "say": "Not quite. It was valid when it was created, but that can change. By default Pydantic doesn't check when you assign a new value to a field, and it never notices if you append something wrong to a list. There's also `model_construct`, which skips validation completely. So I treat models as read-only after validation, and turn on `validate_assignment` or make them frozen where it matters.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Only at the moment of validation. After that, several things can make an instance invalid:\n\n1. **Assignment isn't validated by default.** `obj.page = \"x\"` just stores the string. Setting `model_config = ConfigDict(validate_assignment=True)` re-validates on assignment.\n2. **In-place mutation is never validated.** `obj.tags.append(5)` on a `list[str]` field changes the list directly; Pydantic never sees it, even with `validate_assignment`.\n3. **`model_construct()` skips validation** entirely. It's meant for data that's already trusted, so if someone uses it on external input, nothing was checked.\n4. **Defaults aren't validated** unless `validate_default=True`, so a bad default slips through.\n5. **Extra keys are ignored** by default, so a misspelt field silently falls back to its default.\n\nSo I'd say Pydantic guarantees the data was valid when it crossed the boundary. To keep it that way I'd treat models as read-only after validation, use `frozen=True` where it fits, and turn on `validate_assignment` or `extra=\"forbid\"` where those risks matter.",
       "checklist": [
         "Valid only at validation time",
@@ -3335,6 +3662,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "When would you use a dataclass, and when a Pydantic model? Why not just pass dicts around?",
+      "say": "It comes down to whether I trust the data. If it comes from outside, like an API request or an LLM's output, I use Pydantic, because it validates. If my own code creates it, a dataclass is lighter and comes with Python, but it doesn't check types. Plain dicts have no fixed shape, so a typo in a key only shows up later. I usually validate once at the edge and use simple objects inside.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "**Plain dicts** have no declared shape: a typo in a key fails at run time far from the cause, editors can't autocomplete, and nobody knows which keys are required. I use them only for short-lived, truly free-form data.\n\n**Dataclasses** give a declared shape, `__init__`, `__repr__` and `__eq__` for free, from the standard library, with no dependency. But they **don't validate**: annotations aren't checked at run time. So I use them for **internal** data that my own code constructs and trusts: records passed between functions, results, configuration objects, `frozen=True` cache keys.\n\n**Pydantic models** validate and convert on creation, report every error in one `ValidationError`, and handle JSON in and out plus JSON schema. That costs a dependency and some validation time per object. I use them at **trust boundaries**: API request and response bodies, config loaded from the environment or files, and especially LLM output, which is untrusted by nature.\n\nA typical service validates external input once with Pydantic at the edge, then works with trusted objects inside.",
       "checklist": [
         "Dicts: no shape, late typo errors",
@@ -3358,7 +3692,14 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between threads, processes and asyncio in Python?",
-      "answer": "**Threads** are several OS threads inside one process. They share memory, and the OS can switch between them at almost any point, so shared data needs locks. In CPython only one thread runs Python code at a time because of the GIL, so threads help with waiting (I/O), not with computing.\n\n**Processes** each run their own interpreter with separate memory, so they run truly in parallel on several cores. Data moves between them by pickling, and they are expensive to start.\n\n**asyncio** runs many tasks on one thread with an event loop. A task gives up control only at an `await`, so switching is cheap and predictable, but one blocking call freezes everything.\n\nRule of thumb: **I/O-bound → asyncio (or threads with blocking libraries); CPU-bound → processes.**",
+      "say": "Threads share memory in one process, but because of the GIL, normally only one runs Python code at a time, so they help with waiting, not computing. Processes have their own memory and really do run in parallel, but they cost more to start and to pass data between. Asyncio runs many tasks on one thread, and they can only switch at an `await`. So for network calls I'd use asyncio or threads, and for heavy computing, processes.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "answer": "**Threads** are several OS threads inside one process. They share memory, and the OS can switch between them at almost any point, so shared data needs locks. In the standard CPython build only one thread runs Python code at a time because of the GIL, so threads help with waiting (I/O), not with computing.\n\n**Processes** each run their own interpreter with separate memory, so they run truly in parallel on several cores. Data moves between them by pickling, and they are expensive to start.\n\n**asyncio** runs many tasks on one thread with an event loop. A task gives up control only at an `await`, so switching is cheap and predictable, but one blocking call freezes everything.\n\nRule of thumb: **I/O-bound → asyncio (or threads with blocking libraries); CPU-bound → processes.**",
       "checklist": [
         "Threads: shared memory, pre-emptive switching, need locks",
         "Threads limited by the GIL for Python code",
@@ -3608,6 +3949,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain the GIL. If it exists, why do threads still make an app that calls LLM APIs faster?",
+      "say": "The GIL is a lock in CPython that lets only one thread run Python code at a time. But a thread lets go of it while it's waiting on the network, and an LLM call is almost all waiting. So ten threads can wait for ten responses together, and it takes about as long as one call. For heavy Python computing, threads wouldn't help, and I'd use processes instead.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "The **GIL** is a lock in CPython: a thread must hold it to execute Python bytecode, so in one process only one thread runs Python code at a time. It exists largely because CPython uses reference counting for memory; one global lock keeps those counts and other interpreter state consistent without per-object locks.\n\nThe key point is **when it's released**. A thread that blocks on I/O (waiting for a socket, a file, `time.sleep`) releases the GIL, so another thread runs. An LLM call is almost all waiting: the CPU does microseconds of work and then waits a second or more for the response. Ten threads each waiting on a call overlap almost perfectly, so 10 calls take about as long as one.\n\nWhat the GIL does block is **CPU-bound** pure-Python work: threads take turns (switching every 5 ms by default) and don't use more cores, so parsing or tokenising in threads is no faster. For that I use a `ProcessPoolExecutor`, where each process has its own interpreter and GIL. Some native libraries such as NumPy release the GIL inside heavy operations, so threads can help there; I'd measure.\n\nPython 3.13 added an optional **free-threaded build** without the GIL (experimental in 3.13, officially supported from 3.14), but it is not the default: the standard build still has the GIL, so I design around it.",
       "checklist": [
         "Definition: one thread runs Python bytecode at a time, CPython",
@@ -3632,6 +3980,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Since the GIL allows only one thread at a time, do I still need locks in multithreaded Python?",
+      "say": "Yes. The GIL protects Python's own internals, not my logic. Even `counter += 1` is really a few steps: read, add, write back. Two threads can both read five and both write six, and I've lost an update. The best fix is not to share data at all, and let each thread return its own result. If I have to share, I'd use a queue or put a lock around that part.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "Yes. The GIL protects the **interpreter's** internal state, not the correctness of **my** code.\n\nTake `counter += 1`. It compiles to several bytecode steps: load the value, add one, store it back. The interpreter can switch threads between those steps. If thread A loads 5, then B loads 5, both store 6, and one increment is lost. Check-then-act code has the same problem: `if key not in cache: cache[key] = load()` can run `load()` twice.\n\nWhether a test shows the bug depends on timing and Python version; a test passing a few times proves nothing.\n\nFixes, in order of preference:\n1. **Don't share mutable state:** give each worker its own input and combine the returned results (`pool.map` does this naturally).\n2. **Use a thread-safe structure:** `queue.Queue` for producer–consumer.\n3. **Lock the critical section:** `with lock: counter += 1` using `threading.Lock`, keeping the locked part short.\n\nSingle operations on built-ins such as `list.append` are effectively atomic in CPython, but I don't build correctness on that; and with the free-threaded build, relying on the GIL is even less safe.",
       "checklist": [
         "GIL protects interpreter internals, not program logic",
@@ -3652,6 +4007,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You need to ingest 10,000 PDFs: parse each one, chunk the text and embed the chunks through a hosted embedding API. How would you use concurrency?",
+      "say": "I'd treat it as two different jobs. Parsing is heavy on the CPU, so threads won't help much, and I'd use a process pool, passing in file paths rather than big objects. Embedding is mostly waiting on an API, so I'd use asyncio there. I'd send chunks in batches, limit how many calls run at once, and add timeouts. I'd also save progress per document, so a crash at document 7,000 doesn't mean starting again.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "The two halves have different bottlenecks, so I'd use different tools.\n\n**Parsing is CPU-bound** (pure-Python parsing, maybe OCR), so threads or asyncio won't help because of the GIL. I'd use a `ProcessPoolExecutor` sized to the cores, passing file paths in and returning text or chunks. That keeps pickling small. The worker function lives at module top level and the entry point has the `if __name__ == \"__main__\":` guard.\n\n**Embedding is I/O-bound:** almost all the time is waiting on the API. I'd use asyncio with the provider's async client, and:\n- **batch** chunks per request (embedding APIs accept a list of inputs), which cuts the request count far more than concurrency alone;\n- bound concurrency with an `asyncio.Semaphore` so I stay under the rate limit and the connection pool;\n- put a **timeout** on each call and collect failures with `return_exceptions=True` or a per-call `try`, so one bad batch doesn't lose the rest, then retry only the failures.\n\nIf the whole pipeline lives inside an async service, I'd call the process pool from the loop with `loop.run_in_executor(pool, parse, path)` so parsing never blocks the loop.\n\nI'd write progress per document (what's parsed, what's embedded) so a crash at document 7,000 resumes instead of starting again.",
       "checklist": [
         "Parsing CPU-bound → ProcessPoolExecutor",
@@ -3674,6 +4036,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What's the difference between awaiting coroutines one after another, `asyncio.create_task`, and `asyncio.gather`?",
+      "say": "If I await one after another, the second doesn't start until the first is done, so the times add up. `create_task` schedules it right away and lets me collect the result later, but I need to keep a reference to it. `gather` runs a group together and gives me the results in the order I passed them. So I use plain awaits when one step needs the previous one, and `gather` when the calls are independent.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "**Sequential `await`:** `a = await f(); b = await g()` gives no concurrency. `g` doesn't start until `f` finishes, so two 1-second calls take 2 s. `await` only means \"pause me until this is done\".\n\n**`asyncio.create_task(f())`** schedules the coroutine on the event loop right away and returns a Task. It starts running as soon as my code yields to the loop, so I can create several tasks and then await them: two 1-second calls take about 1 s. Tasks are also how I start background work, but I must **keep a reference**: the loop keeps only a weak reference, so an unreferenced task can be garbage-collected before it finishes. And a task that fails and is never awaited only logs \"Task exception was never retrieved\".\n\n**`asyncio.gather(*coros)`** is the convenient batch form: it wraps each coroutine in a task, waits for all of them and returns results **in input order**. By default the first exception propagates and the others keep running unobserved; `return_exceptions=True` returns exceptions as values instead.\n\nSo: sequential awaits when each step needs the previous result (retrieve, then generate); `gather` for independent calls whose results I need together; `create_task` when I want to start something now and collect it later.",
       "checklist": [
         "Sequential await: no concurrency, times add up",
@@ -3697,6 +4066,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why would you limit concurrency when calling an LLM API, and how do you do it in asyncio?",
+      "say": "If I fire hundreds of calls at once, I'll probably hit the provider's rate limit, and I can run out of connections too. So I use an `asyncio.Semaphore`, say with twenty slots. Each call takes a slot, and the rest wait their turn. One thing to remember is that it limits how many calls are running, not how many I make per minute. For that I'd add a rate limiter, and retries with backoff.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Unbounded `gather` over hundreds of calls fires them all at once. That causes:\n- **HTTP 429 rate-limit errors** from the provider;\n- an exhausted **connection pool** in the HTTP client, so requests queue or fail anyway;\n- memory spikes from many large prompts and responses held at once;\n- starving other users of the same API key or service.\n\nI bound it with an **`asyncio.Semaphore(N)`** shared by all calls:\n\n```python\nasync def bounded(sem, prompt):\n    async with sem:                       # at most N in flight\n        return await asyncio.wait_for(call_llm(prompt), timeout=30)\n```\n\nCallers past N wait at `async with` until a slot frees. The batch time becomes about ⌈calls / N⌉ × call latency: 500 calls of 2 s with N = 20 is 25 rounds, about 50 s. I pick N from the provider's limits and measure.\n\nA semaphore limits **calls in flight, not calls per minute**. With 2 s calls, N = 20 is about 600 requests a minute; if my limit is lower, I need a rate limiter as well, plus retries with backoff on 429. For a very long or endless stream I'd use a fixed pool of worker tasks reading from an `asyncio.Queue` instead of creating every task up front.",
       "checklist": [
         "429s, connection pool, memory as reasons",
@@ -3719,6 +4095,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you put a timeout on an async LLM call? Where does it go relative to the semaphore?",
+      "say": "I'd wrap the call in `asyncio.wait_for`, which cancels it and raises an error if it takes too long. On Python 3.11 and up there's also `asyncio.timeout`, which can cover a whole block. I put the timeout inside the semaphore, around the actual call. Otherwise the time spent waiting for a slot counts too, and calls can time out before they're even sent.",
+      "must": [
+        0,
+        1,
+        3
+      ],
       "answer": "Two standard tools:\n- **`await asyncio.wait_for(call(), timeout=10)`** works on every Python version. If the call isn't done in 10 s it is **cancelled** and a timeout error is raised.\n- **`async with asyncio.timeout(10):`** (Python **3.11+**) applies one deadline to everything in the block, which suits several awaits under one budget.\n\nOne version trap: from 3.11, `asyncio.TimeoutError` is the built-in `TimeoutError`, but on 3.10 and earlier they are different classes, so `except TimeoutError` misses asyncio timeouts there. I write `except asyncio.TimeoutError`, which works everywhere.\n\n**Placement:** inside the semaphore, around the call:\n\n```python\nasync with sem:\n    return await asyncio.wait_for(call_llm(p), timeout=10)\n```\n\nIf the timeout wrapped the `async with`, time spent **waiting for a slot** would count, and calls queued behind slow ones would time out without ever being sent. I also add an **overall deadline** if the batch has a latency budget, and set the HTTP client's own connect and read timeouts; the asyncio timeout is the outer guarantee.\n\nWithout a timeout, a hung connection holds a semaphore slot indefinitely, and a few hung calls can quietly shrink the effective concurrency to zero.",
       "checklist": [
         "wait_for cancels and raises on timeout",
@@ -3740,6 +4122,13 @@
       "type": "scenario",
       "prompt": "A nightly job runs `asyncio.gather` over 500 LLM calls. Last night one call timed out, the job crashed, and all 499 successful results were lost. What happened and how do you fix it?",
       "context": "Python 3.10, async provider SDK, the job collects all results and writes them to a database at the end.",
+      "say": "By default, `gather` raises the first error it gets, so the job never received the list of results. And since everything was only in memory, the good results went with it. I'd pass `return_exceptions=True`, so errors come back next to the successes. I'd put a timeout on each call and limit how many run at once. Then I'd retry just the failed ones, and save each result as it finishes instead of all at the end. To prove it, I'd test with a fake call that fails or hangs for a few items, and check that all the others are still saved.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "**What happened:** `gather` without `return_exceptions` raises the **first** exception straight out of `await gather(...)`. The other calls weren't cancelled at that moment, but `gather` never returned its list, so the code had no results to save; when `asyncio.run` ended, it cancelled whatever was still running. Results only existed in memory, so the crash lost everything.\n\n**Fix, in layers:**\n1. **Don't let one failure kill the batch.** `gather(..., return_exceptions=True)` returns exceptions as values in their positions; or wrap each call in a `try` that returns `{\"ok\": False, \"error\": ...}`. Then I save the successes and list the failures by index.\n2. **Per-call timeout** with `asyncio.wait_for` (inside the semaphore), so a hung call fails in bounded time instead of holding the batch.\n3. **Bound concurrency** with an `asyncio.Semaphore`; 500 at once invites 429s and timeouts in the first place.\n4. **Retry only the failures,** a small number of times with backoff, for transient errors (timeouts, 429, 5xx).\n5. **Persist as you go**: write each result when it completes (or checkpoint by id), so a crash resumes instead of starting over.\n\n**Prove it:** run a test with a fake call that fails or hangs for a few ids and assert the job returns every other result, in order, plus an error list; then watch the nightly job's success and failure counts.\n\nIf all-or-nothing really were the requirement, `asyncio.TaskGroup` (3.11+) would be the right tool, since it cancels the rest on failure; here partial results are valuable.",
       "checklist": [
         "Default gather raises the first exception; list never returned",
@@ -3764,6 +4153,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Our async FastAPI service is fine with one user, but under load it behaves as if it handles one request at a time and p99 latency spikes, while CPU usage stays low. What do you suspect?",
+      "say": "I'd suspect something is blocking the event loop. There's only one thread for all the async code, so one normal blocking call, like `requests` or a sync database driver inside an `async def`, makes everyone wait. Low CPU fits that, because the thread is just sitting there waiting. To check, I'd send ten requests at once and see if it takes ten times as long. Asyncio's debug mode also logs whatever is holding the loop. The fix is to use an async library, or move the call to a thread. Then I'd run the same test, and ten requests should take about as long as one.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "**Suspect:** a blocking call inside an `async def` path. The event loop has one thread and switches only at `await`, so any call that blocks without awaiting freezes **every** in-flight request. Requests then queue behind each other: one user is fine, ten concurrent users see ten-times latency at the tail. CPU stays low because the thread is blocked waiting, not computing.\n\n**Usual culprits:** `requests` or a synchronous LLM SDK client inside `async def`; a sync database driver; `time.sleep` in retry code; CPU-heavy work such as PDF parsing or large regex on the loop.\n\n**Find it:**\n- Run with asyncio debug mode (`PYTHONASYNCIODEBUG=1`, or `debug=True`): it logs any step that holds the loop over 100 ms and names the task.\n- Fire 10 concurrent requests at one endpoint: if total time ≈ 10 × single-request time, it's serialising.\n- Read the handler's call path for sync libraries.\n\n**Fix:**\n- Swap to async libraries: `httpx.AsyncClient`, the SDK's async client, `asyncpg`.\n- If none exists, `await asyncio.to_thread(func, ...)`.\n- CPU-heavy work goes to a process pool via `loop.run_in_executor`.\n- In FastAPI specifically, a fully synchronous endpoint can be a plain `def`, which FastAPI runs in a thread pool.\n\n**Prove it:** rerun the 10-concurrent test; total time should be close to one request's time, and p99 under load should drop back towards the single-user latency.",
       "checklist": [
         "Blocking call inside async def freezes the loop",
@@ -3788,7 +4184,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "When do you use `asyncio.to_thread`, `loop.run_in_executor` with a thread pool, and `run_in_executor` with a process pool?",
-      "answer": "All three move work off the event loop so the loop keeps serving other tasks; they differ in where the work runs.\n\n- **`await asyncio.to_thread(func, *args, **kwargs)`** (Python 3.9+): runs `func` in the loop's default thread pool. My default for **blocking I/O with no async library**, such as a sync SDK or a file-parsing library that mostly reads. The thread releases the GIL while waiting.\n- **`loop.run_in_executor(None, func, *args)`**: the older form of the same thing; `None` means the default thread pool. It takes positional arguments only, so I use `functools.partial` for keyword arguments. I use it when I want to pass **my own executor**, for example a thread pool sized for a slow sync driver.\n- **`loop.run_in_executor(process_pool, func, *args)`**: for **CPU-bound** work (PDF parsing, OCR, heavy text processing). A thread wouldn't help: it would hold the GIL while computing and slow the loop down too. The function must be picklable and top-level, and arguments and results are pickled, so I send paths, not large objects.\n\nCaveats:\n- The default thread pool is small (`min(32, os.cpu_count() + 4)` workers since 3.8), so heavy use queues there.\n- A timeout around `to_thread` stops the waiting, but **the thread keeps running** until the function returns; threads can't be killed.\n- All of these are workarounds. A native async library needs no threads and is the better fix when one exists.",
+      "say": "All three keep slow work off the event loop. `to_thread` is my default for a blocking library that has no async version. `run_in_executor` with a thread pool does the same job, but I can pass my own pool and choose its size. For CPU-heavy work, like OCR, I use a process pool, because threads would still be fighting over the GIL. If there's a proper async library, though, that's better than any of these.",
+      "must": [
+        0,
+        2,
+        3,
+        6
+      ],
+      "answer": "All three move work off the event loop so the loop keeps serving other tasks; they differ in where the work runs.\n\n- **`await asyncio.to_thread(func, *args, **kwargs)`** (Python 3.9+): runs `func` in the loop's default thread pool. My default for **blocking I/O with no async library**, such as a sync SDK or a file-parsing library that mostly reads. The thread releases the GIL while waiting.\n- **`loop.run_in_executor(None, func, *args)`**: the older form of the same thing; `None` means the default thread pool. It takes positional arguments only, so I use `functools.partial` for keyword arguments. I use it when I want to pass **my own executor**, for example a thread pool sized for a slow sync driver.\n- **`loop.run_in_executor(process_pool, func, *args)`**: for **CPU-bound** work (PDF parsing, OCR, heavy text processing). A thread wouldn't help: it would hold the GIL while computing and slow the loop down too. The function must be picklable and top-level, and arguments and results are pickled, so I send paths, not large objects.\n\nCaveats:\n- The default thread pool is small (the number of CPUs plus 4, capped at 32), so heavy use queues there.\n- A timeout around `to_thread` stops the waiting, but **the thread keeps running** until the function returns; threads can't be killed.\n- All of these are workarounds. A native async library needs no threads and is the better fix when one exists.",
       "checklist": [
         "to_thread for blocking I/O, 3.9+",
         "run_in_executor(None) = default thread pool; positional args, partial",
@@ -3810,6 +4213,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What is `asyncio.TaskGroup` and when would you use it instead of `gather`?",
+      "say": "It's a way to run a group of tasks as one unit, from Python 3.11. The block doesn't finish until every task is done, and if one fails, the rest get cancelled. I'd use it when the pieces only make sense together, like loading a profile and orders for one page. For a big batch where I still want the successful results, I'd use `gather` with `return_exceptions` instead.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "`TaskGroup` (Python **3.11+**) is asyncio's structured-concurrency tool:\n\n```python\nasync with asyncio.TaskGroup() as tg:\n    t1 = tg.create_task(fetch_profile(uid))\n    t2 = tg.create_task(fetch_orders(uid))\nprofile, orders = t1.result(), t2.result()\n```\n\nThe `async with` block doesn't exit until every task in the group has finished, so no task outlives the block or gets lost. If **any task fails**, the group **cancels the remaining tasks** and raises the errors together as an **`ExceptionGroup`**, which I handle with `except*`.\n\nCompared with `gather`:\n- Default `gather` raises the first error but leaves the other tasks running unobserved; `TaskGroup` cleans them up.\n- `gather(return_exceptions=True)` keeps going and gives partial results; `TaskGroup` is all-or-nothing.\n\nSo I use **TaskGroup when the tasks only make sense together**: loading the pieces of one response, where if one fails the request fails and the rest is wasted work. I use **`gather(return_exceptions=True)` or a per-task `try`** for batches where partial results are valuable, such as summarising 500 documents. On Python 3.10 TaskGroup isn't available, so I use `gather`.",
       "checklist": [
         "Python 3.11+",
@@ -3858,6 +4268,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Why is NumPy code so much faster than a Python loop over a list, and what does \"vectorised\" mean?",
+      "say": "A Python list holds pointers to separate objects, so a loop has to handle them one at a time through the interpreter. A NumPy array keeps values of one type together in memory, so the whole operation can run in compiled C code. Vectorised just means I write the operation on the whole array instead of looping myself. It's often tens of times faster, though that depends on the operation.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "A Python list holds pointers to separate Python objects, each of which can be any type, so a loop over it unboxes one object per step and runs the interpreter for every element. A NumPy array is **one block of memory holding values of a single `dtype`**, so NumPy can run the whole operation in a **compiled C loop over raw memory**.\n\n**Vectorised** code expresses the operation on whole arrays, such as `(xs * 2).sum()` or `E @ q`, instead of a Python `for` loop over elements. The result is the same, but the vectorised version is typically tens of times faster; the exact ratio depends on the operation and the machine.\n\nMy rule: if I'm writing a Python loop over array elements, I look for the array operation first.",
       "checklist": [
         "List holds pointers to Python objects of any type",
@@ -4034,6 +4451,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "How would you compute the cosine similarity between one query embedding and 10,000 document embeddings in NumPy?",
+      "say": "Cosine similarity is the dot product divided by the two lengths. So I'd scale the query and every document vector to length one, and then do a single matrix multiplication, which gives me all 10,000 scores at once with no loop. I'd guard against an all-zero vector, because dividing by zero gives NaN. And if the embeddings were already normalised when I stored them, it's just the dot product.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Cosine similarity is the dot product divided by the product of the two lengths. With the query `q` of shape `(d,)` and the documents `E` of shape `(n, d)`, I normalise and do **one matrix-vector product**, no Python loop:\n\n```python\nE_n = E / (np.linalg.norm(E, axis=1, keepdims=True) + 1e-12)  # (n, d), unit rows\nq_n = q / (np.linalg.norm(q) + 1e-12)                         # (d,)\nscores = E_n @ q_n                                            # (n,)\n```\n\n- `keepdims=True` keeps the norms as `(n, 1)` so each **row** is divided by its own norm.\n- The small epsilon stops an all-zero embedding from producing `nan`, which would break sorting.\n- If the stored embeddings are already normalised, cosine is just the dot product, so I normalise once at indexing time.",
       "checklist": [
         "Dot product over product of norms",
@@ -4150,6 +4574,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "You have a DataFrame of LLM call logs with columns `model`, `latency_ms` and `tokens`, and some latencies are missing. How do you get the call count, average latency and total tokens per model, and how do the missing values affect it?",
+      "say": "I'd group by model and aggregate: size for the number of calls, mean for latency, and sum for tokens. The mean skips missing values, so it's only the average of calls that actually have a latency. Size counts every row, including the ones with gaps. I'd also report how many latencies are missing, because those may well be failed calls, and I wouldn't want to hide that.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "I'd use `groupby` with named aggregations:\n\n```python\nlogs.groupby(\"model\").agg(\n    calls=(\"model\", \"size\"),\n    avg_latency=(\"latency_ms\", \"mean\"),\n    total_tokens=(\"tokens\", \"sum\"),\n)\n```\n\nMissing values: `mean`, `sum` and `count` **skip `NaN` by default**, so the average latency is over the calls that have a latency, not over all calls. `size` counts **all rows**, including those with `NaN`. So if a model has 4 calls and one missing latency, `calls` is 4 but the mean uses 3 values. I'd also report the missing count separately, because missing latencies are often failed calls.\n\nThe group keys become the index; `as_index=False` or `.reset_index()` keeps `model` as a column.",
       "checklist": [
         "groupby + agg with named aggregations",
@@ -4171,6 +4602,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What do the `how` options of `pd.merge` do, and what can go wrong when you merge two tables?",
+      "say": "It's like joins in SQL. Inner keeps only the keys found in both tables, left keeps every row from the left table, right does the opposite, and outer keeps everything. The usual problem is duplicate keys. If a user appears twice in the users table, each of their log rows comes out twice, and my totals are too high. So I compare row counts before and after, or use the `validate` option.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "`pd.merge(left, right, on=\"key\", how=...)` joins rows with matching keys, like SQL:\n\n- **`inner`** (default): only keys present in both.\n- **`left`**: every left row; right columns are `NaN` where there's no match.\n- **`right`**: every right row.\n- **`outer`**: every key from both sides.\n\nThe classic bug is **duplicate keys on the side you expect to be unique**. If a `users` table lists user `a` twice, every log row for `a` matches twice, so a left join returns more rows than the log had and any totals computed afterwards are silently inflated.\n\nI guard against it by comparing row counts before and after the merge, or by passing `validate=\"many_to_one\"`, which raises an error if the right-hand keys aren't unique.",
       "checklist": [
         "inner = keys in both (default)",
@@ -4190,6 +4628,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "How do you find and handle missing values in a pandas DataFrame?",
+      "say": "I find them with `isna`, and summing that gives me a count per column. Comparing with NaN doesn't work, because NaN isn't equal to anything, even itself. Then I either drop the rows or fill in a value, but it depends on why the data is missing. If a latency is missing because the call failed, filling in the median would hide the failure, so I'd look at those rows separately.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "**Find them** with `isna()` / `notna()`: `df.isna().sum()` gives the count of missing values per column. I never write `df[\"x\"] == np.nan`: `NaN` is not equal to anything, itself included, so that matches no rows.\n\n**Handle them** with one of:\n- **`dropna()`**: remove rows with any missing value, or only those missing particular columns with `subset=[...]`.\n- **`fillna(value)`**: replace with a constant or a statistic such as the column's median.\n\nWhich to use is a decision about the data, not a formality. Filling a missing latency with the median hides failed calls and makes the system look healthier than it is, so for logs I usually count and investigate the missing rows separately. Also note that one missing value turns an integer column into `float64`, because `NaN` is a float.",
       "checklist": [
         "isna/notna, isna().sum() per column",
