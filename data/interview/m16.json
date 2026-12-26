@@ -7,6 +7,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between a Docker image and a container?",
+      "say": "An image is the template and a container is a running copy of it. The image is read-only and layered: it holds the runtime, my dependencies and my code. When I run it, Docker adds a thin writable layer on top, and that's the container. I can start many containers from one image. The catch is that anything written to that layer goes when the container's removed, so data I want to keep goes in a volume.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "An **image** is a read-only template: a layered filesystem holding the runtime, my dependencies and my code, plus metadata such as the default command, environment variables and the user. I build it from a Dockerfile, tag it, for example `rag-api:1.4.0`, and push it to a registry.\n\nA **container** is a running instance of an image: the image's layers plus a thin writable layer, with its own processes and network. One image can run as many containers. Anything a container writes to that writable layer disappears when the container is removed, so data that must persist goes in a volume.\n\nContainers share the host's kernel: they're isolated processes, not virtual machines, which is why they start in seconds.",
       "checklist": [
         "Image as a read-only, layered template",
@@ -515,6 +522,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Walk me through a good Dockerfile for a FastAPI service.",
+      "say": "I'd start from a slim Python image with the version pinned, not latest. Then I copy the requirements file and install it before copying the code, so a code edit reuses the cached dependency layer. I'd add a dockerignore for things like git history, the env file and data, and switch to a non-root user. Last is the start command: Uvicorn on 0.0.0.0 so it's reachable from outside, written in exec form so it gets the shutdown signal.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "- **Base:** a pinned slim image such as `python:3.12-slim`, never `latest`.\n- **Environment:** `PYTHONUNBUFFERED=1` so logs reach `docker logs` straight away.\n- **Dependencies before code:** `COPY requirements.txt`, then `RUN pip install --no-cache-dir -r requirements.txt`, then `COPY . .`. Code edits then reuse the cached dependency layer.\n- **`.dockerignore`** for `.git`, `.venv`, `.env` and data, so secrets and junk stay out.\n- **Non-root:** create a user and switch with `USER`.\n- **Start command:** `EXPOSE 8000` to document the port, and exec-form `CMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]`: `0.0.0.0` so it's reachable through the published port, exec form so Uvicorn receives SIGTERM.",
       "checklist": [
         "Pinned slim base image",
@@ -537,6 +551,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "A container exits a second after `docker run`. How do you find out why?",
+      "say": "First I'd run docker ps with the all flag to see the exit code. One is usually an application error, and 137 means it was killed, often for running out of memory. Then docker logs, which typically shows a Python traceback. If that isn't enough, I'd start the image with a shell instead of the app and run the command by hand. Often it's just a missing environment variable or a missing file.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "1. `docker ps -a` shows it as `Exited` with an **exit code**. `1` is usually an application error; `137` is 128 + 9, meaning it was killed with SIGKILL, often for running out of memory (`docker inspect` shows `State.OOMKilled`).\n2. `docker logs <container>` shows what it printed, typically a Python traceback: a missing environment variable, an import error, a wrong file path.\n3. If the logs aren't enough, I start the image with a shell instead of the app, `docker run -it --entrypoint sh myimg`, and run the start command by hand to see what's missing.\n4. Common causes: env vars not passed (`-e` or `--env-file`), a file excluded by `.dockerignore`, or a wrong command or module path in `CMD`.",
       "checklist": [
         "docker ps -a for status and exit code",
@@ -556,6 +577,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a multi-stage build, and why would you use one?",
+      "say": "It's one Dockerfile with several FROM lines. The early stage has the compilers and does the building, then the final stage starts from a small clean base and copies in only the results. I'd use it because the image is smaller, so it pulls faster, and there are fewer packages that could carry vulnerabilities. For GPU images, it means I can compile in the big CUDA devel image and ship on the smaller runtime one.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "A multi-stage build has several `FROM` lines in one Dockerfile. Early stages do the building: install compilers, build wheels or a virtual environment, compile CUDA code. The final stage starts from a clean, small base and copies in only the results with `COPY --from=builder`. Everything else in the builder stage, such as `build-essential`, headers and caches, never reaches the final image.\n\nThe benefits: a smaller image that pulls faster, fewer packages that could carry vulnerabilities, and no build tools for an attacker to use at run time. For GPU images it's the standard way to compile in a CUDA `devel` image and run on the much smaller `runtime` image.",
       "checklist": [
         "Several FROM stages in one Dockerfile",
@@ -578,6 +606,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is Docker Compose, and which commands do you use with it?",
+      "say": "Compose runs several containers together on one machine from a single YAML file, say the API, Postgres, Redis and a model server. They share a network and find each other by service name. I'd use it for local development or a single server, and Kubernetes across many machines. Day to day it's docker compose up, ps for status, logs, exec to get a shell, and down. I'm careful with down dash v, because that deletes the named volumes too.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "Compose runs a multi-container application on one host from a single YAML file: for an LLM app, the API, PostgreSQL, Redis and a model server, each a **service** with its image or build, ports, environment, volumes and health check. All services share a network where they reach each other by service name, such as `db:5432`. I use it for local development, demos and single-server deployments; across many machines I'd use Kubernetes.\n\nCommands:\n- `docker compose up -d` starts everything in the background; add `--build` to rebuild images.\n- `docker compose ps` shows status and health.\n- `docker compose logs -f api` follows one service's logs.\n- `docker compose exec api sh` opens a shell inside a service.\n- `docker compose down` removes the containers and network; `down -v` also deletes named volumes.",
       "checklist": [
         "Multi-container app on one host from one YAML file",
@@ -601,6 +636,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your requirements include packages that compile C extensions. Outline a multi-stage Dockerfile for the service and tell me what can go wrong.",
+      "say": "In the builder stage I'd install the compilers, create a virtual environment and install the requirements into it. The runtime stage copies just that environment, then my code. Two things often go wrong. If the stages use different base images or paths, the environment breaks. And if the runtime is missing a shared library, like the Postgres client one, the build passes but the import fails. So I'd test importing every compiled package in the final image.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "**Builder stage:** `FROM python:3.12-slim AS builder`, install `build-essential` and any `-dev` headers, create a virtual environment at `/opt/venv`, put it on `PATH`, copy `requirements.txt` and `pip install --no-cache-dir` into the venv.\n\n**Runtime stage:** `FROM python:3.12-slim` again, `COPY --from=builder /opt/venv /opt/venv`, set `PATH`, copy the code, switch to a non-root user, exec-form `CMD`. No compilers end up in the final image. An alternative is `pip wheel` in the builder and installing those wheels in the runtime stage.\n\n**What goes wrong:**\n- **Different bases in the two stages.** A venv records absolute paths and links to its interpreter, so a different Python version or path breaks it. Use the same base and the same path.\n- **Missing shared libraries.** The builder needs headers such as `libpq-dev`; the runtime still needs the library itself, such as `libpq5`. The image builds fine and then fails on import.\n- **Cache order.** Copy the code after installing, or every edit recompiles everything.\n\nI'd verify with a smoke test that imports every compiled package inside the final image, and check the size with `docker history`.",
       "checklist": [
         "Builder installs compilers and builds a venv or wheels",
@@ -622,6 +664,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You're containerising a GPU inference service built on PyTorch. Which base image do you choose, and what must be true on the host?",
+      "say": "If only PyTorch needs the GPU, a slim Python image is usually enough, because the pip builds bring their own CUDA libraries. If other code expects system CUDA libraries, I'd use NVIDIA's CUDA runtime image. The devel image is only for compiling in a builder stage. On the host you need the NVIDIA driver, new enough for the image's CUDA version, plus the NVIDIA Container Toolkit. And the container has to be started with GPU access.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "**Base image.** It depends on what needs CUDA:\n- If the service only uses PyTorch and libraries built on it, a plain `python:3.12-slim` is usually enough, because the Linux CUDA builds of PyTorch from pip bring their own CUDA runtime libraries.\n- If other code expects the system CUDA libraries, I start from an `nvidia/cuda` **`runtime`** image.\n- If something must be compiled with `nvcc` (a custom kernel, a package built from source), I compile it in a **`devel`** builder stage and copy the result into a runtime stage. I never ship `devel`: it's much larger and the compiler isn't needed to serve.\n\n**Host.** The NVIDIA driver lives on the host, never in the image. The host needs the driver and the **NVIDIA Container Toolkit**, and the container must request GPUs: `--gpus all`, or a device reservation in Compose. The driver must be new enough for the CUDA version the image uses; newer drivers run older CUDA versions, not the reverse.\n\n**Check.** `nvidia-smi` inside the container should list the GPU, and `torch.cuda.is_available()` should be `True` before any real traffic.",
       "checklist": [
         "PyTorch pip wheels bundle CUDA libraries, so slim base can suffice",
@@ -643,6 +692,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Where do you keep model weights: inside the Docker image or outside it? Answer for a 7B LLM and for a small embedding model.",
+      "say": "It depends on size. A small embedding model is a few hundred megabytes at most, so I'd bake it in: code and model ship as one unit. A 7B model at two bytes per parameter is about 14 gigabytes, which makes every push and pull slow. I'd keep that in object storage and cache it on the node or a shared volume. Either way, I'd pin the exact version and check the hash, so I know what's running.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "**Size first.** Weights ≈ parameters × bytes per parameter. A 7B model in BF16 is 7 × 10⁹ × 2 bytes, about 14 GB. A small embedding model is a few hundred MB at most.\n\n**Embedding model: bake it in.** The image grows only a little, the code and model are versioned together as one immutable artefact, and start-up needs no network.\n\n**7B LLM: keep it out.** Baking 14 GB in means slow pushes and slow pulls on every new node, and a new multi-GB layer to push and store whenever the weights, or any layer below them, change. Instead I store the weights in object storage (or a Hub mirror) and load them into a cache that persists on the node or a shared volume, mounted read-only, with `HF_HOME` pointing there. The trade-off is that a cold node must download them first, so I measure cold start as a whole: pull + download + load.\n\n**Either way, reproducibility:**\n- Pin the Hugging Face revision to a commit hash, or use versioned object-storage paths, and check a hash after download.\n- `HF_HUB_OFFLINE=1` in production so nothing is fetched silently.\n- `HF_TOKEN` only as a run-time secret, never in `ENV` or `ARG`.\n- Prefer safetensors over pickled `.bin` files, because unpickling can run arbitrary code.",
       "checklist": [
         "Size arithmetic: 7B × 2 bytes ≈ 14 GB",
@@ -666,6 +722,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "A teammate passed the Hugging Face token with `--build-arg HF_TOKEN=…` so the build could download a gated model, and the image was pushed to a shared registry. What do you do?",
+      "say": "I'd treat that token as leaked. Build arguments show up in the image history, so anyone who can pull the image can read it, and deleting the tag doesn't undo that. So first I'd revoke the token and issue a new one. Then I'd check which images were built this way, who could pull them, and whether the token had write access. For the fix, I'd rather download the weights at deploy time with the token as a runtime secret. If the build really needs it, a BuildKit secret mount keeps it out of the layers. Then I'd delete the old images, rebuild, and check the new image's history shows no token.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "**Treat the token as leaked.** Build-arg values used by a `RUN` step are recorded in the image history, so anyone who can pull the image can read it with `docker history`; if a build step saved a login to disk, it's in a layer too. Deleting the tag or adding a later layer doesn't remove it. So first I **revoke the token** on Hugging Face and issue a new one.\n\n**Scope it.** Which images and tags were built this way, who can pull from that registry, and whether the token had write access to anything.\n\n**Fix the build.**\n- If a build step really needs the token, use a BuildKit secret mount: `RUN --mount=type=secret,id=hf_token …`, built with `docker build --secret id=hf_token,src=…`. It is never written to a layer.\n- Better for a large model: don't download at build time at all; fetch the weights at deploy time with the token injected as a run-time secret from the orchestrator.\n\n**Clean up and prevent.** Delete the affected images from the registry and rebuild. Keep `.env` in `.dockerignore`, and add secret scanning for images in CI.\n\n**Prove it.** `docker history --no-trunc` and `docker inspect` on the new image show no token, and the old token is rejected by the Hub.",
       "checklist": [
         "Treat as leaked: build args visible in docker history",
@@ -688,6 +751,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "For a model server, what's the difference between liveness and readiness, and how do you implement the endpoints?",
+      "say": "Liveness asks if the process is alive, and failing it means a restart. Readiness asks if it can take traffic now, and failing it just stops the traffic. A model server can be alive but not ready for minutes while it loads. So I'd load the model in the background. The health endpoint answers right away and doesn't check any dependencies. The ready endpoint returns 503 until the model's loaded and has done a warm-up request.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**Liveness** asks \"is the process alive and responsive?\"; failing it means restart. **Readiness** asks \"can it serve traffic right now?\"; failing it means stop routing traffic to it, without a restart. A model server is alive but not ready for the whole time it loads weights onto the GPU, which can be minutes, so mixing the two gets it killed mid-load.\n\n**`/health` (liveness):** returns 200 if the event loop answers. No database, no LLM provider, no model call. If it checked dependencies, an outage elsewhere would restart every healthy replica at once.\n\n**`/ready` (readiness):** returns 503 until the model is loaded and a warm-up request has run, then 200. It can also go back to 503 under overload. After some unrecoverable CUDA errors the process can't use the GPU again, so I'd fail liveness too and let it be restarted.\n\n**Implementation:** I load the model in a background task started from the FastAPI lifespan, so `/health` answers immediately and `/ready` reflects a flag set when loading finishes. I never run a real generation per probe, because probes run every few seconds and would compete with users for the GPU.\n\nIn Docker the `HEALTHCHECK` with a long `--start-period` points at `/ready`; in Kubernetes the liveness and readiness probes map to the two endpoints, with a startup probe covering the load time.",
       "checklist": [
         "Liveness failure means restart; readiness failure means no traffic",
@@ -713,6 +783,13 @@
       "type": "scenario",
       "prompt": "Your inference image is 14 GB, and each new GPU node spends many minutes pulling it before the service can start. Make it deploy fast.",
       "context": "PyTorch service serving a fine-tuned 3B model in BF16. Images are rebuilt on every commit. GPU nodes are added by an autoscaler during traffic peaks.",
+      "say": "I'd measure first: how long the pull takes, and how long until the pod is ready. Then docker history shows which layers are big. I'd expect the weights to be a large part, because a 3B model at two bytes per parameter is about 6 gigabytes. I'd move those to object storage with a cache on the node. Next I'd switch to a slim or CUDA runtime base, and install dependencies before copying code, so most commits only change a small layer. I'd also pre-pull the image onto the GPU nodes. Then I'd measure a fresh node again, to make sure I haven't just swapped a slow pull for a slow download.",
+      "must": [
+        0,
+        1,
+        2,
+        7
+      ],
       "answer": "**Clarify and measure.** How long is the pull, and how long from pod start to ready? I want the full cold start (pull + get weights + load) before and after.\n\n**Find what's big.** `docker history` shows each layer's size. Here the likely culprits: the weights (a 3B model in BF16 is 3 × 10⁹ × 2 bytes, about 6 GB), a `devel` CUDA base, build tools, pip's cache, and whatever `COPY . .` dragged in.\n\n**Fix, biggest first:**\n1. **Weights out of the image:** in object storage under a versioned path, downloaded once into a node-local cache or shared volume, so the image no longer carries 6 GB per version.\n2. **Smaller base:** a CUDA `runtime` image, or `python:3.12-slim` since PyTorch's pip wheels bring their CUDA libraries. Compile anything in a `devel` builder stage and copy only the result.\n3. **Multi-stage plus hygiene:** no compilers in the final stage, `pip install --no-cache-dir`, a `.dockerignore` for `.git`, data and weights.\n4. **Layer order:** dependencies before code, so a typical commit changes only a small top layer and nodes that already hold the dependency layers pull just that.\n5. **Pre-pull** the image onto GPU nodes, so a scale-up doesn't wait for it.\n\n**Prove it.** Compare image size, pull time on a fresh node and time-to-ready. If moving the weights out just turned the pull into an equally slow download, the node cache isn't working.",
       "checklist": [
         "Measure pull time and full cold start first",
@@ -738,6 +815,13 @@
       "type": "scenario",
       "prompt": "After upgrading to a bigger model, new pods take about 6 minutes to load it, and Kubernetes keeps killing them before they ever serve traffic. What's happening, and how do you fix it?",
       "context": "Liveness probe: HTTP GET `/health`, `initialDelaySeconds: 30`, `periodSeconds: 10`, `failureThreshold: 3`. The model loads in the FastAPI lifespan. No startup or readiness probe.",
+      "say": "The liveness probe is killing the pods while the model's still loading. The server can't answer until loading finishes, but the probe starts at 30 seconds and gives up after three failures, so the pod dies about 50 seconds in. I'd confirm it with kubectl describe, looking for liveness failures and restarts. The fix is a startup probe that allows about 8 minutes, because loading takes 6. The other probes wait until it passes. I'd also add a readiness probe, so traffic only arrives once the model is loaded and warmed up. I wouldn't just raise the initial delay, because that breaks again when loading gets slower. After rollout, I'd check there are no restarts.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "**What's happening.** The model loads inside the FastAPI lifespan, so Uvicorn doesn't answer HTTP until loading ends. The liveness probe starts at 30 s and fails at about 30, 40 and 50 s; after 3 failures the kubelet kills the container, about 50 seconds in, long before the 6-minute load finishes. It restarts, fails again, and ends in `CrashLoopBackOff`. `kubectl describe pod` shows \"Liveness probe failed\" events and a rising restart count.\n\n**Fix.**\n1. **Add a `startupProbe`** on `/health` with `periodSeconds: 10` and `failureThreshold: 48`: 48 × 10 = 480 s, more than the 360 s load plus a margin. Liveness and readiness don't run until it succeeds, and liveness keeps its fast settings afterwards.\n2. **Add a `readinessProbe`** on `/ready`, which returns 200 only once the model is loaded and warmed up, so the Service sends no traffic before then. During a rolling update the old pods keep serving until the new ones are ready.\n3. Keep `/health` dependency-free.\n\nI wouldn't just raise the liveness `initialDelaySeconds` to 400: it's a fixed wait that breaks again the day loading gets slower.\n\n**Also cut the load time:** weights cached on the node, safetensors files.\n\n**Prove it.** Roll out, then check restart count 0, no probe-failure events, and the measured time to Ready against the 480 s limit.",
       "checklist": [
         "Liveness kills the pod during load (about 50 s in)",
@@ -760,6 +844,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Set up Compose for a RAG app with an API, PostgreSQL and a GPU model server. How do you make sure the API starts only once the model is ready?",
+      "say": "I'd have three services that reach each other by service name, not localhost. Postgres gets a named volume and a pg_isready health check. The model server gets a GPU reservation and a health check on its ready endpoint, with a long start period so slow loading doesn't count as failure. Then the API uses depends_on with the service-healthy condition, because plain depends_on only controls start order. I'd still have the API retry connections, since a dependency can restart later.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "Three services on the default project network, talking by service name: the API connects to `db:5432` and `http://llm:8001`, never `localhost`. Only the API publishes a port to the host.\n\n- **db:** `postgres:16` with a named volume for its data and a healthcheck running `pg_isready`.\n- **llm:** the model server image, a named volume for the weights cache (`HF_HOME` pointing at it), a GPU reservation and a healthcheck on `/ready` with a long `start_period` so failures during loading don't count.\n- **api:** `build: .`, `ports`, `env_file`, and `depends_on` with conditions:\n\n```yaml\ndepends_on:\n  db:\n    condition: service_healthy\n  llm:\n    condition: service_healthy\n```\n\n```yaml\nllm:\n  healthcheck:\n    test: [\"CMD\", \"curl\", \"-f\", \"http://localhost:8001/ready\"]\n    interval: 10s\n    timeout: 5s\n    retries: 3\n    start_period: 600s\n  deploy:\n    resources:\n      reservations:\n        devices:\n          - driver: nvidia\n            count: 1\n            capabilities: [gpu]\n```\n\nThe healthcheck assumes the image contains `curl`; slim images often don't, so use a Python one-liner there. Plain `depends_on` would only order the start. Even with health conditions, the API should retry connections, because a dependency can restart later. `docker compose up -d` starts it all, and `docker compose ps` shows each service's health.",
       "checklist": [
         "Service-name DNS, not localhost",
@@ -781,6 +872,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "During every deploy, a few users get errors in the middle of a streamed response. How do you make a containerised API shut down gracefully?",
+      "say": "On shutdown the container gets SIGTERM, then a grace period, then it's killed. That's 10 seconds in Docker and 30 in Kubernetes by default, and an LLM stream can outlast that. So I'd set the grace period longer than our longest allowed response. I'd use the exec form of the start command so Uvicorn gets the signal and finishes open requests. In Kubernetes I'd add a short pre-stop sleep, because traffic can still arrive just after shutdown starts.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "**How stopping works.** Docker and Kubernetes send SIGTERM, wait a grace period (10 s for `docker stop`, 30 s by default in Kubernetes), then send SIGKILL. Anything still running at SIGKILL is cut off.\n\n**Make sure the app gets SIGTERM.** Exec-form `CMD`, or `exec` in a wrapper script, so the server is PID 1 rather than a shell that may not forward the signal. Uvicorn handles SIGTERM by refusing new connections and waiting for in-flight requests.\n\n**Make the grace period fit the work.** LLM streams can run longer than 30 s, so I raise `terminationGracePeriodSeconds` in Kubernetes (or `docker stop -t`) above the longest response I allow.\n\n**Stop new traffic first.** In Kubernetes, removing the pod from the Service's endpoints and sending SIGTERM happen at about the same time, so a few requests can still arrive after shutdown starts. A short `preStop` sleep gives the endpoint removal time to spread before the server stops accepting connections. Readiness probes make sure new pods only get traffic once ready.\n\n**Prove it.** Run a load test with long streaming requests during a rolling update and count errors; it should be zero.",
       "checklist": [
         "SIGTERM, grace period, then SIGKILL (10 s Docker, 30 s Kubernetes)",
@@ -802,6 +900,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Walk me through a CI/CD pipeline you'd set up for an LLM application.",
+      "say": "On each pull request I'd run linting, type checks and unit tests with the LLM mocked, so they're fast and repeatable. If prompts, model config or retrieval changed, an eval gate runs our golden set and blocks regressions. After merge, I build the image once, tag it with the git commit, deploy to staging and run a smoke test. Then that same image goes to production, usually through a canary. Rolling back means redeploying the previous tag.",
+      "must": [
+        1,
+        2,
+        4,
+        5
+      ],
       "answer": "On every pull request: **lint and type checks**, then **unit tests with the LLM mocked**, so they're fast, free and repeatable. If the change touches prompts, model config or retrieval, an **eval gate** runs the golden set and fails the build on a regression.\n\nOn merge to main: **build the Docker image once, tag it with the git SHA** and push it to the registry. **Deploy that image to staging** and run a **smoke test**: health check plus one real end-to-end question. Then **promote the same image** to production, usually through a canary, so a bad release reaches few users. Rollback is redeploying the previous tag.",
       "checklist": [
         "Lint and type checks",
@@ -858,6 +963,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What has to be in place before a release so that rolling it back takes minutes, not hours?",
+      "say": "Mainly, the old version still has to exist and still work. So every image is tagged with its git commit and kept, and rollback is redeploying the previous tag. Prompts and models are chosen by config, so I can switch those back without a deploy. Database migrations have to work with both old and new code, and I keep the old vector index until the release is fully out. I'd also record what each release changed.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "**Immutable image tags.** Every build is tagged with its git SHA and old images stay in the registry, so rollback is redeploying the previous known-good tag.\n\n**Prompts and models selected by configuration.** Then rollback is pointing config or a feature flag back to the previous bundle id, with no deploy.\n\n**Data that works with both versions.** A database migration must work with the old and the new code during the release, and a new vector index is built next to the old one, which is kept until the new version is fully promoted.\n\n**A record of what changed.** A prompt changed in a registry isn't undone by redeploying the old image, so I record which pieces each release touched.",
       "checklist": [
         "Immutable SHA tags, old images kept in the registry",
@@ -944,6 +1056,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "The eval gate passed on the pull request. Why run another eval after deploying to staging?",
+      "say": "Because the pull request gate only tests what's in the repo, not what we'll actually ship. Staging has the built image, its own config and secrets, and the real vector index. So I'd run a few golden questions through the deployed API. That catches things like a variable pointing at an old index, or a missing secret. If it fails, we don't promote. If it passes, the same image goes to production.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "The PR gate tests **the configuration in the repository**. It doesn't test **what we'll actually ship**: the built image with the staging environment variables and secrets, the real vector index, and the wiring of the deployed service.\n\nSo after the image reaches staging I run a **short end-to-end eval through the deployed service's API**, a few golden questions per slice, alongside the smoke test. It catches things like an environment variable pointing at an old index, a missing secret, or a different model name in the staging config.\n\nIf it fails, **promotion to production stops**. If it passes, the **same image** is promoted, so production runs exactly what was tested.",
       "checklist": [
         "PR gate tests only the repository's configuration",
@@ -998,6 +1117,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What exactly would you version when you release a change to an LLM feature, and why version it together?",
+      "say": "Everything that decides the output, as one bundle with one id. That's the prompt version, the exact model snapshot and its parameters, the output schema and tools, and the retrieval setup: embedding model, index, top-k and reranker. They go together because they depend on each other. A prompt tuned for one model can behave differently on another, so you could ship a mix nobody tested. Bundles don't change once released, so rollback means pointing back to the old id.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "I version **everything that decides the output as one bundle with its own id**: the prompt template id and version, the **pinned dated model snapshot** (not an alias), parameters like temperature and max output tokens, the output schema, tool definitions, and the retrieval setup: embedding model, index version, top-k and reranker.\n\nTogether, because the pieces depend on each other. A prompt tuned for one model behaves differently on another, and query embeddings only match an index built with the same embedding model. Versioned separately, it's easy to ship a combination nobody evaluated.\n\nThen three rules. **Released bundles are immutable**: a change creates a new id, so rollback means pointing back to the old one. **The eval gate runs on the bundle**, and its result is recorded against that id. And **every trace logs the bundle id** and its parts plus the image tag, so any output can be traced to its configuration and a canary can be compared with stable by bundle.",
       "checklist": [
         "Prompt id and version",
@@ -1023,6 +1149,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "You've changed the main answering prompt. Walk me through canarying it with automatic rollback.",
+      "say": "The new prompt becomes its own version, and it has to pass the eval gate first. Before starting, I'd write the rollback rules, comparing errors, latency, cost and judge scores against the stable version. A feature flag sends 5% of users to it, chosen by hashing the user id so each person stays on one version. Every trace logs the version. If the numbers hold for a set period, I go to 25%, then 50, then everyone. If a rule fails, the flag goes back to zero automatically and I get an alert. That's quick because stable is still running. I'd also watch refusals and thumbs-down, since the judge can miss things users notice.",
+      "must": [
+        1,
+        2,
+        4,
+        5
+      ],
       "answer": "**Before.** The new prompt is a new immutable bundle, say 15 against stable 14, and it has passed the eval gate. I write the rollback rules now, relative to stable over the same window: error and parse-failure rate more than a set margin above stable, p95 latency over the objective, cost per request well above stable, and an online judge pass rate below stable by more than the measured noise once enough requests are judged.\n\n**Routing.** No deploy needed: a feature flag sets the canary percentage, and the app picks the bundle by **hashing the user id**, so each user sticks to one version. Every trace carries the bundle id.\n\n**Ramp.** Start at 5%. A controller checks the rules on a schedule; at each step I wait a fixed period, then go to 25%, 50%, 100%. If a rule fails, it **sets the flag back to 0%** and alerts me. Stable is still live, so rollback takes seconds.\n\n**Watch the user signals too**: refusal rate, answer length, thumbs-down and regenerates, which catch changes the judge may score as fine.\n\n**After.** Failures found go into the golden set; stable is retired only once 15 is fully out.",
       "checklist": [
         "New immutable bundle that passed the gate",
@@ -1050,6 +1183,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "The app gets about 2,000 requests a day. Will a 5% canary tell you if the new prompt is 3 points worse on your online judge?",
+      "say": "No, not in a reasonable time. 5% of 2,000 is only 100 requests a day, and at around a 90% pass rate, one day's result can swing about 6 points either way. So a 3-point drop is lost in the noise. You'd need roughly 1,800 judged requests on each side, which is about 18 days. I'd use this canary to catch breakage, like errors or slow responses, and rely on offline evals or shadow traffic for quality.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "Not in any reasonable time. 5% of 2,000 is **100 canary requests a day**. At a pass rate around 90%, one day's 95% interval on 100 judged requests is about **±5.9 points** (1.96 × √(0.9 × 0.1 / 100)), so a 3-point drop is inside the noise.\n\nTo detect 90% → 87% with 5% significance and 80% power, the standard formula gives about **1,770 judged requests per arm**: 7.84 × (0.09 + 0.1131) / 0.03² ≈ 1,769. The canary arm is the bottleneck: at 100 a day that's about **18 days** with equal numbers judged in each arm, or about 3.5 days at a 25% share. Judging every stable request only brings the 5% case down to about 10 days.\n\nSo I treat this canary as a **breakage check**: errors, parse failures, latency and cost show within hours because they jump from near zero. For quality, I rely on the **offline gate**, and for a quality-sensitive change I'd run the canary longer or at a larger share, or use **shadow traffic with pairwise judging** on all requests. And I'd tell the client plainly that a few-point change can't be measured at this traffic.",
       "checklist": [
         "100 canary requests a day",
@@ -1073,6 +1213,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You're replacing the LLM behind a support assistant with a different model. Would you use shadow traffic or a canary?",
+      "say": "Usually both, shadow first and then a canary. A model swap changes a lot at once, so in shadow I'd send the new model a copy of real requests while users still see the current answers. I can compare the two with no user risk. It does mean paying for extra calls, and tools with side effects have to be off. Shadow can't show how users react, though, so next I'd run a small canary with automatic rollback.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Usually **shadow first, then a canary**.\n\nA model swap changes everything at once: formatting, verbosity, refusals, latency. In **shadow**, the new model gets a copy of live requests and users only see the current answers. I measure errors, parse failures, latency and tokens on real inputs, and judge old and new answers side by side offline, with zero user risk. The costs: double LLM calls for the shadowed share, and **tools with side effects must be disabled** in the copy, so agent flows that create tickets can only be partly shadowed.\n\nShadow can't show how **users react**, so once it looks good I run a **canary** with sticky per-user routing, watching errors, latency, cost and thumbs-down against stable, ramping stepwise with automatic rollback.\n\nFor a small, low-risk prompt tweak I'd skip shadow and go straight to a canary after the gate.",
       "checklist": [
         "Shadow first, then canary",
@@ -1094,6 +1241,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Quality dropped after a release, so you rolled the app image back to the previous tag. Answers are still bad. What's going on?",
+      "say": "I'd suspect something changed that isn't part of the image, so rolling back the image didn't undo it. It could be a prompt that lives in a registry, a model alias the provider moved, a rebuilt index, or a feature flag. I'd compare traces from before the release and now, looking at the version of each piece. Whatever's different, I'd point it back to its previous version. Then I'd run the staging eval and watch live metrics to confirm quality really recovered. To stop it happening again, I'd release everything under one bundle id, pin exact model snapshots, and keep the old index until the rollout is finished.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Something that changed in the release **isn't versioned with the image**, so redeploying the old image didn't undo it.\n\n**Find it.** I compare the bundle ids and component versions in traces from before the release, during it, and now. Typical culprits:\n\n- **The prompt lives in a registry** and was promoted separately; the old image still fetches the new live version.\n- **The model is an alias**, and the provider moved it around the same time, so the traces show a different returned model.\n- **The index or corpus changed**: a re-ingestion or new embedding index that the old code now points at, or the old index was deleted.\n- A **runtime config or feature flag** flipped alongside the deploy.\n\n**Fix.** Point each piece back to its previous version: registry label, pinned snapshot, previous index. Then confirm with the staging eval and live metrics that quality recovered.\n\n**Prevent.** Release one bundle id that names every piece, never delete the old index until the rollout is done, pin dated snapshots, and give registry prompt changes the same gate and logging as code.",
       "checklist": [
         "Something not versioned with the image",
@@ -1115,10 +1269,16 @@
       "level": "L2",
       "type": "question",
       "prompt": "How would you wire the eval gate into GitHub Actions so it runs only when relevant files change and actually blocks the merge?",
-      "answer": "**Trigger.** The workflow uses `on: pull_request` with a `paths:` filter listing prompts, config, retrieval code and `requirements.txt`, plus `schedule` with a cron line for the nightly full run. GitHub cron schedules run in UTC.\n\n**Run.** The job checks out the code, installs dependencies, and runs the eval script with the API key from `${{ secrets.LLM_API_KEY }}`. The script compares scores with the stored main-branch baseline, applies floors and slice thresholds, and **exits non-zero on failure**, which fails the job. It uploads the outputs and flipped cases as an artifact for the reviewer.\n\n**Block.** In branch protection I make the check **required**. One catch: if a required workflow is skipped by its path filter, the check stays pending and the PR can't merge. So I either make an always-running job the required one, skipping the expensive part inside it when no relevant file changed, or require only always-running checks.\n\n**Forks.** Workflows from forked PRs don't receive secrets, so outside contributions need a maintainer to run the gate on an internal branch.",
+      "say": "I'd trigger the workflow on pull requests, with a path filter for prompts, config and retrieval code. The script compares scores with the main branch and exits with an error if they've dropped, which fails the job. Then branch protection makes that check required, so the merge is blocked. One catch: if the path filter skips a required workflow, the check stays pending and the merge is stuck. So I'd make the required job always run, and skip the expensive part inside it.",
+      "must": [
+        0,
+        4,
+        5
+      ],
+      "answer": "**Trigger.** The workflow uses `on: pull_request` with a `paths:` filter listing prompts, config, retrieval code and `requirements.txt`, plus `schedule` with a cron line for the nightly full run. GitHub cron schedules run in UTC unless you set a `timezone`.\n\n**Run.** The job checks out the code, installs dependencies, and runs the eval script with the API key from `${{ secrets.LLM_API_KEY }}`. The script compares scores with the stored main-branch baseline, applies floors and slice thresholds, and **exits non-zero on failure**, which fails the job. It uploads the outputs and flipped cases as an artifact for the reviewer.\n\n**Block.** In branch protection I make the check **required**. One catch: if a required workflow is skipped by its path filter, the check stays pending and the PR can't merge. So I either make an always-running job the required one, skipping the expensive part inside it when no relevant file changed, or require only always-running checks.\n\n**Forks.** Workflows from forked PRs don't receive secrets, so outside contributions need a maintainer to run the gate on an internal branch.",
       "checklist": [
         "`pull_request` with a `paths:` filter",
-        "`schedule` cron for nightly, in UTC",
+        "`schedule` cron for nightly, in UTC by default",
         "API key from repository secrets",
         "Non-zero exit fails the job; artifacts uploaded",
         "Required status check in branch protection",
@@ -1156,7 +1316,7 @@
         }
       ],
       "correct": 0,
-      "answer": "`--gpu-memory-utilization` (default 0.9) is the fraction of each GPU's memory the vLLM instance may use. At startup vLLM loads the weights, measures peak activation memory with a profiling pass, and pre-allocates the rest of the budget as KV cache. That is why `nvidia-smi` shows about 90% used with no traffic. Raising the fraction gives more KV room and more concurrent sequences; two instances on one GPU must split it.",
+      "answer": "`--gpu-memory-utilization` is the fraction of each GPU's memory the vLLM instance may use. At startup vLLM loads the weights, measures peak activation memory with a profiling pass, and pre-allocates the rest of the budget as KV cache. That is why, at 0.9, `nvidia-smi` shows about 90% used with no traffic. The default was 0.9 for a long time and is higher in recent versions, so check yours. Raising the fraction gives more KV room and more concurrent sequences; two instances on one GPU must split it.",
       "followups": [
         "q-16-305"
       ],
@@ -1290,7 +1450,7 @@
         }
       ],
       "correct": 0,
-      "answer": "The 8B model's BF16 weights take about 16 GB. With the default 0.9 budget (21.6 GB) and some overhead, roughly 4 GB, about 31,000 tokens, is left for the KV cache. The default `--max-model-len` comes from the model config, 128k tokens, and one such sequence needs 128 KiB × 131,072 = 16 GiB, so vLLM refuses to start. Setting `--max-model-len 8192` fits; quantised weights or an FP8 KV cache buy more room.",
+      "answer": "The 8B model's BF16 weights take about 16 GB. With a 0.9 budget (21.6 GB) and some overhead, roughly 4 GB, about 31,000 tokens, is left for the KV cache. The default `--max-model-len` comes from the model config, 128k tokens, and one such sequence needs 128 KiB × 131,072 = 16 GiB, so vLLM refuses to start. Setting `--max-model-len 8192` fits; quantised weights or an FP8 KV cache buy more room.",
       "followups": [
         "q-16-507"
       ],
@@ -1305,6 +1465,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is vLLM, and how would your application call a model served with it?",
+      "say": "vLLM is an open-source engine for serving LLMs on GPUs with high throughput. It handles many requests at once, thanks to continuous batching and PagedAttention, which manages the KV cache in small blocks. You start it with vllm serve and the model name, and it gives you an OpenAI-compatible API, on port 8000 by default. So my app uses the normal OpenAI SDK, and I just change the base URL and the model name.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "vLLM is an open-source, high-throughput serving engine for LLMs. It loads an open-weight model onto the GPU and serves many concurrent requests efficiently, thanks to continuous batching and PagedAttention.\n\nI start it with `vllm serve <model>`, plus flags such as `--max-model-len`, `--gpu-memory-utilization` and `--tensor-parallel-size` for multiple GPUs. It runs an **OpenAI-compatible** HTTP server, on port 8000 by default, with `/v1/chat/completions`, `/health` and `/metrics`.\n\nSo the application uses the normal OpenAI SDK with `base_url=\"http://<host>:8000/v1\"` and the served model name. Switching between a hosted API and self-hosting then needs only configuration changes, not new client code.",
       "checklist": [
         "High-throughput open-source serving engine",
@@ -1326,6 +1493,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "When would you use Ollama, and when vLLM?",
+      "say": "I'd use Ollama for development, demos or a small internal tool. It runs on one machine with almost no setup, even a laptop, using quantized GGUF models. For many users in production on GPU servers, I'd use vLLM. It batches requests continuously, manages the KV cache in blocks, can split big models across GPUs, and exposes metrics for monitoring. Both have an OpenAI-compatible API, so I can prototype on Ollama and move over by changing the URL and model name.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "**Ollama** is for running a model on one machine with almost no setup: `ollama pull` and `ollama run`, quantised GGUF models, works on a laptop, a Mac or a CPU-only box, with a REST API and an OpenAI-compatible endpoint on port 11434. I use it for development, demos and single-user or small internal tools.\n\n**vLLM** is for multi-user production on GPU servers. Continuous batching and paged KV memory keep many requests in one batch, it splits big models across GPUs with tensor parallelism, and it exposes Prometheus metrics for scaling and monitoring.\n\nOllama can run a few requests in parallel, but each parallel slot reserves its own context memory and it isn't built for high-concurrency throughput. Because both speak the OpenAI API, I can prototype on Ollama and move to vLLM by changing the base URL and model name.",
       "checklist": [
         "Ollama: one machine, minimal setup, GGUF",
@@ -1349,9 +1523,16 @@
       "level": "L1",
       "type": "question",
       "prompt": "Besides vLLM and Ollama, which LLM serving options do you know, and how would you choose between them?",
-      "answer": "- **Hugging Face TGI:** Hugging Face's serving server with an OpenAI-compatible chat endpoint; I'd check how actively it is maintained before starting something new on it.\n- **NVIDIA TensorRT-LLM:** builds optimised engines for NVIDIA GPUs, usually deployed behind Triton Inference Server; more setup, NVIDIA only.\n- **SGLang:** an open-source engine in the same space as vLLM, known for its prefix-reuse cache (RadixAttention).\n- **llama.cpp:** C/C++ inference for GGUF models on CPUs, Macs and GPUs; `llama-server` gives an OpenAI-compatible API.\n\nTo choose, I start from constraints: which GPUs (or none), which models and quantisation formats must be supported, and what the team can operate. Then I shortlist two and load-test them on our own prompt and output lengths against our latency targets, instead of trusting published benchmarks.",
+      "say": "SGLang is the closest to vLLM, and it's known for reusing shared prompt prefixes. TensorRT-LLM is NVIDIA-only and takes more setup. llama.cpp runs GGUF models on CPUs, Macs and GPUs. There's also Hugging Face's TGI, but it's in maintenance mode, so I wouldn't start something new on it. To choose, I'd start with the hardware, the models we need and what the team can run. Then I'd load-test two of them on our own traffic, because published benchmarks may not match it.",
+      "must": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "answer": "- **Hugging Face TGI:** Hugging Face's serving server with an OpenAI-compatible chat endpoint; it is now in maintenance mode, and Hugging Face itself recommends engines such as vLLM and SGLang, so I wouldn't start something new on it.\n- **NVIDIA TensorRT-LLM:** builds optimised engines for NVIDIA GPUs, usually deployed behind Triton Inference Server; more setup, NVIDIA only.\n- **SGLang:** an open-source engine in the same space as vLLM, known for its prefix-reuse cache (RadixAttention).\n- **llama.cpp:** C/C++ inference for GGUF models on CPUs, Macs and GPUs; `llama-server` gives an OpenAI-compatible API.\n\nTo choose, I start from constraints: which GPUs (or none), which models and quantisation formats must be supported, and what the team can operate. Then I shortlist two and load-test them on our own prompt and output lengths against our latency targets, instead of trusting published benchmarks.",
       "checklist": [
-        "TGI: Hugging Face's server",
+        "TGI: Hugging Face's server, now in maintenance mode",
         "TensorRT-LLM with Triton: NVIDIA-only, more setup",
         "SGLang: vLLM-like, prefix-reuse cache",
         "llama.cpp: GGUF on CPU, Mac or GPU",
@@ -1369,6 +1550,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain how PagedAttention works and what it makes possible.",
+      "say": "It manages the KV cache the way an operating system manages memory. Without it, you reserve space for the longest possible answer, and short answers waste most of it. PagedAttention splits the cache into small fixed-size blocks and hands them out as needed, with a table tracking where each request's blocks are. So you waste at most one partly filled block per request. That lets you fit more requests at once, and requests with the same prompt prefix can share blocks.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**Problem.** A sequence's KV cache grows a token at a time and its final length is unknown. Reserving one contiguous region per request for the maximum length wastes most of it on short answers, and fragments free memory. For Llama-3.1-8B, a request reserved for 8,192 tokens that stops at 500 holds about 0.94 GiB it never uses.\n\n**Mechanism.** Like OS paging: the cache is a pool of fixed-size blocks, each holding keys and values for a fixed number of tokens, such as 16. Each sequence has a **block table** mapping its logical blocks to physical blocks anywhere in GPU memory. A block is allocated only when the previous one fills, so waste is at most one partly filled block per sequence. The attention kernel reads keys and values through the block table.\n\n**What it enables:**\n- **More concurrent sequences** in the same memory, so bigger batches and more throughput.\n- **Sharing:** requests with the same prompt prefix point at the same blocks, which is how prefix caching skips prefill; multiple samples share prompt blocks with copy-on-write.\n- **Preemption:** when no block is free, the scheduler pauses some requests, frees their blocks and recomputes them later.\n\nIt doesn't shrink the per-token size; GQA and an FP8 KV cache do that.",
       "checklist": [
         "Contiguous max-length reservation wastes memory",
@@ -1392,6 +1580,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you decide how many concurrent sequences one vLLM replica should run?",
+      "say": "I'd find it with a load test. More sequences give more total throughput, because each step reads the weights once and the whole batch shares that. But each step also takes longer, so every user's stream slows down, and past a point new requests just queue. So I'd agree targets with the product team, like p95 time to first token and time per token, and ramp up realistic traffic. The highest load that still meets them is my limit, and beyond that I add replicas.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "It's a trade-off, so I start from what it trades.\n\n**More sequences, more throughput.** Decode is memory-bandwidth-bound: each step reads all the weights once, whether it serves 1 sequence or 50, so a bigger batch shares that read and total tokens per second rise.\n\n**More sequences, slower streams.** Each step also reads every sequence's KV cache and does more arithmetic, so it takes longer, and each user gets one token per step: time per output token (TPOT) rises. Past a point the GPU is compute-bound or the KV cache is full; throughput flattens and new requests only queue, so TTFT climbs steeply.\n\n**Choosing the point.** I agree latency targets with the product, such as p95 TTFT and p95 TPOT. Then I load-test one replica with realistic prompt and output lengths, ramping the load. The highest load that still meets both targets is the replica's capacity. I cap concurrency there with `--max-num-seqs` and add replicas for more users.\n\nFor offline batch jobs I'd push to maximum throughput instead, since per-request latency hardly matters there.",
       "checklist": [
         "Weights read once per step, shared by the batch",
@@ -1417,6 +1612,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What is chunked prefill, and what problem does it solve?",
+      "say": "It splits a long prompt into pieces, so processing it doesn't freeze everyone else. Without it, if someone sends 10,000 tokens, one big step has to process them all, and users who are already streaming see a visible pause. With chunked prefill, each step has a token budget. Running streams go in first, and a piece of the long prompt fills what's left. Streaming stays smoother, but that long request may wait slightly longer for its first token.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "**Problem.** With continuous batching, a new request's prefill shares steps with users who are already streaming. Prefill of a long prompt, say 10,000 tokens, is a large compute job. If one step processes it all, every streaming user waits for that step, and their output stalls visibly.\n\n**Chunked prefill** splits the prompt's prefill into chunks and processes one chunk per step, alongside the running sequences' decode tokens, within a per-step token budget (`--max-num-batched-tokens` in vLLM). Running decodes are fitted first, and prefill chunks fill the rest of the budget.\n\n**Effects:**\n- Smoother inter-token latency for users already streaming.\n- Better GPU use, because compute-heavy prefill is mixed with memory-bound decode in the same step.\n- The long request's own TTFT can rise a little, since its prefill is spread over several steps.\n\nThe budget is the tuning knob: larger favours TTFT, smaller favours smooth streaming. Recent vLLM versions enable chunked prefill by default; older ones use `--enable-chunked-prefill`, so I'd check the version's docs.",
       "checklist": [
         "Long prefill stalls running decodes",
@@ -1439,6 +1641,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "A model doesn't fit on one GPU. How does vLLM serve it across several, and what do you watch for?",
+      "say": "With tensor parallelism. Each layer is split across the GPUs, so the weights and the KV cache are divided between them. They swap partial results at every layer, so they need a fast link like NVLink, and I'd keep that inside one server. The main thing I watch is memory. A 70B model is about 140 gigabytes in 16-bit, so two 80-gigabyte cards can hold it, but there's almost nothing left for the KV cache. I'd use four, or quantize to FP8.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "I'd use **tensor parallelism**: `--tensor-parallel-size N` splits each layer's weight matrices across N GPUs. Every GPU computes its slice of each layer, and the GPUs exchange partial results at every layer. Weights and KV cache are divided between them: Llama-3.1-70B in BF16 is about 140 GB, so 4 × 80 GB GPUs hold about 35 GB of weights each, with the rest of each budget for KV cache.\n\nWhat I watch:\n\n- **Interconnect.** The exchange happens many times per token, so the GPUs need a fast link such as NVLink. I keep tensor parallelism inside one server; across servers, pipeline parallelism (`--pipeline-parallel-size`, each group of GPUs runs a range of layers) is the usual choice.\n- **Valid sizes.** Usually 2, 4 or 8, and the model's attention heads must divide evenly by it.\n- **Memory, not just fit.** Two 80 GB GPUs can hold 140 GB of BF16 weights but leave almost nothing for the KV cache, so I size for weights plus cache, or quantise to FP8 and fit on two.\n- **Replicas versus a bigger split.** If the model already fits, more replicas are usually simpler than splitting it further for more capacity; I'd decide by load test.",
       "checklist": [
         "`--tensor-parallel-size` splits each layer across GPUs",
@@ -1461,6 +1670,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What is speculative decoding, and when does it help?",
+      "say": "A small, cheap model guesses the next few tokens, and the big model checks them all in one pass. It keeps the ones it agrees with, so one expensive pass can give you several tokens. Done properly, quality doesn't change. It helps most when the GPU isn't busy and the text is predictable, like code or copying from the prompt. Under heavy load the GPU has little spare compute, so the gain shrinks. I'd measure it on real traffic.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "**Idea.** Decode reads all the model's weights to produce each token, so at low load the GPU's arithmetic units sit mostly idle. Speculative decoding spends that idle compute. A cheap proposer, such as a small draft model from the same family or n-gram matching against the prompt, guesses the next few tokens. The large model checks all the guesses in **one** forward pass, keeps the ones it agrees with and adds one token of its own, so each expensive pass can yield several tokens.\n\n**Quality.** With the proper acceptance rule, the output follows the large model's distribution, so answers are as good as without it. It is a latency optimisation, not an approximation.\n\n**When it helps:** light load or latency-sensitive single streams, and output that is easy to predict, such as code or text that copies from the prompt, where many guesses are accepted.\n\n**When it doesn't:** under heavy batching the GPU's compute is already busy, so the extra verification work competes with other users and the gain shrinks or disappears. Low acceptance rates waste the draft work.\n\nThe configuration has changed across vLLM versions, so I'd follow the docs of our version and measure TPOT and throughput on real traffic with and without it.",
       "checklist": [
         "Proposer guesses several tokens",
@@ -1483,7 +1699,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "A bank wants an LLM assistant hosted on-premises in an air-gapped network. How do you choose the serving stack and get the model in?",
-      "answer": "**Clarify:** how many users and requests at peak, what GPUs they have or will buy (or CPU only), which model and context length, and their security rules for images and files.\n\n**Choosing the engine:**\n- A handful of users, no data-centre GPUs, or a pilot on one machine: **Ollama** (or llama.cpp) with a GGUF model.\n- Many concurrent users on GPU servers: **vLLM**, for continuous batching, paged KV memory, tensor parallelism and Prometheus metrics. **TGI** fills a similar role in the Hugging Face ecosystem.\nAll of them offer an OpenAI-compatible API, so the application code doesn't change.\n\n**Getting it in with no internet:**\n1. Mirror the container images into the bank's internal registry.\n2. Download the weights on a connected machine, transfer them with checksums, and load from a local path: `vllm serve /models/<name>`, or `FROM ./model.gguf` in an Ollama Modelfile.\n3. Stop libraries calling out, for example `HF_HUB_OFFLINE=1`.\n4. Confirm the model's licence allows the bank's use.\n\n**Operate:** no Ollama server exposed without an authenticating proxy, since it has no authentication; metrics and logs stay inside the network. I'd size GPUs with the memory arithmetic and confirm with a load test on their hardware.",
+      "say": "First I'd ask how many users they have, what GPUs, which model, and their security rules. For a few users or a pilot on one machine, Ollama is fine. For many users on GPU servers, I'd pick vLLM. To get it in, I'd mirror the container images into their internal registry, download the weights on a connected machine, and transfer them with checksums. Then the server loads from a local path, with offline mode on so nothing tries to call out.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "answer": "**Clarify:** how many users and requests at peak, what GPUs they have or will buy (or CPU only), which model and context length, and their security rules for images and files.\n\n**Choosing the engine:**\n- A handful of users, no data-centre GPUs, or a pilot on one machine: **Ollama** (or llama.cpp) with a GGUF model.\n- Many concurrent users on GPU servers: **vLLM**, for continuous batching, paged KV memory, tensor parallelism and Prometheus metrics. **SGLang** is a similar alternative. Hugging Face's TGI is in maintenance mode, so I wouldn't start on it.\nAll of them offer an OpenAI-compatible API, so the application code doesn't change.\n\n**Getting it in with no internet:**\n1. Mirror the container images into the bank's internal registry.\n2. Download the weights on a connected machine, transfer them with checksums, and load from a local path: `vllm serve /models/<name>`, or `FROM ./model.gguf` in an Ollama Modelfile.\n3. Stop libraries calling out, for example `HF_HUB_OFFLINE=1`.\n4. Confirm the model's licence allows the bank's use.\n\n**Operate:** no Ollama server exposed without an authenticating proxy, since it has no authentication; metrics and logs stay inside the network. I'd size GPUs with the memory arithmetic and confirm with a load test on their hardware.",
       "checklist": [
         "Clarify users, hardware, model, security rules",
         "Ollama for small or single-machine; vLLM for multi-user GPUs",
@@ -1508,6 +1731,13 @@
       "type": "scenario",
       "prompt": "p99 time to first token on our vLLM server doubled this week while time per output token barely changed. How do you investigate?",
       "context": "If asked: one H100 serving an 8B model with vLLM; traffic grew this week after a new team started using the assistant.",
+      "say": "Time to first token is queueing plus reading the prompt, and since time per token barely moved, I'd look there. I'd ask what changed this week: traffic, prompt length, the system prompt, or the vLLM version. Then I'd check the metrics. Are requests waiting? Is the KV cache nearly full, with requests being preempted? Have prompts got longer? Did the prefix cache hit rate drop, maybe because someone put a timestamp at the top of the system prompt? If we're at capacity, I'd add a replica. If the cache is full, I'd cap output length or limit the context. If it's the prefix, I'd make it identical again. Then I'd replay this week's traffic and check the p99.",
+      "must": [
+        0,
+        1,
+        3,
+        6
+      ],
       "answer": "TTFT is queueing plus prefill, so I look for more waiting or more prefill work.\n\n**Clarify what changed:** traffic volume, prompt lengths (a new feature adding documents?), the system prompt, or the vLLM version and flags.\n\n**Find the broken stage in metrics and logs:**\n1. **Queueing:** waiting requests above zero at peaks means the replica is at capacity.\n2. **KV cache full:** cache usage near 100% and preemption warnings or a rising preemption counter. Preempted requests are recomputed, which hurts the tail most.\n3. **Prefill load:** the prompt-length distribution has grown, so each request needs more prefill and holds more cache.\n4. **Prefix-cache hit rate fell:** for example, someone put a timestamp at the top of the system prompt, so every request now prefills it from scratch.\n\n**Fix by cause:**\n- At capacity: add a replica, or autoscale on waiting requests.\n- Cache pressure: cap output length, lower `--max-model-len` to what the product needs, use an FP8 KV cache if evaluations hold, or raise `--gpu-memory-utilization` if there's headroom; lower `--max-num-seqs` if preemption is thrashing.\n- Long prompts: keep chunked prefill on and tune its token budget; trim retrieved context.\n- Prefix cache: make the static prefix identical again.\n\n**Prove it:** replay this week's traffic in a load test and check p99 TTFT is back under target with preemptions near zero.",
       "checklist": [
         "TTFT = queueing + prefill",
@@ -1533,7 +1763,14 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "We prototyped a contract-QA assistant on Ollama. With long contracts the answers miss clauses that are clearly in the retrieved context, though short documents work fine. What do you suspect?",
-      "answer": "**Suspect: the context window.** Ollama's default context length is small and has changed between versions. When the prompt (system prompt plus retrieved clauses plus question) is longer, Ollama cuts it to fit and only logs a warning. The model never sees part of the context, so it answers as if those clauses weren't there. Short documents fit, which matches the symptom.\n\n**Confirm:**\n- Look for the truncation warning in the server log.\n- On a fresh request, compare the response's `prompt_eval_count`, the prompt tokens evaluated, with the token count I expect for what I sent; truncation caps it near the context length.\n\n**Fix:**\n- Set `num_ctx` large enough for system prompt, context, question and answer: per request in `options`, in a Modelfile (`PARAMETER num_ctx 16384`), or server-wide with `OLLAMA_CONTEXT_LENGTH` in recent versions.\n- A bigger context needs more KV-cache memory. Check `ollama ps` that the model still runs fully on the GPU; a partial CPU split would be much slower.\n- Keep retrieval tight, top chunks only, so the prompt stays within the window anyway.\n\n**Prove it:** `prompt_eval_count` now matches, and a small evaluation set of long-contract questions whose answers sit late in the context now passes.\n\nIf this moves to many users, I'd plan on vLLM, where `--max-model-len` is explicit and an over-long prompt is rejected with an error rather than truncated.",
+      "say": "I'd suspect the context window. Ollama's default can be small, and when the prompt is longer it gets cut to fit, with only a warning in the log. So the model never sees some of those clauses. That also explains why short documents work. To confirm, I'd check the server log and compare the prompt token count Ollama reports with what I actually sent. The fix is raising num_ctx to fit the whole prompt and the answer. That uses more memory, so I'd check the model still fits on the GPU. Then I'd test long-contract questions where the answer sits late in the text. For many users, I'd plan to move to vLLM.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "answer": "**Suspect: the context window.** Ollama's default context length can be small. In recent versions it depends on GPU memory, and it's only about 4,000 tokens on cards under 24 GB. When the prompt (system prompt plus retrieved clauses plus question) is longer, Ollama cuts it to fit and only logs a warning. The model never sees part of the context, so it answers as if those clauses weren't there. Short documents fit, which matches the symptom.\n\n**Confirm:**\n- Look for the truncation warning in the server log.\n- On a fresh request, compare the response's `prompt_eval_count`, the prompt tokens evaluated, with the token count I expect for what I sent; truncation caps it near the context length.\n\n**Fix:**\n- Set `num_ctx` large enough for system prompt, context, question and answer: per request in `options`, in a Modelfile (`PARAMETER num_ctx 16384`), or server-wide with `OLLAMA_CONTEXT_LENGTH` in recent versions.\n- A bigger context needs more KV-cache memory. Check `ollama ps` that the model still runs fully on the GPU; a partial CPU split would be much slower.\n- Keep retrieval tight, top chunks only, so the prompt stays within the window anyway.\n\n**Prove it:** `prompt_eval_count` now matches, and a small evaluation set of long-contract questions whose answers sit late in the context now passes.\n\nIf this moves to many users, I'd plan on vLLM, where `--max-model-len` is explicit and an over-long prompt is rejected with an error rather than truncated.",
       "checklist": [
         "Default context window small, prompt truncated",
         "Truncation only logged as a warning",
@@ -1555,6 +1792,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is quantization, and why would you quantize an LLM before deploying it?",
+      "say": "It's storing the model's weights in fewer bits, say 8 or 4 instead of 16. The main reason is memory. An 8B model is about 16 gigabytes in 16-bit, and a bit over 4 in 4-bit. So you can use a cheaper GPU, fit a bigger model, or leave more room for concurrent requests. It's usually faster too, because generating each token is limited by reading the weights from memory. You do lose some quality, so I'd check my own evals.",
+      "must": [
+        0,
+        3,
+        4,
+        5
+      ],
       "answer": "Quantization stores the weights in fewer bits. Normally each weight is a 16-bit float, 2 bytes. Quantized, it is an 8-bit or 4-bit integer plus a **scale** (and often a zero point), shared by a group of weights, that maps it back to an approximate value.\n\nWhy do it:\n\n- **Memory:** an 8B model is 16 GB in BF16, 8 GB at 8-bit, about 4 GB plus overhead at 4-bit. That fits a bigger model on a GPU, or leaves more room for the KV cache and more concurrent requests.\n- **Speed:** decode is memory-bandwidth-bound, so reading fewer bytes per token usually makes it faster.\n- **Cost:** a cheaper GPU, or one GPU instead of two.\n\nThe price is some quality, which I measure on my own eval set.",
       "checklist": [
         "Fewer bits per weight",
@@ -1648,6 +1892,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between weight-only quantization and quantizing weights and activations?",
+      "say": "Weight-only means the weights are stored in 4 bits, say, but converted back to 16-bit for the actual maths. GPTQ and AWQ work like that. It saves memory and speeds up generation, but does little for prompt processing. If you quantize activations too, like with FP8, the multiplication itself runs in 8-bit, so the maths gets faster as well. That needs a GPU that supports it, like an H100 or L4. Activations are harder to quantize because they have more outliers.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**Weight-only** (for example W4A16, as in GPTQ and AWQ) stores the weights in 4 bits but keeps activations in 16-bit. The kernel converts the weights back to 16-bit on the fly and multiplies in 16-bit. It saves memory and speeds up decode, which is limited by reading weights, but does little for compute-bound prefill.\n\n**Weights and activations** (for example W8A8 with FP8) puts both in 8 bits, so the matrix multiplication itself runs in 8-bit on GPUs that support it, such as H100, L4 and L40S. It halves memory compared with BF16 and also speeds up the arithmetic.\n\nActivations have more outliers than weights, so quantizing them is harder; that is why 8-bit is the usual level for activations, while weights go down to 4-bit.",
       "checklist": [
         "Weight-only: W4A16, GPTQ and AWQ",
@@ -1701,6 +1952,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "A model card says \"4-bit, group size 128\". What does the group size mean?",
+      "say": "It means every 128 weights share one scale, and often a zero point, which turn the 4-bit integers back into real values. You wouldn't want one scale for the whole matrix, because a single large weight would stretch the range and the small ones would all round to nearly the same value. Smaller groups, like 32, usually keep more quality, but you store more scales. 128 is a common default for GPTQ and AWQ.",
+      "must": [
+        0,
+        1,
+        3
+      ],
       "answer": "Each block of 128 consecutive weights gets its own scale (and zero point), which maps its 4-bit integers back to real values. One scale for a whole matrix would fit badly: a single large weight would stretch the range, and all the small weights would be rounded to the same few levels.\n\nThe cost is storage. An FP16 scale per 128 weights adds 16 / 128 = 0.125 bits per weight, so 4-bit with group size 128 is really about 4.1 to 4.2 bits per weight once zero points are counted. Smaller groups, such as 32, follow the weights more closely and lose less quality, but store more scales. 128 is a common default for GPTQ and AWQ.",
       "checklist": [
         "One scale and zero point per 128 weights",
@@ -1721,6 +1978,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is GPTQ and, at a high level, how does it work?",
+      "say": "GPTQ is a way to shrink an already trained model, usually to 4-bit, without retraining it. It only quantizes the weights. You run some sample text through the model and record what each layer sees. Then it goes layer by layer, one column at a time. After rounding a column, it adjusts the weights it hasn't rounded yet to make up for the error. So the sample text should look like your real traffic, because that's what it's tuned on.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "GPTQ is a **post-training, weight-only** quantization method, usually used at 4 bits, for GPU inference.\n\nIt runs a small **calibration set** of sample text through the model and records the inputs each layer sees. Then it quantizes **one layer at a time**, and inside a layer, one column of weights at a time. After rounding a column it **adjusts the weights not yet quantized** to compensate, so the layer's output on the calibration inputs stays as close as possible to the original. How much to adjust comes from approximate **second-order (Hessian) information** computed from those inputs.\n\nSo GPTQ corrects rounding error instead of just accepting it. It's a one-off offline job, and the calibration text should resemble my real traffic. vLLM, TGI and Transformers load the result.",
       "checklist": [
         "Post-training, weight-only, usually 4-bit",
@@ -1776,6 +2040,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is AWQ, and how is it different from GPTQ?",
+      "say": "AWQ is another way to quantize a trained model's weights, usually to 4-bit. The idea is that a small share of the weight channels, around 1%, matters much more than the rest. You find them by looking at which activations are large, not which weights are large. AWQ scales those channels up before rounding, so they lose less. The difference is that GPTQ adjusts the remaining weights to fix the error, while AWQ only uses the sample data to measure activations. I'd test both.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "AWQ, activation-aware weight quantization, is also a **post-training, weight-only** method, usually 4-bit with group size 128, for GPUs.\n\nIts observation: a small fraction of weight channels, around 1%, matters far more than the rest, and you find them by looking at which input **activations are large** on calibration data, not which weights are large. Keeping those channels in 16-bit would make an awkward mixed-precision layout, so AWQ **scales** them up before quantizing and divides the matching activation by the same factor. The result is mathematically the same, but those channels' rounding error shrinks.\n\nVersus GPTQ: GPTQ fits the remaining weights to the calibration data using second-order information; AWQ only uses the data to measure activations. Both give similar 4-bit checkpoints; I'd compare them on my eval set.",
       "checklist": [
         "Post-training, weight-only, 4-bit, group size 128",
@@ -1830,6 +2101,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is GGUF, and when would you use it?",
+      "say": "It's the model file format from the llama.cpp project. One file holds the weights, quantized or not, plus the tokenizer and other metadata, so it's all you need to run the model. It works on CPUs, Macs and GPUs, and you can put some layers on the GPU and leave the rest on the CPU. I'd use it for local work, often through Ollama. For lots of users on GPU servers, I'd go with vLLM and a different format.",
+      "must": [
+        1,
+        2,
+        3,
+        5
+      ],
       "answer": "GGUF is a **file format** from the **llama.cpp** project, the successor to the older GGML format. A single `.gguf` file holds the weights, quantized or not, plus metadata: architecture, context length, tokenizer and usually the chat template. So one file is everything needed to run the model.\n\nIt runs in llama.cpp and tools built on it, such as **Ollama** and LM Studio, on **CPUs, Apple Silicon** and GPUs, and it can offload some layers to the GPU and keep the rest on the CPU when the model doesn't fit in GPU memory.\n\nI'd use it for **local and edge** deployment: a laptop, a Mac, a machine without a big GPU. For high-throughput, many-user GPU serving I'd use vLLM with AWQ, GPTQ or FP8 checkpoints instead.",
       "checklist": [
         "File format from llama.cpp, successor to GGML",
@@ -1980,6 +2258,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "How would you check that a quantized model is good enough before switching production to it?",
+      "say": "I'd compare it with the original 16-bit model on our own eval set, using the same prompts and settings. And I'd look at each category separately, like maths, code, long documents and each language, because a decent average can hide one that dropped. Perplexity is only a quick sanity check. Then I'd measure memory, latency and throughput on our hardware, to see what we actually gained. If the saving is worth the quality we lose, I'd switch.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "I'd compare it with the BF16 model on **my own task eval set**, not just a public benchmark.\n\n1. Run the eval set on BF16 as the baseline, with the same prompts and sampling settings.\n2. Run the quantized model on the same set and compare **per category**: maths, code, long documents, each language, JSON validity. An average can hide one category that dropped.\n3. Use perplexity only as a quick sanity check; a small change there doesn't prove my task is fine.\n4. Measure what I gained on my hardware: memory, time to first token, time per output token and throughput at real concurrency.\n5. Decide on cost per unit of quality.",
       "checklist": [
         "Own task eval set, BF16 baseline",
@@ -2003,6 +2288,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "You quantized your model to int4 and accuracy dropped. What do you do?",
+      "say": "I'd find out where it dropped first, by running our eval set on both versions and comparing each category. Maths, code, long contexts and non-English text can be hit harder than the average shows. Then I'd try 8-bit or FP8, which is usually very close to the original. If I have to stay at 4-bit, I'd try AWQ or GPTQ, calibrated on text like our real traffic. And if quality matters most, I'd keep 16-bit and pay for the memory.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "First I'd **measure where** it dropped: run the eval set on both models and compare per category. Maths, code, long contexts and non-English text can be hit harder than the average shows.\n\nThen, depending on the memory I have, I'd try:\n\n- **8-bit or FP8** instead of 4-bit, which is usually very close to BF16.\n- **A better 4-bit method or calibration set**: AWQ or GPTQ instead of plain rounding, calibrated on text like my real traffic.\n- **A larger model at 4-bit**, if it fits.\n- **Keeping BF16** and paying for the memory, if quality matters most.\n\nI'd pick by comparing cost per unit of quality across the options, not size alone.",
       "checklist": [
         "Measure per category on eval set",
@@ -2059,6 +2351,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "With the same GPU memory, would you deploy a larger model at 4-bit or a smaller model at 16-bit?",
+      "say": "I'd test both, but I'd expect the larger one at 4-bit to often answer better, because a good 4-bit method usually loses little on bigger models. For the same memory, you could have a 32B model at 4-bit or an 8B at 16-bit, both about 16 gigabytes of weights. The catch is that the bigger model does more compute per token and usually needs more KV cache, so you may serve fewer users at once. I'd compare quality, latency and throughput before choosing.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "It depends, so I'd test both. The memory can be equal: a 32B model at INT4 is 32 × 10⁹ × 0.5 = 16 GB, the same as an 8B model in BF16, 8 × 10⁹ × 2 = 16 GB.\n\nThe larger quantized model **often answers better**, because a good 4-bit method usually loses little on bigger models. But it has more layers, so it usually needs **more KV cache per token** (fewer concurrent requests or shorter contexts) and **more compute per token**.\n\nSo I'd run both on my eval set, measure latency and throughput at my real concurrency, and choose on cost per unit of quality.",
       "checklist": [
         "Equal memory: 32B INT4 = 8B BF16 = 16 GB",
@@ -2209,7 +2508,14 @@
       "level": "L1",
       "type": "question",
       "prompt": "How do you estimate how much GPU memory a model needs for serving?",
-      "answer": "Three terms: **weights + KV cache + overhead.**\n\n- **Weights:** parameters × bytes per parameter. BF16 is 2 bytes, FP8 or INT8 1, INT4 0.5. An 8B model is about 16 GB in BF16; a 70B is about 140 GB.\n- **KV cache:** 2 × layers × KV heads × head dimension × bytes per token (128 KiB for Llama-3.1-8B in BF16), times the tokens held by all in-flight requests.\n- **Overhead:** activations, the CUDA context and engine buffers, a few GB per GPU.\n\nThen I check it against the GPU, keeping margin: vLLM uses 90% of memory by default. I also check that the GPU supports the precision (no BF16 on a T4, FP8 needs Ada, Hopper or newer), and count copies: every process that loads the model holds its own.",
+      "say": "I add up three things: weights, KV cache and overhead. Weights are the parameter count times the bytes per parameter. That's two bytes in 16-bit, one in 8-bit and half a byte in 4-bit, so an 8B model is about 16 gigabytes in 16-bit. The KV cache is the memory per token times all the tokens in flight across requests. Overhead is a few gigabytes per GPU. Then I leave some margin, so I plan on about 90% of the card, not all of it.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "answer": "Three terms: **weights + KV cache + overhead.**\n\n- **Weights:** parameters × bytes per parameter. BF16 is 2 bytes, FP8 or INT8 1, INT4 0.5. An 8B model is about 16 GB in BF16; a 70B is about 140 GB.\n- **KV cache:** 2 × layers × KV heads × head dimension × bytes per token (128 KiB for Llama-3.1-8B in BF16), times the tokens held by all in-flight requests.\n- **Overhead:** activations, the CUDA context and engine buffers, a few GB per GPU.\n\nThen I check it against the GPU, keeping margin: I plan on about 90% of the card. In vLLM that share is `--gpu-memory-utilization`, whose default was 0.9 and is higher in recent versions. I also check that the GPU supports the precision (no BF16 on a T4, FP8 needs Ada, Hopper or newer), and count copies: every process that loads the model holds its own.",
       "checklist": [
         "Weights = params × bytes per param",
         "Bytes: BF16 2, FP8/INT8 1, INT4 0.5",
@@ -2233,6 +2539,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "The client says the app has 500 concurrent users. Why isn't that the number of requests your GPUs handle at once?",
+      "say": "Because most of them are reading or typing at any moment, not waiting for an answer. What matters is requests in flight, which is the arrival rate times how long each one takes. Say each user sends one every 30 seconds. That's about 17 a second. If each takes 10 seconds, you've got roughly 170 running at once, not 500. So I'd ask how often people send requests, how long the prompts and answers are, and what the peak looks like.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Most of the time users are reading, typing or thinking, so they have no request running. What loads the GPUs is **requests in flight**, given by Little's law: in flight = arrival rate × time in system.\n\nIf each of the 500 users sends a request every 30 seconds on average, the arrival rate is 500 ÷ 30 ≈ 16.7 per second. If each request takes about 10 seconds end to end, about 167 are in flight, not 500.\n\nSo I ask how often users send requests, how long prompts and answers are, and what the peak hour looks like. And I remember the feedback loop: if latency rises under load, in-flight requests rise with it, which needs more KV memory.",
       "checklist": [
         "Users idle between requests",
@@ -2254,7 +2567,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "Can you serve Llama-3.1-8B on a single 24 GB GPU such as an L4 or A10G? Walk me through it.",
-      "answer": "Yes, with limits on context and concurrency.\n\n**Weights:** about 8 × 10⁹ × 2 bytes = 16 GB in BF16.\n\n**KV room:** with vLLM's default 0.9 budget, 0.9 × 24 = 21.6 GB. Minus 16 GB of weights and, say, 1.5 GB overhead (an assumption; the startup log gives the real figure): about 4.1 GB.\n\n**Tokens:** KV per token is 2 × 32 × 8 × 128 × 2 = 128 KiB. 4.1 × 10⁹ ÷ 131,072 ≈ 31,000 tokens across all requests: about 3 requests at 8k tokens, or about 15 at 2k.\n\n**Context limit:** the default 128k context needs 16 GiB for one sequence, so vLLM won't start until I set `--max-model-len`, for example to 8,192.\n\n**More concurrency:**\n- FP8 weights (8 GB) on the L4, which supports FP8 natively: 12.1 GB of KV room, about 92,000 tokens.\n- An FP8 KV cache on top: about 184,000 tokens.\n- On the A10G, which lacks FP8, a 4-bit AWQ or GPTQ model does a similar job.\n\nEither way I run evaluations to confirm quality, then a load test to find the real concurrency at our latency targets.",
+      "say": "Yes, but with limits. The weights take about 16 gigabytes in 16-bit. If I let vLLM use 90% of the card, minus some overhead, I'd have roughly 4 gigabytes for the KV cache. That's about 31,000 tokens in total, or around three requests at 8,000 tokens each. The full 128k context won't fit, so I'd set a lower maximum length. If we need more users, I'd use FP8 on the L4, or a 4-bit model on the A10G, because it doesn't support FP8.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
+      "answer": "Yes, with limits on context and concurrency.\n\n**Weights:** about 8 × 10⁹ × 2 bytes = 16 GB in BF16.\n\n**KV room:** with vLLM's memory budget set to 0.9 (recent versions default higher), 0.9 × 24 = 21.6 GB. Minus 16 GB of weights and, say, 1.5 GB overhead (an assumption; the startup log gives the real figure): about 4.1 GB.\n\n**Tokens:** KV per token is 2 × 32 × 8 × 128 × 2 = 128 KiB. 4.1 × 10⁹ ÷ 131,072 ≈ 31,000 tokens across all requests: about 3 requests at 8k tokens, or about 15 at 2k.\n\n**Context limit:** the default 128k context needs 16 GiB for one sequence, so vLLM won't start until I set `--max-model-len`, for example to 8,192.\n\n**More concurrency:**\n- FP8 weights (8 GB) on the L4, which supports FP8 natively: 12.1 GB of KV room, about 92,000 tokens.\n- An FP8 KV cache on top: about 184,000 tokens.\n- On the A10G, which lacks FP8, a 4-bit AWQ or GPTQ model does a similar job.\n\nEither way I run evaluations to confirm quality, then a load test to find the real concurrency at our latency targets.",
       "checklist": [
         "BF16 weights 16 GB",
         "0.9 × 24 = 21.6 GB budget, ≈4.1 GB KV room",
@@ -2279,6 +2599,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "How many 80 GB GPUs does Llama-3.1-70B need, and why aren't two enough in BF16?",
+      "say": "In 16-bit, the weights alone are about 140 gigabytes. Two cards give you 160, but at 90% usage that's 144, and overhead takes the rest. So it loads, but there's basically no room for the KV cache, and it can't serve real traffic. I'd go for four 80-gigabyte cards in 16-bit, or two H100s with FP8, which halves the weights to 70. A 4-bit version could fit on one card, but only if our evals say the quality holds.",
+      "must": [
+        1,
+        3,
+        5
+      ],
       "answer": "**Weights:** 70 × 10⁹ × 2 bytes = 140 GB in BF16, 70 GB in FP8, about 35 GB in INT4.\n\n**Two GPUs in BF16:** with a 0.9 budget, 2 × 80 × 0.9 = 144 GB. Minus 140 GB of weights and about 2 GB of overhead per GPU (an assumption), there is essentially **nothing** left for the KV cache, which costs 320 KiB per token (2 × 80 layers × 8 KV heads × 128 × 2 bytes), 2.5 GiB for one 8k-token request. It loads, but it can't serve real traffic.\n\n**Realistic set-ups:**\n\n| Set-up | KV room | 8k-token requests |\n|---|---|---|\n| 4 × 80 GB, BF16 | 288 − 140 − 8 = 140 GB | ≈ 52 |\n| 2 × H100, FP8 weights | 144 − 70 − 4 = 70 GB | ≈ 26 (≈ 52 with FP8 KV) |\n| 1 × 80 GB, INT4 | 72 − 35 − 2 ≈ 35 GB | ≈ 13 |\n\n(Each 8k request holds 2.68 GB in BF16 KV.) So FP8 on two H100s, or BF16 on four A100 80 GB (no native FP8 on the A100). INT4 on one GPU only if evaluations show quality holds.\n\nAll of these use tensor parallelism inside one server. The real concurrency at our latency targets comes from a load test.",
       "checklist": [
         "BF16 140 GB, FP8 70 GB, INT4 ≈35 GB",
@@ -2304,6 +2630,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What does an FP8 KV cache buy you, and what are the catches?",
+      "say": "It halves the cache memory per token, because each value takes one byte instead of two. So in the same space you can fit about twice the concurrent requests, or twice the context. It's separate from quantizing the weights, so you can do either or both. The catches are that it can cost some quality, especially on long contexts, so I'd run evals first. Your engine and GPU have to support it. And it won't help much if the cache wasn't the bottleneck.",
+      "must": [
+        1,
+        2,
+        3,
+        5
+      ],
       "answer": "**What it buys.** Keys and values are stored in 1 byte per element instead of 2, so the bytes per token halve: Llama-3.1-8B goes from 128 KiB to 64 KiB, the 70B from 320 KiB to 160 KiB. The same KV room then holds twice the tokens, which means twice the concurrent requests at a given context length, or twice the context at the same concurrency. On two H100s serving the 70B in FP8 with about 70 GB of KV room, that's about 214,000 tokens with a BF16 cache and about 427,000 with FP8.\n\nIt is separate from weight quantisation: I can keep BF16 weights and only shrink the cache, or do both.\n\n**Catches:**\n- **Precision loss.** The cached values are rounded, which may cost a little quality, especially on long contexts. I'd run our evaluation set before and after, including long-context cases.\n- **Support** depends on the engine version and the GPU. In vLLM it's `--kv-cache-dtype fp8`; I'd check our version's docs.\n- **It doesn't fix everything.** If latency is limited by compute or by queueing at the request rate, more cache room alone won't help; I'd confirm the cache was the bottleneck first (cache usage near full, preemptions).",
       "checklist": [
         "Halves bytes per token (128→64, 320→160 KiB)",
@@ -2325,6 +2658,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "We serve Llama-3.1-70B in FP8 on two H100s with an 8k context. Product now wants a 32k context. What happens to capacity, and what do you recommend?",
+      "say": "Worst case, capacity drops about four times, because each full request holds four times the KV cache. With roughly 70 gigabytes of cache space and an FP8 cache, that's from around 52 full-length requests to about 13. But vLLM only holds what each request actually uses, so I'd ask who really needs 32k and how often. If it's one feature, like long contracts, I'd send that to its own replicas and keep the main pool at 8k. Otherwise a few long requests could leave everyone else queueing. I'd also check whether better retrieval could keep prompts shorter. Then I'd load-test the real mix of lengths, and run evals on long inputs.",
+      "must": [
+        2,
+        3,
+        4,
+        5
+      ],
       "answer": "**Clarify:** do all requests need 32k, or only one feature such as long contracts? What's the expected length distribution? Has the model been evaluated on long inputs for this task?\n\n**Arithmetic.** KV room is about 70 GB (0.9 × 160 − 70 GB weights − ~4 GB overhead). With an FP8 cache a token costs 160 KiB:\n\n- 8k sequence: 8,192 × 163,840 B ≈ 1.34 GB → about 52 at full length.\n- 32k sequence: 32,768 × 163,840 B ≈ 5.37 GB → about 13 at full length.\n\nFull-length capacity drops **4×**. The real effect depends on actual lengths: paged allocation only holds what each request uses, so if most requests stay short, little changes. But a few 32k requests take the space of four 8k ones each; at peak that means queueing, preemption and higher TTFT for everyone. Long prompts also add prefill work, so their own TTFT rises, and chunked prefill matters more to protect other users' streaming.\n\n**Recommend:**\n- Raise `--max-model-len` only where needed: route long-document traffic to a separate deployment or replica pool, and keep the main pool at 8k.\n- Add replicas sized for the long-context share.\n- Trim what goes into the context; retrieval often beats stuffing 32k tokens.\n\n**Prove it:** load-test with the expected mix of lengths, watching p95 TTFT, preemptions and KV usage, and run long-context evaluations.",
       "checklist": [
         "Clarify who needs 32k and the length mix",
@@ -2349,7 +2689,14 @@
       "type": "scenario",
       "prompt": "A bank wants a 70B model on-premises for 500 concurrent users. How many GPUs do they need?",
       "context": "If asked: internal knowledge assistant over policy documents; staff use it during office hours; the bank prefers to buy H100 servers.",
-      "answer": "**Clarify:** what \"concurrent\" means (logged in, or sending at once); how often each user sends a request; typical prompt and answer lengths (RAG makes prompts long); the peak hour; latency targets (p95 TTFT, TPOT); whether FP8 is acceptable if evaluations pass; failover needs; which GPUs they can buy.\n\n**Arithmetic with stated assumptions** (one request per user every 30 s; 2,000 input and 300 output tokens; ~10 s per request):\n\n- Requests: 500 ÷ 30 ≈ 16.7/s. In flight (Little's law): 16.7 × 10 ≈ **167**, not 500.\n- Weights: 140 GB in BF16, 70 GB in FP8. Unit: 2 × H100 with FP8, KV room ≈ 0.9 × 160 − 70 − 4 ≈ 70 GB (vLLM's default 90% memory share, minus weights and overhead).\n- KV: at most 167 × 2,300 ≈ 384,000 tokens × 160 KiB (FP8 cache) ≈ 63 GB. One unit just holds the average, with no room for peaks.\n- Throughput: 16.7 × 300 ≈ 5,000 output tokens/s. Units = 5,000 ÷ **measured** tokens/s per unit. If a load test showed 2,500 (an assumption, not a benchmark), that's 2.\n\n**Estimate:** take the larger of the memory and throughput counts at **peak**, then add one unit for failover. If peak were twice the average, that's 4 + 1 = 5 units, about 10 H100s, as a starting point.\n\n**Confirm:** load-test one unit on their hardware with realistic prompts, then present the number with its assumptions so it can be redone when the traffic estimate changes.",
+      "say": "First I'd ask what concurrent means here, how long prompts and answers are, and what the peak looks like. Say each user sends a request every 30 seconds and it takes 10 seconds. That's about 170 running at once, not 500. In FP8 the weights are 70 gigabytes, so one unit is two H100s. With an FP8 cache and about 2,300 tokens a request, it just holds that average load. Then output speed: at 300 tokens an answer, that's 5,000 tokens a second, or 10,000 if peak is double. If each unit manages 2,500, which is my assumption until we measure it, that's four units plus a spare, so about ten H100s. I'd load-test one unit on their hardware before they buy.",
+      "must": [
+        0,
+        1,
+        4,
+        7
+      ],
+      "answer": "**Clarify:** what \"concurrent\" means (logged in, or sending at once); how often each user sends a request; typical prompt and answer lengths (RAG makes prompts long); the peak hour; latency targets (p95 TTFT, TPOT); whether FP8 is acceptable if evaluations pass; failover needs; which GPUs they can buy.\n\n**Arithmetic with stated assumptions** (one request per user every 30 s; 2,000 input and 300 output tokens; ~10 s per request):\n\n- Requests: 500 ÷ 30 ≈ 16.7/s. In flight (Little's law): 16.7 × 10 ≈ **167**, not 500.\n- Weights: 140 GB in BF16, 70 GB in FP8. Unit: 2 × H100 with FP8, KV room ≈ 0.9 × 160 − 70 − 4 ≈ 70 GB (planning on 90% of memory, minus weights and overhead).\n- KV: at most 167 × 2,300 ≈ 384,000 tokens × 160 KiB (FP8 cache) ≈ 63 GB. One unit just holds the average, with no room for peaks.\n- Throughput: 16.7 × 300 ≈ 5,000 output tokens/s. Units = 5,000 ÷ **measured** tokens/s per unit. If a load test showed 2,500 (an assumption, not a benchmark), that's 2.\n\n**Estimate:** take the larger of the memory and throughput counts at **peak**, then add one unit for failover. If peak were twice the average, that's 4 + 1 = 5 units, about 10 H100s, as a starting point.\n\n**Confirm:** load-test one unit on their hardware with realistic prompts, then present the number with its assumptions so it can be redone when the traffic estimate changes.",
       "checklist": [
         "Clarifying questions: usage pattern, lengths, peak, SLOs, precision",
         "Little's law: ≈16.7 req/s, ≈167 in flight",
@@ -2375,6 +2722,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How would you load-test a self-hosted LLM deployment to confirm the GPU count?",
+      "say": "I'd test one replica set up exactly like production: same GPU, model, engine version and settings. I'd use a realistic mix of prompt and answer lengths, not one fixed prompt, and raise the load in stages. At each stage I'd watch time to first token, time per token, throughput and how many requests are waiting. The highest load that still meets our latency targets is one replica's capacity. Then I divide peak traffic by that and add a spare.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "**Set-up:** one replica, exactly as it will run in production: same GPUs, model, precision, engine version and flags such as `--max-model-len`.\n\n**Realistic traffic:** a sample of real prompt and output lengths, from logs or the client's example questions, not one fixed prompt. Output length matters most for decode load, so I make sure requests produce realistic answer lengths. Shared system prompts should be shared, so prefix caching behaves as in production.\n\n**Ramp:** increase the request rate, or simulated users with think time, in stages, holding each long enough to settle.\n\n**Measure at each stage:** p50, p95 and p99 TTFT and TPOT from the client side, total output tokens per second, and from `/metrics` the waiting requests, KV-cache usage and preemptions.\n\n**Read the result:** throughput rises then flattens, while TTFT climbs sharply once requests queue. A replica's capacity is the highest load that meets the targets. Replicas needed = peak required tokens/s ÷ that capacity, plus one spare.\n\n**Tools:** vLLM's benchmark scripts, or Locust or k6 against the OpenAI-compatible endpoint. I rerun the test when the model, engine version or traffic mix changes.",
       "checklist": [
         "Production-identical single replica",
@@ -2397,6 +2751,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Explain Pod, Deployment and Service in Kubernetes.",
+      "say": "A Pod is the smallest thing Kubernetes runs: one or more containers sharing a network address. Pods are disposable, so a replacement gets a new IP. A Deployment keeps the number of pods I asked for running, and handles rolling updates when I change the image. A Service gives those pods one stable name and address, and sends traffic to the ones that are ready. So other services call that name, and don't care which pods are behind it.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "A **Pod** is the smallest unit Kubernetes runs: one or more containers sharing a network address. Pods are disposable; a dead pod is replaced by a new one with a new IP.\n\nA **Deployment** says \"keep N replicas of this pod template running\". It replaces failed pods and does rolling updates when I change the image tag. I create Deployments, not pods directly.\n\nA **Service** gives a changing set of pods one stable name and virtual IP, picking the pods by label and spreading traffic across the ones that are ready. Other services call `http://rag-api` rather than pod IPs. To expose HTTP outside the cluster I'd put an Ingress, which needs an Ingress controller, or a LoadBalancer Service in front.",
       "checklist": [
         "Pod: smallest unit, containers sharing a network address",
@@ -2676,14 +3037,21 @@
       "level": "L1",
       "type": "question",
       "prompt": "What does a Horizontal Pod Autoscaler need in order to work, and how is KEDA different?",
-      "answer": "The **HPA** sets a Deployment's replica count between `minReplicas` and `maxReplicas` from a metric. It needs:\n- **metrics-server** running, for CPU and memory;\n- **CPU requests** on the pods, since utilisation is a percentage of the request;\n- an **adapter** such as the Prometheus Adapter for any other metric (queue length, requests per second);\n- **room for new pods**, or they stay `Pending` until a cluster autoscaler adds a node.\n\nIt scales down slowly (about a 5-minute look-back) and doesn't scale to zero on its own.\n\n**KEDA** is an add-on that scales on event sources such as Kafka or SQS queue length, Prometheus queries or a schedule. It drives an HPA underneath and can scale to **zero** when idle, which suits queue workers. The VPA is different again: it changes requests, not replica count.",
+      "say": "The HPA changes how many pods you run, between a minimum and maximum, based on a metric. For CPU, it needs the metrics server running and CPU requests set on the pods, because usage is measured as a percentage of the request. Something like queue length needs an adapter. And there has to be room on the nodes for new pods. KEDA is an add-on that scales on events, like a queue filling up, and it can go down to zero when idle.",
+      "must": [
+        0,
+        2,
+        3,
+        6
+      ],
+      "answer": "The **HPA** sets a Deployment's replica count between `minReplicas` and `maxReplicas` from a metric. It needs:\n- **metrics-server** running, for CPU and memory;\n- **CPU requests** on the pods, since utilisation is a percentage of the request;\n- an **adapter** such as the Prometheus Adapter for any other metric (queue length, requests per second);\n- **room for new pods**, or they stay `Pending` until a cluster autoscaler adds a node.\n\nIt scales down slowly (about a 5-minute look-back) and normally keeps at least one pod. Only recent Kubernetes versions (1.37+) let it go to zero, and only on object or external metrics such as queue length, not CPU or memory.\n\n**KEDA** is an add-on that scales on event sources such as Kafka or SQS queue length, Prometheus queries or a schedule. It drives an HPA underneath and can scale to **zero** when idle, which suits queue workers. The VPA is different again: it changes requests, not replica count.",
       "checklist": [
         "Replica count between min and max from a metric",
         "metrics-server for CPU and memory",
         "CPU requests must be set",
         "Custom metrics need an adapter",
         "New pods need node room: cluster autoscaler",
-        "Slow scale-down; no scale to zero",
+        "Slow scale-down; no scale to zero on CPU or memory",
         "KEDA: event sources, scale to zero",
         "VPA changes requests, not replica count"
       ],
@@ -2760,6 +3128,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "How does a Deployment roll out a new version, and how do you roll back?",
+      "say": "When I change the image tag and apply it, Kubernetes does a rolling update. It starts new pods and removes old ones as the new ones become ready, so the readiness probe is what makes it safe. To go back, I run kubectl rollout undo, and I can watch progress with rollout status. GPUs have a catch. With no spare GPU, the extra pod can't start and the rollout gets stuck, so I'd set max surge to zero and max unavailable to one.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "When I change the pod template, usually the image tag, and run `kubectl apply`, the Deployment starts a **rolling update**: it creates new pods and removes old ones as the new ones become **ready**. `maxSurge` (extra pods during the update) and `maxUnavailable` default to 25% each, so capacity stays up. Readiness probes are what make this safe: old pods serve until new ones pass readiness.\n\n`kubectl rollout status deployment/rag-api` watches it, and `kubectl rollout undo deployment/rag-api` returns to the previous version.\n\nFor GPU pods there's a catch: with no spare GPU, a surge pod can't be scheduled and the rollout stalls, so I use `maxSurge: 0` with `maxUnavailable: 1` to replace one pod at a time.",
       "checklist": [
         "New pods created, old removed as new become ready",
@@ -2780,6 +3155,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "What do liveness, readiness and startup probes do, and what happens when each fails?",
+      "say": "Liveness asks if the process is still working, and if it fails, the container gets restarted. Readiness asks if the pod should get traffic now. If that fails, it's taken out of the Service but not restarted, and it comes back once it passes. Startup is for slow starters like model servers. The other two don't run until it passes, and if it keeps failing past its limit, the container's restarted. I'd keep liveness simple and never check a dependency there.",
+      "must": [
+        0,
+        1,
+        2
+      ],
       "answer": "- **Liveness:** \"is the process alive and responsive?\" On failure the kubelet **kills and restarts** the container. It should check only the process, never a dependency.\n- **Readiness:** \"should it get traffic now?\" On failure the pod is **removed from the Service's endpoints** but not restarted, and it's added back when it passes. It runs for the pod's whole life, so a pod can go unready under overload.\n- **Startup:** \"has it finished starting?\" Until it succeeds, liveness and readiness **don't run**; if it fails `failureThreshold` times, the container is restarted. It's for slow starters like model servers, with a window of about `failureThreshold × periodSeconds`.\n\nEach is an HTTP, TCP, exec or gRPC check with `periodSeconds` (default 10), `timeoutSeconds` (1) and `failureThreshold` (3). Kubernetes ignores Docker's `HEALTHCHECK`.",
       "checklist": [
         "Liveness failure kills and restarts the container",
@@ -2897,6 +3278,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What throughput metrics would you track for a self-hosted LLM server?",
+      "say": "Mainly output tokens per second, in total and per GPU, plus input tokens per second for the prompt side. Requests per second alone can mislead, because requests vary so much in size. I'd also watch how many requests are running and waiting, and how full the KV cache is. If requests keep waiting for minutes, the server's full. For capacity, I wouldn't quote peak tokens per second. I'd use the highest load where we still meet our latency targets.",
+      "must": [
+        1,
+        3,
+        4,
+        6
+      ],
       "answer": "**Request rate**, but on its own it misleads because requests vary hugely in size. So mainly **output tokens per second**, aggregate and **per GPU**, and **input tokens per second** for prefill work.\n\n**Concurrency**: requests running and requests waiting; waiting above zero for minutes means the server is full. **KV-cache usage**: near 100%, new requests wait and the engine may preempt running ones. **GPU utilisation**, read with care, since it only says a kernel was running. And error or rejection rate.\n\nCapacity is the highest load at which the latency objectives still hold, found by load-testing real prompt and output lengths, not the peak tokens per second.",
       "checklist": [
         "Request rate and its limits",
@@ -2954,6 +3342,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What are Prometheus and Grafana, and what alerts would you set up for an LLM serving fleet?",
+      "say": "Prometheus collects metrics from each service at a regular interval, stores them over time and checks alert rules. Grafana draws the dashboards from that data. vLLM already exposes Prometheus metrics. For alerts, I'd want to know when p95 time to first token goes over target, when requests are queueing, or when the KV cache is nearly full. I'd also alert if a replica disappears, if tokens per second hits zero under load, or if daily spend goes over budget.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "**Prometheus** is an open-source monitoring system that scrapes metrics from each service's `/metrics` endpoint at a fixed interval, stores them as time series, and evaluates alert rules written in PromQL; **Alertmanager** routes alerts to Slack or a pager. **Grafana** is the dashboard tool that queries Prometheus and draws the panels. vLLM's OpenAI-compatible server exposes Prometheus metrics, and NVIDIA's DCGM exporter covers GPU health.\n\nAlerts: **p95 TTFT above the objective** for several minutes; **waiting requests or queue time rising**; **KV-cache usage near full** or preemptions; **tokens per second at zero** while requests arrive (stuck engine); a **replica missing from the scrape**; error rate; and **daily spend** against budget.",
       "checklist": [
         "Prometheus scrapes `/metrics` and stores time series",
@@ -2977,6 +3372,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "How would you work out the cost per million tokens of a self-hosted model?",
+      "say": "I'd take what the GPUs cost per hour, divide by the tokens we actually served in that hour, and scale it to a million. The important bit is using average tokens, not peak, because idle GPUs still cost money. For example, a server that can do 2,000 tokens a second but is only busy 30% of the time really averages 600, so each token costs over three times more. I'd also say whether I'm counting output tokens only, or input as well.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Divide the hourly GPU cost by the tokens actually served in that hour: **(GPU-hour price × number of GPUs) ÷ (average tokens/s × 3,600) × 1,000,000**.\n\nIn placeholder units: 2 GPUs at 3 units an hour cost 6 units an hour. Busy all hour at 1,200 tokens/s, that's 4.32 million tokens, so about **1.39 units per million**. A server capable of 2,000 tokens/s but busy only 30% of the time averages 600 tokens/s, so 2.16 million tokens and about **2.78 units per million**.\n\nThe key point is that **idle GPU-hours still cost**, so utilisation drives the number. I'd also state which tokens I'm counting, output only or input plus output.",
       "checklist": [
         "Formula: hourly GPU cost ÷ tokens served per hour",
@@ -2997,6 +3399,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Two tenants share one LLM deployment. How would you report cost per tenant?",
+      "say": "I'd tag every request with the tenant and record its token counts. If we're using a paid API, I work out each request's cost from a price table and add it up per tenant. If we host the model ourselves, we pay per GPU hour, so I'd split that by each tenant's share of tokens. That's an approximation, because input and output tokens don't cost the GPU the same. Then I'd set a budget alert per tenant.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "Every request is **tagged** with tenant, feature, model and bundle, and its **token counts** are recorded.\n\nFor **API models**, each request's cost is computed from token counts and a versioned price table, stored with the request, and summed by tenant.\n\nFor a **self-hosted** model, the bill is per GPU-hour, not per request, so I allocate it by each tenant's **share of tokens**: a tenant that used 30% of the tokens carries about 30% of the GPU cost. I'd say it's an approximation, because a long prompt and a long answer don't cost the GPU the same.\n\nThen a dashboard of daily spend per tenant against a budget, with alerts at set shares of it.",
       "checklist": [
         "Tag every request with tenant and feature",

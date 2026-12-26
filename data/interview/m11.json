@@ -7,6 +7,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is error analysis for an LLM application, and why do it before choosing metrics?",
+      "say": "It's reading real traces from the system, noting what went wrong in each one, then grouping those notes into failure types and counting them. I do it before picking metrics because failures are specific to the app. Maybe mine quotes outdated policies, or loses track in follow-up questions. A generic helpfulness score won't tell me that. Once I know the real problems, I build an eval for each important one and fix the biggest first.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Error analysis is reading real traces of the system, meaning the input, retrieved context, tool calls and output, and noting what went wrong in each. Then I group the notes into specific failure categories, count them, and fix the biggest ones first.\n\nI do it before choosing metrics because failure modes are specific to the application, like \"answers from an outdated policy\" or \"loses the subject in follow-up questions\". Generic scores such as a helpfulness rating don't tell me what to fix. Once I know the real failure modes, I build an eval for each important one, so the metrics measure what actually goes wrong rather than what I guessed would.",
       "checklist": [
         "Reads real traces and notes what went wrong",
@@ -62,6 +69,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a golden dataset, and what does one entry contain?",
+      "say": "Think of it as a regression suite for quality: a fixed, versioned set of test inputs, each with the expected output or the criteria a good answer must meet. I run every version of the system against it. What's in an entry depends on the app. For RAG, it's the question, the key facts the answer needs, and the exact source passage. If the documents can't answer it, the expected behaviour is a refusal. I'd also tag entries by type.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "A golden dataset is a fixed, versioned set of test inputs, each with the expected output or the criteria a correct output must meet. I run every version of the system against it, so it works as a regression suite for quality.\n\nWhat an entry holds depends on the app. For RAG it's the question, a reference answer or the key facts the answer must contain, and the gold source as a document id plus a quoted span; for questions the documents can't answer, the expected behaviour is a refusal. For extraction it's the document and the correct field values; for an agent, the task and the expected outcome. Every entry also has tags such as question type and source, so I can report scores per slice.",
       "checklist": [
         "Fixed, versioned set of inputs with expected outputs or criteria",
@@ -219,6 +233,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You have thousands of production traces. Which ones do you read for error analysis, and how do you turn your notes into priorities?",
+      "say": "I'd start with 50 to 100. Most are a random sample, so I see what's common, plus some targeted ones like thumbs-down and escalations. I count those separately because they overstate the failure rate. In each trace I note the first thing that went wrong, since early errors cause later ones. Then I group the notes, count each group, and rank by how often it happens, how bad it is, and how hard it is to fix.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "**Which traces.** I start with 50–100. Most are a random sample of recent traffic, because that shows what's common. Then I add targeted ones: thumbs-down, escalations to a human, refusals, long conversations. I count the two groups separately, since targeted traces overstate the failure rate.\n\n**Reading.** For each trace I read the whole thing, mark pass or fail, and write a short note on the first thing that went wrong, because an early error, like the wrong document retrieved, causes the later ones. I don't start with a fixed category list.\n\n**Turning notes into priorities.**\n\n1. Group the notes into a handful of specific failure modes. An LLM can suggest groupings, but I check them.\n2. Count each mode.\n3. Rank by frequency, severity and cost of the fix. A rare wrong amount of money can beat a common formatting complaint.\n4. Fix the top one, and add an eval for each important mode so I can tell if it comes back.\n\n**When to stop.** A round is done when new traces stop showing new categories. I repeat after big changes or when traffic shifts. It works best with a domain expert from the client next to me, because they know what a correct answer is.",
       "checklist": [
         "Starts with 50–100 traces",
@@ -244,6 +265,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why not just track standard metrics like ROUGE, BERTScore or a 1–5 helpfulness score? What do you build instead?",
+      "say": "ROUGE and BERTScore only tell you how similar an answer is to a reference. One wrong number can still score high, and a correct answer worded differently can score low. A helpfulness score says something's bad, but not what to fix. So I do error analysis first and build one eval per important failure. Code checks where it's objective, like valid JSON, and a narrow pass/fail LLM judge where it needs judgement, checked against human labels.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "**Why generic metrics fall short.**\n\n- ROUGE and BLEU count word overlap with a reference, and BERTScore measures embedding similarity to it. A correct answer worded differently scores low, and a fluent answer with one wrong number scores high. For most LLM applications they track what users care about poorly.\n- A 1–5 helpfulness score tells me an answer is bad, not why, so it doesn't point to a fix. It also moves for reasons nobody can explain.\n- None of them is about my application's real failures.\n\n**What I build instead.** I do error analysis first and build one eval per important failure mode:\n\n- **Code checks** where the failure is objective: valid JSON, cited document ids exist, the answer cites only the current policy version, the right tool was called with the right arguments. They're cheap, fast and deterministic.\n- **An LLM judge** where it needs judgement, such as \"is every claim supported by the sources?\" (11.2). Each judge asks one narrow question with a pass/fail result, and I check it against human labels before trusting it.\n- **Side metrics** that catch gaming, such as the refusal rate on answerable questions. Otherwise a cautious prompt improves faithfulness while users get less help.\n\nEach eval runs on the golden set, reported per slice.",
       "checklist": [
         "Overlap and similarity metrics miss correctness",
@@ -268,6 +296,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Who should label your golden set, and how do you know the labels are good?",
+      "say": "The client's domain experts, working with me. I often can't tell if an insurance clause was applied correctly, but someone who handles those cases can. To check quality, I'd have two people label the same sample independently. Where they disagree, either the guideline is unclear or the question is ambiguous, so I fix that and re-label. I also give them written guidelines with examples, and store the key facts an answer needs rather than one exact wording.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**Who.** Domain experts from the client, with me. In an insurance or HR assistant I often can't tell whether a clause was applied correctly; the person who handles those cases can.\n\n**How I make labels reliable:**\n\n- **Written guidelines** with examples of a correct, partly correct and wrong answer, and what to do with ambiguous questions.\n- **Labels that are checkable.** For open-ended answers, an exact reference answer is hard to compare against, so I store the key facts the answer must contain and anything it must not say, plus the gold source.\n- **Double labelling a sample.** Two people label the same subset independently. Where they disagree, the guideline is unclear or the question is ambiguous. I fix the guideline or rewrite or drop the question, then re-label.\n- **Provenance.** Each entry records who labelled it and when, and which document version it's based on.\n\n**Why it matters.** Wrong labels cap the measured score and can make a real improvement look like a regression, because the system is \"wrong\" against a wrong label. When a run shows failures, I read some of them; a few will be label errors, and I fix those in a new version of the set.",
       "checklist": [
         "Domain experts label",
@@ -290,6 +325,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you keep a golden set from going stale or being overfitted?",
+      "say": "For overfitting, I split it: a development set I tune against, and a held-out set I only run to confirm a release candidate. If the held-out score is well behind, I've overfit. Staleness needs regular upkeep. When a document changes, I re-check the entries based on it, and I keep adding fresh labelled samples from recent traffic. The set is versioned too, and when it changes I re-run the baseline, otherwise the scores aren't comparable.",
+      "must": [
+        1,
+        2,
+        4,
+        6
+      ],
       "answer": "**Overfitting.** If I tune the prompt against the same questions round after round, the score rises because the prompt fits those questions, not because the system improved. So I split the set:\n\n- a **development** set I iterate on and read failures from;\n- a **held-out test** set I run only to confirm a release candidate.\n\nIf the held-out score lags well behind the development score, I've overfit. I also never reuse golden questions as few-shot examples in the prompt.\n\n**Staleness.**\n\n- **Documents change.** When a policy is updated, its reference answers are wrong. I re-check entries tied to changed documents, which is easy if each entry records the document version.\n- **Traffic drifts.** New products and question types appear. I regularly add a fresh, labelled sample of recent traffic and compare the slice mix with production.\n- **New failures.** Every triaged production failure becomes an entry, so it can't come back unnoticed.\n\n**Versioning.** The set lives in git, for example as JSONL, and every eval run records the set's version. Scores are only comparable within one version, so when I change the set I re-run the current baseline on the new version before comparing.",
       "checklist": [
         "Repeated tuning on the same questions overfits",
@@ -313,6 +355,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How would you generate synthetic test questions so they're actually useful?",
+      "say": "I'd use them to get started or fill gaps, not as the only source. One way is to give an LLM a section and ask for a question, the answer, and the supporting quote. The other is to vary persona, intent, complexity and style, so I don't get a hundred versions of the same question. The trap is questions that copy the document's wording, which makes retrieval look better than it is. So I filter them, and a person reviews.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "I use synthetic data to start before launch and to fill thin slices, never as the only source.\n\n**Generation, combining two methods:**\n\n- **From documents.** Pick a section, ask an LLM for a question it answers, the answer and the supporting quote. That gives the gold source for free. I also ask on purpose for questions needing two sections, questions about tables, and questions the corpus can't answer, which I check by hand.\n- **From dimensions.** I list what varies among users: persona, intent, complexity, style (terse, typos, Hindi–English mix). I first pick combinations covering every value, then ask for one realistic query per combination. That gives much more variety than \"write 100 questions\".\n\n**Countering the known biases:** questions that copy the document's wording, which inflates retrieval scores; questions that are too easy; repetitive phrasing; and wrong generated answers. I prompt for user vocabulary with real queries as style examples, and remove near-duplicates by embedding similarity.\n\n**Filter and review.** I generate more than I need, drop near-duplicates, use an LLM check that each answer is supported by its source, and have a person review them, all of them if the set is small. Entries are tagged as synthetic, I report them separately from real ones, and I replace them with real traffic as it arrives.",
       "checklist": [
         "Never the only source; for cold start and thin slices",
@@ -336,6 +385,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why should two versions be compared on the same questions, and how do you test whether the difference is real?",
+      "say": "Because on the same questions, most results agree, and only the ones that flip tell you which version is better. You also remove the noise from some questions being harder, so you need fewer of them. To test it, I'd use McNemar's test, which asks whether the flips look like coin tosses. If the new version fixed 5 and broke 3, that's no real evidence. For other metrics like recall@k, I'd use a paired bootstrap.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "**Pairing.** On the same questions, most results agree: both pass the easy ones, both fail the hardest. Those agreements say nothing about which version is better. Only the **discordant** questions do: b, where only the new version passes, and c, where only the old one passes. The difference in pass rate is (b − c) / n.\n\nPairing removes the variation from question difficulty, so it needs far fewer questions than comparing two independent scores. Treated as independent, 80% vs 84% on 50 questions has a margin of about ±15 points.\n\n**McNemar's test.** If the versions were equally good, each discordant question would be equally likely to go either way, like b + c coin flips. The exact test is a binomial test of b out of b + c at 0.5. For example, 5 fixed and 3 broken gives p ≈ 0.73: no evidence. Even 4 fixed and 0 broken gives p ≈ 0.125.\n\n**Paired bootstrap** for any metric, such as average ratings or recall@k: resample question indices with replacement thousands of times, compute new minus old on the same resampled questions, and take the 2.5th and 97.5th percentiles as the 95% interval.\n\nI also read the discordant questions themselves. \"Fixed 5, broke 3\" plus what those 8 were is more useful to a client than a p-value.",
       "checklist": [
         "Same questions; agreements carry no information",
@@ -359,7 +415,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "You ran the same eval twice on the same version and got 81% and 85%. Why, and what do you do about it?",
-      "answer": "**Why.** LLM outputs vary between runs. With temperature above 0 the model samples, and hosted APIs aren't guaranteed to be deterministic even at temperature 0. If an LLM judge scores the outputs, the judge varies too. Other moving parts can add to it, like an LLM query-rewriting step or an index that ingestion updated in between.\n\n**What it means.** A score has two kinds of noise: which questions are in the set, and the run itself. If the same version moves 4 points between runs, a 3-point gain between two versions tells me nothing.\n\n**What I do:**\n\n- **Measure the spread.** Run each version 3–5 times and report the mean and the range, not a single number.\n- **Reduce it.** Pin the model and judge versions, keep the judge prompt fixed, use temperature 0 for the judge and, where the product allows, for the system.\n- **Evaluate what users get.** If production uses temperature 0.7, I evaluate at 0.7 and rely on repeats rather than pretending it's deterministic.\n- **Find flaky questions.** Questions that flip between runs are worth reading: they're often borderline retrieval cut-offs or ambiguous questions.\n- **Compare properly.** Compare versions on the same questions, using the mean over repeats, and check that the difference is larger than the run-to-run spread.",
+      "say": "That's run-to-run noise. The model samples when temperature is above zero, and hosted APIs aren't guaranteed to be identical even at zero. If an LLM judge does the scoring, it varies too. So I'd run each version three to five times and report the average and the range, with model and judge versions pinned. And if the same version moves 4 points by itself, I wouldn't trust a 3-point improvement.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
+      "answer": "**Why.** LLM outputs vary between runs. With temperature above 0 the model samples, and hosted APIs aren't guaranteed to be deterministic even at temperature 0. If an LLM judge scores the outputs, the judge varies too. Other moving parts can add to it, like an LLM query-rewriting step or an index that ingestion updated in between.\n\n**What it means.** A score has two kinds of noise: which questions are in the set, and the run itself. If the same version moves 4 points between runs, a 3-point gain between two versions tells me nothing.\n\n**What I do:**\n\n- **Measure the spread.** Run each version 3–5 times and report the mean and the range, not a single number.\n- **Reduce it.** Pin the model and judge versions, keep the judge prompt fixed, and, where the model accepts it (some newer ones reject the setting), use temperature 0 for the judge and, if the product allows, for the system.\n- **Evaluate what users get.** If production uses temperature 0.7, I evaluate at 0.7 and rely on repeats rather than pretending it's deterministic.\n- **Find flaky questions.** Questions that flip between runs are worth reading: they're often borderline retrieval cut-offs or ambiguous questions.\n- **Compare properly.** Compare versions on the same questions, using the mean over repeats, and check that the difference is larger than the run-to-run spread.",
       "checklist": [
         "Sampling at temperature above 0",
         "Not guaranteed deterministic even at temperature 0",
@@ -381,6 +444,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your assistant produced no hallucinations on 50 test questions. Can you tell the client its hallucination rate is zero?",
+      "say": "No, zero in 50 means the rate is probably low, not that it's zero. A quick way to see it is the rule of three: with no failures, the 95% upper bound is roughly three divided by the number of tests. For 50, that's about 6%. So I'd tell the client we saw none in 50, and the rate is likely below 6 or 7%. To claim under 1%, I'd need around 300 clean cases, including realistic hard questions.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "No. Zero in 50 means the rate is probably low, not that it is zero.\n\n**The usual formula fails here.** The normal-approximation interval p ± 1.96 · √(p(1 − p)/n) gives 0 ± 0 at p = 0: complete certainty from 50 cases, which is absurd. The same approximation breaks near 100%: 49/50 gives 98% ± 3.9, an upper bound above 100%.\n\n**Better estimates:**\n\n- **Rule of three.** With zero failures in n cases, the one-sided 95% upper bound is about 3/n. For 50 that's 6%.\n- **Wilson interval.** It stays between 0 and 100% and behaves well at small n. For 0/50 it is 0% to 7.1%; for 49/50 it is 89.5% to 99.6%.\n\n**What I'd tell the client:** \"No hallucinations in 50 tests; with 95% confidence the rate is below about 6–7%.\" If they need a tighter claim, say below 1%, the rule of three says I need about 300 clean cases (3/300 = 1%), and the test cases must look like real traffic, including the hard and unanswerable questions where hallucinations happen. I'd also say how a hallucination was judged, since that definition matters as much as the count.",
       "checklist": [
         "Zero observed does not mean zero rate",
@@ -401,6 +471,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How many questions should a golden set have?",
+      "say": "It depends on the smallest difference I need to detect. With 100 questions and an 80% pass rate, the margin is about 8 points either way, and at 400 it's about 4. So halving the margin takes four times the questions. Comparing two versions on the same questions helps, because you usually need far fewer. In practice, I'd start with 30 to 50 good cases from error analysis and grow towards a few hundred.",
+      "must": [
+        0,
+        3,
+        4,
+        5
+      ],
       "answer": "It depends on the smallest difference I need to detect, so I work it out instead of picking a round number.\n\n**For one score.** The 95% margin is 1.96 · √(p(1 − p)/n). Solving for n gives n = 1.96² · p(1 − p) / m². At an 80% pass rate:\n\n| n | 95% margin |\n|---|---|\n| 50 | ±11.1 points |\n| 100 | ±7.8 points |\n| 200 | ±5.5 points |\n| 400 | ±3.9 points |\n\nHalving the margin takes 4× the questions. At p = 0.5, the worst case, ±5 points needs about 385.\n\n**For comparing versions,** which is the usual job, pairing on the same questions helps a lot, because only questions whose result flips matter. If about 10% of questions flip and the true gain is 4 points, a ±4-point margin needs about 236 questions paired, using n = 1.96² · (q − d²) / m², against about 707 per version as independent samples.\n\n**In practice:** I start with 30–50 well-chosen cases from error analysis, because a small set that covers real failures beats no set, and grow towards a few hundred. Slices need enough questions of their own: a 30-question slice at 80% has a margin of about ±14 points. Labelling cost is the real limit, so I spend it on the slices that matter most to the client.",
       "checklist": [
         "Depends on the difference to detect",
@@ -425,6 +502,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "Your eval set is 50 questions. The new prompt scores 84% against 80% for the old one, and the client asks how confident you are in the 4% improvement.",
+      "say": "Honestly, not confident yet. Four points on 50 questions is just two questions, and the margin on a single score that size is about 11 points either way. I'd first check both prompts ran on the same questions, then look at which ones flipped. If the new prompt fixed 5 and broke 3, that could easily be chance. I'd also run each prompt a few times to see how much the score moves by itself. I'd tell the client that the result fits with no real difference, and show them those eight cases. To be surer, I'd grow the set to a couple of hundred questions, or confirm it with an A/B test.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "**1. Clarify.** It's 4 points, 40 to 42 passes out of 50, so 2 questions. Were both prompts run on the same 50 questions, with the same model and judge versions? How many times was each run?\n\n**2. One score is very uncertain.** At 80% on 50 questions, SE = √(0.8 × 0.2 / 50) ≈ 0.057, so the 95% interval is about ±11 points. The Wilson interval for 42/50 is about 72% to 92%. A 4-point gap sits well inside that.\n\n**3. Compare paired, which is the right test.** I count the discordant questions. Say the new prompt fixed 5 and broke 3: net +2.\n\n- McNemar's exact test (a binomial test of 5 out of 8 at 0.5): p ≈ 0.73.\n- A paired bootstrap over questions gives a 95% interval for the gain of roughly −6 to +16 points.\n- Even a clean 4 fixed, 0 broken would only give p ≈ 0.125.\n\n**4. Check run-to-run noise.** I'd run each prompt 3–5 times. If the same prompt moves 2–4 points between runs, the gain is within the noise.\n\n**5. What I tell the client.** \"We are not confident. The result is consistent with no real difference. On 50 questions, one question is 2 points. What we can say is that the new prompt fixed these 5 cases and broke these 3.\" Then I'd show them the 8 questions; that's often more convincing than any statistic.\n\n**6. How to get a confident answer.**\n\n- **Grow the set.** If about 10% of questions flip between versions, measuring a 4-point gain to ±4 points needs about 236 questions, paired. Unpaired it would need about 707 per version.\n- **Target the change.** If the prompt was meant to fix a failure mode, build a slice of real cases of that mode and test there, where the effect is large.\n- **Check regressions** on the 3 broken cases and on critical slices.\n- **Confirm online.** If the change is cheap and causes no critical regressions, ship it behind an A/B test or canary and watch user signals (11.5.3).\n\nThe decision doesn't need certainty. The report does need to be honest about it.",
       "checklist": [
         "Clarifies: 4 points is 2 questions; same set, versions, runs",
@@ -453,6 +537,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "A new client wants an insurance-policy assistant over 400 PDFs, live in three weeks. There are no users yet, so no traffic. How do you build the eval set?",
+      "say": "I'd first ask who'll use it and which mistakes cost the most, like wrong coverage amounts. No users doesn't mean no questions, so I'd look in the support inbox, call notes and FAQs, with personal data removed. I'd also ask a couple of claims handlers for their most common and hardest questions. Then I'd fill gaps with synthetic questions from the documents, written in customer language, not policy wording. Experts would confirm the key facts and source for each. I'd aim for 100 to 150 entries, some held out, and report synthetic results separately because they usually look better. After launch, I'd read real traces and swap in real questions.",
+      "must": [
+        1,
+        2,
+        5,
+        7
+      ],
       "answer": "**1. Clarify.** Who will use it: customers, agents or claims staff? What questions matter most and which mistakes are costly, like coverage amounts or exclusions? How much time can the client's experts give me? Are there existing questions anywhere?\n\n**2. Find real questions first.** \"No users\" rarely means no questions. The support inbox, call-centre notes, FAQ pages and agents' training material contain real phrasing. With personal data redacted, these are the most valuable seed. A one-hour session with two claims handlers, asking for the 20 questions they get most and the 10 they find hardest, adds expert-written cases.\n\n**3. Fill gaps with synthetic data.**\n\n- From documents: per section, an LLM writes a question, the answer and the supporting quote, plus questions spanning two sections, table questions and questions the corpus can't answer.\n- From dimensions: persona × intent × complexity × style, so I don't get 100 variations of one question.\n- Instructions to use customer vocabulary rather than policy wording, because questions phrased like the documents inflate retrieval scores.\n- Filtering of near-duplicates and unsupported answers, then expert review.\n\n**4. Label and structure.** The experts confirm key facts per question and the gold source as document, version and quoted span. Tags: product, question type, persona, and source (real, expert, synthetic). Unanswerable and out-of-scope questions expect a refusal. I aim for about 100–150 entries for launch, with a held-out part.\n\n**5. Use it honestly.** I compare versions paired on the same questions, report per slice, and report synthetic and real slices separately, because synthetic scores usually flatter the system. I tell the client the launch numbers are a pre-launch estimate.\n\n**6. After launch.** In the first week I run error analysis on real traces, add real failures to the set and replace synthetic entries as real traffic covers each slice. Then I re-check whether the slice mix matches production.",
       "checklist": [
         "Clarifies users, costly errors, expert time",
@@ -479,6 +570,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "After a release the overall eval score held steady at 84%, but the client's billing team says billing answers got much worse. What happened, and how do you prove it?",
+      "say": "I'd suspect the average is hiding it: another area improved and cancelled out the billing drop. So I'd split the score by question type. Say policy lookups gained 8 passes and billing lost 8. The total stays at 84%, but billing fell from 80 to 60%. To check it's not noise, I'd compare old and new on the same billing questions. If our set shows nothing, it's missing what the billing team sees, so I'd add their examples. Then I'd read the failed traces, find the first thing that broke, and fix it. I'd prove it with before-and-after scores per slice, and from then on the release gate would check billing separately.",
+      "must": [
+        1,
+        3,
+        5,
+        6
+      ],
       "answer": "**1. Clarify.** Which billing questions, and since when? Does our golden set have billing questions tagged as a slice? What changed in the release: prompt, model, retrieval, documents?\n\n**2. Break the score down by slice.** An overall average can hide a regression. Suppose the set has 160 policy lookups and 40 billing questions:\n\n- Lookups: 85% → 90% (136 → 144 passes).\n- Billing: 80% → 60% (32 → 24 passes).\n- Overall: 168/200 both times, so 84% → 84%.\n\nA gain of 8 questions in one slice exactly hides a loss of 8 in the other.\n\n**3. Is the billing drop real?** 40 questions is small, so I compare paired. If the release broke 9 billing questions and fixed 1, McNemar's exact test gives p ≈ 0.021, so it's unlikely to be noise. I'd also re-run both versions a few times to rule out run-to-run variance.\n\n**4. If our slice shows nothing,** the golden set is missing what the billing team sees. Then I pull their examples and recent billing traces and do error analysis to find the failure modes, and add them to the set.\n\n**5. Find the cause.** For the broken billing questions I read the traces and note the first failure. Typical causes: a prompt change that helped general policy answers but hurts calculations or tables, a re-chunking that split billing tables, or new documents outranking the billing ones.\n\n**6. Fix and prove.** I fix the cause, then show per-slice results, old vs new, on the same questions: billing back up, lookups still up. Then I add the billing team's cases to the set.\n\n**7. Prevent it.** The release gate checks each critical slice, not only the overall number. Since slices are small, the gate flags regressions of several broken questions for a human to read, rather than trusting a precise percentage.",
       "checklist": [
         "Clarifies what changed and whether billing is a slice",
@@ -504,6 +602,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "Over three weeks the team tuned the prompt on an 80-question golden set and raised its score from 72% to 91%. After release, the production thumbs-down rate didn't move. Explain.",
+      "say": "Most likely we overfitted to those 80 questions. After three weeks of tuning on the same set, the prompt learned the test, and with many versions tried, the best one is partly luck. The set may also not look like real traffic. Or users are unhappy about something else, like speed. To check, I'd label 100 to 200 recent production questions we never tuned on, and run the old and new prompts on them. If the gain disappears, that's the answer. I'd also read 50 or so thumbs-down conversations to see if those failures are even in our set. Going forward, I'd keep a held-out set for release decisions and refresh it regularly.",
+      "must": [
+        1,
+        4,
+        5,
+        7
+      ],
       "answer": "**1. Clarify.** Was every round scored on the same 80 questions? Where did they come from, and when? Is there a held-out set? Did anything else change at release? What do the thumbs-down conversations complain about?\n\n**2. Likely cause: overfitting to the eval set.** Dozens of prompt rounds were judged on the same 80 questions. Each round kept what helped on those questions: special cases, wording that matches their phrasing. The prompt learned the test, not the task. Selection adds to it: with many variants tried, the best one also looks better partly by luck. On 80 questions, one question is 1.25 points, and a single score's 95% margin at 80% is about ±9 points, so luck is significant.\n\n**3. Second cause: the set isn't what users ask.** If the 80 questions were written by the team or generated synthetically, or collected months ago, they may cover different topics or be easier and cleaner than real traffic. Then even a genuine improvement on them doesn't reach users.\n\n**4. Third: the thumbs-down may measure something else.** If users complain mostly about latency, missing features or out-of-scope requests, no prompt change will move it.\n\n**5. How I'd check.**\n\n- Label a fresh random sample of 100–200 recent production queries, never seen during tuning, and score the old and new prompts on it, paired. If the gain disappears, it was overfit or unrepresentative.\n- Compare the golden set's slice mix with production's.\n- Do error analysis on 50–100 thumbs-down conversations: are their failure modes even in the golden set?\n\n**6. Fix the process.**\n\n- Split the set into a development part and a held-out test part that is run only for release decisions.\n- Refresh it regularly with recent traffic, and add every triaged complaint.\n- Build evals for the failure modes found in the thumbs-down analysis.\n- Report confidence intervals, and treat a big jump on a small set as suspicious rather than as success.",
       "checklist": [
         "Clarifies data source, held-out set, other changes",
@@ -530,6 +635,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "You're handed a support assistant with 5,000 logged production traces and no evals. You have one week to improve it and show the client the improvement. Plan it.",
+      "say": "I'd spend the first two days reading about 100 traces, mostly random plus some thumbs-down ones, and count the types of failure. I'd ask for a few hours of a domain expert's time to check my calls. Day three, I'd turn those traces into a golden set, including cases that pass, write evals for the top failures, and record the baseline. Days four and five, I'd fix the biggest problem first, one change at a time. Day six, I'd run old and new on the same questions, including a held-out part, and show the client what we fixed, what we broke, and real examples. On the last day, the evals go into CI so it doesn't slip back.",
+      "must": [
+        1,
+        2,
+        4,
+        5
+      ],
       "answer": "**1. Clarify.** What does the client think is wrong? What does a bad answer cost them? Do the traces include retrieved context and tool calls, or just question and answer? Can a domain expert give me a few hours?\n\n**2. Days 1–2: error analysis.** I read about 100 traces: mostly a random sample, plus thumbs-down and escalated ones counted separately. For each, pass or fail and a note on the first thing that went wrong. Then I group the notes into failure modes and count them, for example: stale documents 11, lost follow-up context 8, wrong refusals 7, table misreads 5. The expert checks my pass/fail calls on a subset.\n\n**3. Day 3: golden set and evals.** From the traces I've read, I build a set of about 100–150 entries: the failures, plus passing cases so I catch regressions. Each has key facts and gold sources, tagged by failure mode, with a held-out part. For each top failure mode I write an eval: code checks where possible (cites only current documents, valid citations), an LLM judge for \"answer supported by the sources\", and the answer rate on answerable questions so I can't win by refusing. I run the current system to get the baseline.\n\n**4. Days 4–5: fix the biggest bucket first,** choosing the cheapest fix that addresses its stage: removing stale documents from the index, adding query rewriting for follow-ups. One change at a time, each measured on the development set.\n\n**5. Day 6: prove it.**\n\n- Run old and new on the held-out part and the whole set, paired.\n- Report per failure-mode slice and overall, in the form \"fixed 23, broke 2\", with confidence intervals and McNemar's test. I re-run each version a few times to show the spread.\n- Show the client before/after examples from each category.\n\n**6. Day 7: hand over.** The golden set and evals go into CI as a regression gate, a weekly error-analysis session goes on the calendar, and new failures go into the set. With 150 questions I'm honest that small differences can't be detected, and online signals will confirm the change.",
       "checklist": [
         "Clarifies client pain, trace contents, expert time",
@@ -590,6 +702,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is LLM-as-a-judge, and when would you use it instead of a code check?",
+      "say": "It's using one model call to grade another model's output against written criteria, ideally as pass or fail. I'd use code first for anything clear-cut, like valid JSON or whether a cited document was actually retrieved, because it's cheap and repeatable. A judge is for things code can't check: is the answer supported by the context, does it address the question, is the tone right. And I'd compare the judge with human labels before trusting its numbers.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "An LLM judge is a model call that grades another model's output against written criteria and returns a verdict, ideally pass or fail. It's a classifier made of a prompt.\n\nI use code first for anything deterministic: JSON schema, exact field values, regex formats, whether cited ids were retrieved, whether the right tool was called. Code is free, instant and repeatable.\n\nI use a judge for what code can't check: is the answer supported by the retrieved context, does it address the question, is the tone right.\n\nTwo kinds: **reference-based**, where the judge compares the output with a known-good answer from a golden set, which is more reliable for correctness; and **reference-free**, where it sees only the input, context and output, which also works on production traffic. Either way, I check the judge against human labels before trusting its numbers.",
       "checklist": [
         "Model grading an output against written criteria",
@@ -712,6 +831,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What biases do LLM judges have?",
+      "say": "The big ones are position and length. When comparing two answers, a judge may favour whichever slot comes first or second, and longer answers tend to win even when they aren't better. Judges also tend to prefer output from their own model family, get fooled by a confident tone, and can be too lenient. I find these by comparing the judge with human labels. For position bias, I'd run each pair in both orders.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "The main ones:\n\n- **Position bias:** in pairwise comparisons the judge favours the first or the second slot. I judge both orders.\n- **Verbosity or length bias:** longer, more detailed-looking answers win even when they aren't better.\n- **Self-preference:** a judge rates outputs from its own model family higher, so I use a judge from a different family than the systems being compared.\n- **Confident tone:** fluent, authoritative answers pass even when wrong, because the judge rewards what sounds right. Giving it the reference or the context to check against helps.\n- **Leniency:** it passes almost everything, which shows up as a low TNR against human labels.\n\nAll of these show up as disagreement with human labels, so calibrating the judge against people is how I find and measure them.",
       "checklist": [
         "Position bias",
@@ -767,7 +893,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you write a good judge prompt?",
-      "answer": "1. **One judge per failure mode.** From error analysis I know the failures that matter, for example \"states a fee that isn't in the context\". Each gets its own narrow judge. A single \"is this good?\" judge mixes things, is hard to calibrate and doesn't tell me what to fix.\n2. **Binary verdict with explicit pass and fail definitions**, written with the domain expert, including edge cases.\n3. **Few-shot examples** from human-labelled data: a pass, a fail and a borderline case, taken only from the dev split so the test split stays clean.\n4. **Critique before verdict.** The model writes left to right, so reasoning after the verdict can't influence it. The critiques also let me debug the judge.\n5. **Structured output**, for example JSON with `critique` and `verdict`, validated in code; parse failures are retried and counted, never treated as a pass.\n6. **Defences against bias:** say length and style don't matter, wrap the output in tags and say it's data, not instructions.\n7. **Pin a dated model version, low temperature, version the prompt**, then calibrate against human labels before using it.",
+      "say": "I'd keep it narrow: one judge per failure, like stating a fee that isn't in the context. A judge that just asks if the answer is good won't tell me what to fix. I'd write clear pass and fail definitions with a domain expert, and add a few human-labelled examples. I'd ask for the critique before the verdict, so the reasoning can actually influence the decision. Then I'd test it against human labels before using it.",
+      "must": [
+        0,
+        1,
+        3,
+        6
+      ],
+      "answer": "1. **One judge per failure mode.** From error analysis I know the failures that matter, for example \"states a fee that isn't in the context\". Each gets its own narrow judge. A single \"is this good?\" judge mixes things, is hard to calibrate and doesn't tell me what to fix.\n2. **Binary verdict with explicit pass and fail definitions**, written with the domain expert, including edge cases.\n3. **Few-shot examples** from human-labelled data: a pass, a fail and a borderline case, taken only from the dev split so the test split stays clean.\n4. **Critique before verdict.** The model writes left to right, so reasoning after the verdict can't influence it. The critiques also let me debug the judge.\n5. **Structured output**, for example JSON with `critique` and `verdict`, validated in code; parse failures are retried and counted, never treated as a pass.\n6. **Defences against bias:** say length and style don't matter, wrap the output in tags and say it's data, not instructions.\n7. **Pin the model version, use a low temperature if the model accepts one, version the prompt**, then calibrate against human labels before using it.",
       "checklist": [
         "One narrow judge per failure mode",
         "Explicit pass/fail definitions with a domain expert",
@@ -792,6 +925,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "When would you use a 1–5 scale for a judge instead of pass/fail, and how would you make it reliable?",
+      "say": "My default is pass/fail, because the middle of a 1 to 5 scale is vague. The same answer can get a 3 today and a 4 on the next run. I'd use a scale when I'm ranking many similar candidates, say prompt variants that all pass the basic checks. To make it reliable, I'd describe every score with an example, re-judge the same outputs to see the noise, and report it as pass/fail with a cut-off.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**Default to binary.** With a 1–5 scale the middle points are vague, so judges and human annotators apply them differently and the same output can score 3 on one run and 4 on the next. An average like 3.7 doesn't say what to fix, and calibrating five levels against humans is much harder than two. A pass rate on a clear criterion maps straight to a decision.\n\n**When a scale is reasonable:** ranking many similar candidates where small differences matter, for example choosing among several prompt variants that all pass the must-have checks.\n\n**Making it reliable:**\n\n- Anchor every point with a written description and an example.\n- Measure run-to-run variation by re-judging the same outputs, so I know what size of change is noise.\n- For reporting, convert to pass/fail with a threshold, such as 4 or 5 counts as a pass.\n\nIf I need a graded score, I'd rather sum several clearly defined binary checks than ask for one holistic number: each point then means something specific.",
       "checklist": [
         "Binary as the default and why",
@@ -814,6 +954,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "When would you use pairwise comparison instead of grading each output on its own, and how do you turn the results into a number?",
+      "say": "When I'm comparing two versions on something hard to define, like clarity. Picking the better of two is usually easier than giving each a score. I'd run each pair in both orders, and a version only wins if it wins both times. Otherwise it's a tie. Then I report wins, losses and ties, plus a win rate with ties counted as half. It doesn't tell you either is good enough, so I'd keep separate pass/fail checks for things like safety.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**When:** comparing two versions, such as an old and a new prompt or two models, on qualities that are hard to define absolutely, like helpfulness or clarity. Choosing the better of two is usually easier and more consistent than scoring each on an absolute scale.\n\n**Limits:** it says which is better, not whether either is good enough, so I keep pointwise pass/fail checks for must-haves like faithfulness and safety alongside it.\n\n**Procedure:** same input for both, the judge doesn't know which is new, and each pair runs twice with the order swapped. A version wins only if it wins both orders; split verdicts are ties.\n\n**The number:** I report the three counts plus a win rate. Say 100 questions give 46 new wins, 30 old wins and 24 ties. Win rate with ties as half is (46 + 12) / 100 = 58%; over decisive pairs it's 46 / 76 = 60.5%. The share of pairs whose verdict flips when the order is swapped tells me how much position bias there is. For many versions, Elo-style or Bradley–Terry ratings combine pairwise results into one rating each.",
       "checklist": [
         "Comparing two versions on hard-to-define qualities",
@@ -836,6 +983,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How would you find out whether your judge has a length bias, and what would you do about it?",
+      "say": "I'd check whether longer answers pass more often, though that isn't proof, since longer can be better. So I'd compare pairs of similar length. If the preference disappears, length was doing the work. I'd also look for long answers the judge passed but humans failed. To fix it, I'd state that length isn't a merit and padding is a fail, and swap overall quality for narrow checks. Then I'd test it against human labels again.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "**Detect:**\n\n- Check how verdicts relate to length. If longer answers pass or win much more often, that's a signal, though longer answers can genuinely be better, so it isn't proof on its own.\n- Compare pairs of similar length. If the preference for one version disappears when lengths match, length was doing the work.\n- Look at the judge's disagreements with human labels. If the judge passes long answers that humans failed, it's biased.\n- For a pairwise win, compare the average length of the two versions first.\n\n**Mitigate:**\n\n- Say in the criteria that length is not a merit, and make padding or repetition a fail.\n- Replace \"overall quality\" with narrow pass/fail checks (\"every fee is in the context\"); length matters less to a specific question.\n- Report results by length band.\n- Recalibrate against human labels and check that the length-related disagreements are gone.\n\nThis matters most when a change makes answers longer, such as a prompt asking for \"detailed\" answers: it can win the eval while users find it worse.",
       "checklist": [
         "Verdict vs length relationship",
@@ -857,6 +1011,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You have human labels for 200 outputs. How do you measure whether your judge is good enough?",
+      "say": "I'd compare the judge with the human labels and look at two numbers: how many good answers it passes, and how many bad ones it catches. Accuracy alone can fool you. If 180 of the 200 are good, a judge that passes everything is 90% accurate and useless. I'd tune the judge on one part of the labels and report on the rest. The bar depends on what a miss costs, but I'd start around 80 to 90% on both.",
+      "must": [
+        1,
+        2,
+        3,
+        5
+      ],
       "answer": "I compare the judge's verdict with the human label on each output and build a confusion matrix, with pass as the positive class:\n\n- **TPR:** of the outputs humans passed, the share the judge passed.\n- **TNR:** of the outputs humans failed, the share the judge failed: how well it catches failures.\n\n**Not accuracy alone.** If humans pass 180 and fail 20, a judge that passes everything scores 90% accuracy. A judge that catches only 2 of the 20 failures scores 91% accuracy with a TNR of 10%.\n\n**Process:** I split the labels into dev and test, iterate the judge prompt on dev only, and report TPR and TNR once on test, so the numbers aren't inflated by tuning. I read every disagreement: it's either the judge's mistake, a labelling mistake or an ambiguous criterion.\n\n**Good enough** depends on what a missed failure costs; as a starting point I'd want both above about 0.8–0.9 before a judge gates releases, and TNR matters most for a judge meant to catch failures.",
       "checklist": [
         "Confusion matrix against human labels",
@@ -880,6 +1041,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What is Cohen's kappa and why would you report it for a judge?",
+      "say": "It's a measure of agreement that corrects for chance. That matters when most labels are the same. Say humans pass 180 out of 200 and the judge passes nearly everything. They agree about 91% of the time, but kappa is only around 0.17, so it's barely better than guessing. I'd also measure kappa between two human labellers, because I can't expect the judge to beat that. And I'd report it with the true positive and negative rates, which show the mistakes.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "Cohen's kappa is agreement corrected for chance: κ = (p_o − p_e) / (1 − p_e). p_o is how often the judge and the humans agree; p_e is how often they'd agree by chance if each labelled independently at its own pass rate.\n\nIt matters when one class dominates. With 180 human passes and 20 fails, a judge that passes 198 and fails 2 (both real failures) agrees 91% of the time. But p_e = 0.90 × 0.99 + 0.10 × 0.01 = 0.892, so κ = 0.018 / 0.108 ≈ 0.17: barely better than chance. A judge that passes everything gets κ = 0.\n\nA commonly quoted rough guide calls 0.61–0.80 substantial agreement and above 0.80 almost perfect. I'd also measure kappa between two human labellers on a shared subset: the judge can't be expected to beat the experts' agreement with each other.\n\nKappa is a single number, so I report TPR and TNR alongside it; they show which kind of mistake the judge makes.",
       "checklist": [
         "Chance-corrected agreement formula",
@@ -900,6 +1068,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "For a RAG assistant, which checks would you judge with a reference answer and which without one?",
+      "say": "Correctness needs a reference answer, so I'd check it offline on the golden set. The judge only has to compare two texts, which is easier than knowing whether something's true. Faithfulness, relevance and tone don't need a reference. For faithfulness, the retrieved context is the evidence. Those checks also work on production traffic, where we don't have expected answers. Without a reference or context, a judge tends to pass whatever sounds convincing.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**Reference-based**, on the golden set offline: **correctness**. The judge compares the answer with the expected answer: same key facts, no contradictions, extra correct detail allowed. It's more reliable than asking the judge whether an answer is true, because the judge only compares two texts; it doesn't need to know the domain.\n\n**Reference-free**, offline and on production traffic, where no reference exists:\n\n- **Faithfulness:** is every claim supported by the retrieved context? The context is the evidence.\n- **Answer relevance:** does it address the question?\n- **Tone, safety, policy:** for example no legal advice, escalates refund requests.\n\nWithout a reference or context, a judge checking correctness falls back on plausibility, and fluent, confident wrong answers pass. So correctness needs the reference, and faithfulness needs the context.\n\nIn both cases I keep deterministic parts in code (citation ids exist, format, length) and calibrate each judge against human labels.",
       "checklist": [
         "Correctness judged against a reference, offline",
@@ -922,6 +1097,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Your team's helpfulness judge scores answers 1–5. After a prompt change the average went from 3.6 to 3.8, and your manager wants to announce an improvement. What do you check first?",
+      "say": "I'd check whether 0.2 is bigger than the noise. I'd re-run the judge several times on exactly the same answers and see how much the average moves, then use a paired test to see if the difference is real. Next, I'd see if the new prompt just makes answers longer, because judges often reward length. I'd also ask whether this judge was ever compared with human labels. If not, I'd get an expert to label a sample. Until then, I'd ask my manager to hold the announcement. Longer term, I'd replace the score with pass/fail checks, so we can say something specific, like how many refund answers pass the faithfulness check.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**1. Is 0.2 bigger than the noise?** I'd re-run the judge several times on the *same* outputs and see how much the average moves. Scale judges are inconsistent on middle points, so a change of that size can appear with no change in the product. Then I'd check whether the eval set is big enough for the difference to be real, using a confidence interval or a paired test.\n\n**2. What does the judge reward?** If the new prompt makes answers longer, a length bias could explain the rise. I'd compare average lengths and read a sample of the biggest score gains.\n\n**3. Is the judge trustworthy at all?** Has it ever been compared with human labels? If not, I'd have a domain expert label a sample.\n\n**4. Make the metric actionable.** I'd replace the holistic 1–5 score with binary checks for the failure modes that matter, each with clear definitions, and report pass rates. A statement like \"refund-policy answers passing the faithfulness check went from 78% to 86%\" is something a manager can announce and defend.",
       "checklist": [
         "Re-run on the same outputs to measure noise",
@@ -945,6 +1127,13 @@
       "type": "scenario",
       "prompt": "Your LLM judge says 92% of the support bot's answers pass. The client's QA lead reviewed some herself and says the answers are garbage. What do you do?",
       "context": "If asked: the judge is one prompt, \"Rate the answer's quality and say pass or fail\", from the same model family as the bot. Nobody has compared it with human labels. The QA lead can spare a few hours a week.",
+      "say": "I'd believe her until proven otherwise, because nobody has checked that judge against human labels. It asks one vague question about quality, and it's from the same model family as the bot. I'd ask what garbage means to her, then have her label about 200 real answers with a short reason each. That lets me measure how many bad answers the judge catches, and I'd expect it to miss a lot. Then I'd build one pass/fail judge per problem she named, using her criteria and a different model family. I'd tune on some of her labels and test on the rest. After that, I'd fix the bot, and she'd keep labelling a small monthly sample.",
+      "must": [
+        1,
+        2,
+        4,
+        5
+      ],
       "answer": "**1. Clarify.** What did she look at, and what does \"garbage\" mean to her: wrong facts, missed escalations, tone? What exactly does our judge check? Here it's one prompt, \"rate the quality, pass or fail\", never compared with human labels, from the same model family as the bot.\n\n**2. Assume the judge is the problem until proven otherwise.** An unvalidated judge is an unmeasured instrument. Likely causes: one vague overall-quality criterion, leniency, self-preference for its own family's style, and length or confident-tone bias.\n\n**3. Get human labels.** I'd ask the QA lead (or someone she trusts) to label 200 real answers pass or fail, with a one-line reason each. Error analysis on her reasons gives the real failure modes, for example wrong fees, missed refund escalations, answers to the wrong question.\n\n**4. Measure the judge against her labels.** Say she passes 120 and fails 80. If the judge passed 114 of her passes and 70 of her failures, it reports (114 + 70) / 200 = 92% while the true rate is 60%. TPR is 95%, but TNR is 10 / 80 = 12.5%: it catches almost no failures. Accuracy is only 62%, but even a high accuracy can hide a low TNR when failures are rare, so I report TPR and TNR.\n\n**5. Rebuild the judge.** One binary judge per failure mode she named, explicit pass/fail definitions written with her, few-shot examples from a dev split of her labels, critique before verdict, structured output, a judge from a different model family, pinned version. I iterate on dev and report TPR and TNR once on the held-out test split.\n\n**6. Fix the bot, using the new judges.** Now the failure-mode pass rates point at what to fix: retrieval, the prompt, escalation rules.\n\n**7. Rebuild trust.** I'd show the client the confusion matrix, the agreement on test, and the new pass rates per failure mode, and keep a small monthly sample for her to label so we can see if the judge drifts.",
       "checklist": [
         "Clarifies what she reviewed and what the judge checks",
@@ -973,6 +1162,13 @@
       "level": "L3",
       "type": "question",
       "prompt": "Your rebuilt judge has TPR 0.90 and TNR 0.85 on a test set of 60 passes and 40 failures. It passes 70% of this week's production answers. What's your estimate of the real pass rate, and how sure are you?",
+      "say": "About 73%, but not very precisely. The judge makes two kinds of mistakes: it fails 10% of good answers and passes 15% of bad ones. Correcting the 70% for both gives roughly 73. But those error rates come from only 100 labels, so the real number could plausibly be anywhere from 65 to 83%. It also assumes the judge makes the same mistakes in production as on the test set. To tighten it, I'd label more examples of both kinds.",
+      "must": [
+        2,
+        3,
+        4,
+        6
+      ],
       "answer": "**Correct for the judge's errors.** If the true pass rate is π, the judge's observed rate is TPR × π + (1 − TNR) × (1 − π): it passes 90% of good answers and wrongly passes 15% of bad ones. Solving for π:\n\nπ ≈ (observed + TNR − 1) / (TPR + TNR − 1) = (0.70 + 0.85 − 1) / (0.90 + 0.85 − 1) = 0.55 / 0.75 ≈ **73.3%**.\n\nCheck: 0.90 × 0.733 + 0.15 × 0.267 ≈ 0.66 + 0.04 = 0.70. This is the Rogan–Gladen estimator from epidemiology, where it corrects disease prevalence for an imperfect test.\n\n**How sure:** not very precise.\n\n- TPR and TNR are estimates from 100 labels. TNR = 34/40 has a 95% Wilson interval of roughly 0.71–0.93, which moves the estimate between about 67% and 76%. TPR = 54/60 has roughly 0.80–0.95, which moves it between about 68% and 85%: at a high observed rate the formula is more sensitive to TPR. A bootstrap over the test labels gives a combined range of roughly 65–83%, before counting sampling error in the 70%.\n- It assumes the judge's mistakes in production look like those on the test set. If production has new failure types, TNR may be lower there.\n- The denominator TPR + TNR − 1 is 0.75 here, which is healthy. For a judge close to chance it approaches 0 and the estimate becomes unstable: with TPR 0.95, an observed 92% gives 60% at TNR 0.125 but 40% at TNR 0.10.\n\n**What I'd report:** \"About 73%, plausibly 65–83%, based on a judge with TPR 0.90 and TNR 0.85 on 100 held-out labels.\" To tighten it, I'd label more test examples of both kinds: more passes narrow TPR, which drives most of the range here, and more failures narrow TNR.",
       "checklist": [
         "Observed = TPR·π + (1 − TNR)(1 − π)",
@@ -995,6 +1191,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "A pairwise judge says the new prompt beats the old one 58% of the time on your 100-question set. The PM wants to ship. What do you check before agreeing?",
+      "say": "I'd ask how the 58% was counted. Was each pair judged in both orders, and are ties included? If it's 46 wins, 30 losses and 24 ties, that's suggestive, but it could still be chance, so I'd want more questions. Then I'd check whether the new prompt just writes longer answers, since judges often like those. I'd also have an expert compare 30 to 50 pairs without knowing which is which. And better doesn't mean good enough, so both versions still need to pass faithfulness and safety checks. If all that holds, I'd agree to ship, starting with a canary or an A/B test.",
+      "must": [
+        0,
+        3,
+        4,
+        5
+      ],
       "answer": "**1. How was 58% computed?** Was each pair judged in both orders? If only one order was used with the new version always in one slot, position bias alone could produce this. Say the counts are 46 new wins, 30 old wins and 24 ties after both orders: 58% is ties counted as half; over decisive pairs it's 46 / 76 = 60.5%. 24 ties out of 100 also tells me the judge often can't separate the two.\n\n**2. Is it more than noise?** Under no real difference, each decisive pair is a coin flip. A sign test on 46 of 76 gives a two-sided p ≈ 0.085: suggestive, not convincing at the usual 0.05 level. If the same proportions held on twice as many questions (92 vs 60), p would be about 0.012, so more questions would settle it.\n\n**3. Is the judge rewarding the right thing?**\n\n- **Length:** does the new prompt produce longer answers? Compare average length and check wins on pairs of similar length.\n- **Self-preference:** irrelevant if both versions use the same generator model, but if the change also switched models, the judge's own family may be favoured.\n- **Calibration:** has the pairwise judge been checked against human preferences? I'd have a domain expert compare 30–50 pairs blind and see how often the judge agrees.\n\n**4. Better isn't good enough.** Pairwise says which is better, not whether either passes. I'd run the pointwise must-have checks (faithfulness, safety, format) on both. A version that wins 60% but fails safety on three questions doesn't ship.\n\n**5. Decision.** Ship if: both orders were used, the win holds on a bigger set, it isn't explained by length, the blind human sample agrees, and must-have pass rates didn't drop. Then confirm online with a canary or A/B test.",
       "checklist": [
         "Both orders; counts of wins, losses and ties",
@@ -1019,6 +1222,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "You switched the generator from model family X to family Y for latency. Your faithfulness judge, a family-X model, dropped from 88% to 79% pass. The client's reviewers spot-checked and see no difference. What's going on?",
+      "say": "It could be the judge or a real drop, and I wouldn't assume either. A judge from family X may prefer its own family's answers, or it may be reacting to style instead of checking facts. But a small spot check can also miss a real problem. So I'd have an expert label about 100 answers from each model, without knowing which wrote them. If the judge fails more of the new model's good answers, it's the judge. If the expert fails more of them too, the drop is real. For a biased judge, I'd move to a third model family. And I'd recalibrate the judge every time we change the generator.",
+      "must": [
+        1,
+        2,
+        3,
+        5
+      ],
       "answer": "**1. Clarify.** Same eval set and retrieval, only the generator changed? How many answers did the reviewers check, and were they blind to which model wrote them? Do Y's answers differ in style: length, format, hedging, citation style?\n\n**2. Hypotheses:**\n\n- **Self-preference:** the family-X judge prefers its own family's outputs, so it fails some good family-Y answers.\n- **Style sensitivity:** Y phrases or formats things differently, and the judge's criteria reward X's style rather than checking claims against the context.\n- **A real regression** that a small, unblinded spot check missed.\n\n**3. Test.** A domain expert labels a blind sample, say 100 answers from each generator, on the same faithfulness criterion. Then I measure judge agreement **separately per generator**:\n\n- If TNR is similar but TPR is clearly lower on Y (the judge fails Y answers the expert passed), the judge is biased against Y.\n- If the expert also fails more Y answers, the drop is real.\n\nI'd also re-judge both sets with a judge from a third family and read every disagreement: the critiques show whether the judge is reacting to style or to unsupported claims.\n\n**4. Fix.**\n\n- If it's the judge: switch to a judge from a family not under comparison, or a panel from several families; tighten the criteria to \"every claim about fees, dates and limits is in the context; style doesn't matter\"; recalibrate on labels from both generators.\n- If it's real: error analysis on Y's failures, then prompt changes for Y, and re-measure.\n\n**5. Prevent.** Any time the generator changes, I recalibrate the judge on outputs from the new generator before trusting its scores, and I keep the judge from a family we're unlikely to ship as the generator.",
       "checklist": [
         "Clarifies what changed and how reviewers checked",
@@ -1041,6 +1251,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "Your judge model's provider retired the version you pinned. On the replacement version, last release's outputs pass 6 points higher. How do you handle the switch?",
+      "say": "The outputs are the same, so those 6 points come from the judge, not the product. Before switching, I'd run the new version on our held-out human labels and compare it with the old one. Either it's more lenient and misses failures, or the old one was too strict on good answers. I'd read the cases where they disagree to see which. If it needs adjusting, I'd tune the prompt on the development labels only. Then I'd re-score the last release with the new judge, so the next comparison is fair, and mark the change on the dashboard. I'd also pin the new version and store it with every score.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "**1. Nothing about the product changed, so the 6 points are the judge.** The new version is a different instrument. Comparing its numbers with the old judge's history would show a fake improvement.\n\n**2. Recalibrate before switching.** I re-run the new judge version, with the same prompt, on the held-out test split of our human labels and compare TPR and TNR with the old version's. A higher pass rate means either the new version is more lenient (TNR drops: it misses failures the old one caught) or the old one was too strict (TPR rises: it stops failing good answers). The human labels tell me which.\n\n**3. Read the disagreements.** I run both versions on the same outputs and read where they disagree, checking each against the human label where there is one. That tells me whether the new judge is better, more lenient, or reacting to something like length.\n\n**4. Re-tune on dev if needed.** Adjust the criteria or few-shot examples using the dev split only, then measure once on test. I don't switch until TPR and TNR are at least as good as before.\n\n**5. Re-baseline.** Re-score the last release's outputs with the new judge so the next release is compared like for like, and mark the switch in the dashboards so nobody reads the step as a quality change.\n\n**6. Prevent surprises.** Pin the new dated version, store the judge model and prompt version with every score, and track the deprecation dates of the judge models we use. A judge change gets the same review as a product change.\n\nIf both versions are available during an overlap period, I run them side by side on live traffic before cutting over.",
       "checklist": [
         "Pass-rate jump attributed to the judge, not the product",
@@ -1063,6 +1280,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between precision@k, recall@k and hit rate@k for a retriever?",
+      "say": "Precision@k is how much of what I returned is relevant. Recall@k is how much of the relevant material I found. Hit rate just asks whether at least one relevant result showed up. Say a query has 4 relevant chunks and 3 are in my top 5. Precision is 3 out of 5, recall is 3 out of 4, and it's a hit. If there's only one relevant chunk per question, recall and hit rate are the same number.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "All three are computed per query on the top k results, then averaged over the eval set.\n\n- **precision@k:** relevant results in the top k ÷ k. How much of what I return is useful.\n- **recall@k:** relevant results in the top k ÷ all relevant results for that query. How much of what exists I found.\n- **hit rate@k:** 1 if at least one relevant result is in the top k, otherwise 0.\n\nExample: a query has 4 relevant chunks and 3 of them are in my top 5. precision@5 = 3/5 = 0.6, recall@5 = 3/4 = 0.75, hit rate@5 = 1.\n\nWith exactly one relevant chunk per question, recall@k and hit rate@k are the same number, so teams often use the names interchangeably. With several they differ, so I say which I'm reporting.",
       "checklist": [
         "Per query, then averaged",
@@ -1214,6 +1438,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What would you measure to evaluate a tool-using agent?",
+      "say": "I'd look at the outcome and the process. For the outcome, did it actually reach the right end state? Say, the refund exists with the right amount and nothing else changed, ideally checked in code. For the process, were the steps sensible, and did it pick the right tools with the right arguments? I'd also track cost per successful task. Agents vary between runs, so I'd run each task several times in a sandbox rather than trust one lucky run.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "Two things: the **outcome** and the **process**.\n\n- **Task success:** did it reach the required end state? Ideally checked in code: the refund record exists with the right amount, the ticket is closed, nothing else changed.\n- **Trajectory:** were the steps sensible? Required steps present, in a safe order, no unnecessary or repeated calls.\n- **Tool-call accuracy:** for each call, the right tool, the right argument values, and a schema-valid call.\n- **Efficiency:** steps, tokens, latency and cost per **successful** task.\n\nAgents are non-deterministic, so I run each task several times against mocked or sandboxed tools and report success across runs, not one lucky run.",
       "checklist": [
         "Outcome and process",
@@ -1268,6 +1499,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain nDCG. How is it computed, and why is it normalised?",
+      "say": "It scores how well a ranked list is ordered. Each result gets points for how relevant it is, and those points count for less further down, using a log discount. You add them up, then divide by the score of the perfect ordering, which gives a number from 0 to 1. That last step is the normalising. Without it, queries with lots of relevant chunks would dominate the average. I'd use it when the whole order matters.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "nDCG, normalised discounted cumulative gain, scores the **order** of a ranked list, with graded relevance.\n\n1. **Gain:** each result gets a gain from its relevance grade, for example 3 = fully answers, 0 = irrelevant. A common variant uses 2^grade − 1 to reward highly relevant results more.\n2. **Discount:** the gain at rank i is divided by log2(i + 1): rank 1 by 1, rank 2 by 1.585, rank 3 by 2. Lower positions count less, because the reader, or the model, pays less attention to them.\n3. **DCG@k** is the sum over the top k.\n4. **Normalise:** divide by the **ideal DCG@k**, the DCG of all the query's judged relevant results sorted best first. That gives 0 to 1.\n\nNormalising matters because raw DCG depends on how many relevant results a query has: a query with five relevant chunks can reach a higher DCG than one with a single chunk. Without it, the average would be dominated by queries with many relevant chunks.\n\nSmall example, binary relevance, two relevant chunks found at ranks 1 and 3: DCG = 1 + 1/2 = 1.5; ideal (ranks 1 and 2) = 1 + 0.631 = 1.631; nDCG = 0.92. If they sat at ranks 2 and 3 instead it would be 0.69, with the same recall.\n\nI use it when I have graded labels or when the order of the whole top k matters, not just the first hit.",
       "checklist": [
         "Gain from relevance grade",
@@ -1290,6 +1528,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Which retrieval metric would you report for a policy FAQ bot, and which for a research assistant whose answers combine several documents?",
+      "say": "For the FAQ bot, each question usually needs one chunk, so I'd report hit rate at the number of chunks I actually put in the prompt, plus MRR to see how near the top it lands. For the research assistant, hit rate is misleading, because finding one of four needed chunks still counts as a hit. There I'd use recall@k, and nDCG if I have graded labels. I'd watch precision too, since extra noise can distract the model.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "It depends on how many chunks a good answer needs and whether their order matters.\n\n**Policy FAQ bot.** Each question is usually answered by one chunk. I'd report **hit rate@k (= recall@k here) at the k I put in the prompt**, say 5, and **MRR**, because the model reads the top of the context first and a smaller k later depends on the chunk being near the top. Precision matters less with one relevant chunk: at best 1/5.\n\n**Research assistant.** An answer needs several pieces from different documents. Hit rate is misleading: finding 1 of 4 needed chunks is a \"hit\". I'd report **recall@k**, so missing pieces show up, and **nDCG@k** if I have graded labels, since some sources matter more than others. Because the token budget is larger and noisy context distracts the model, I'd also watch **precision@k**.\n\nIn both cases I measure at the depth each stage uses: recall@50 for the candidates a reranker sees, recall@5 or MRR for what reaches the prompt. And I slice by query type, since one average hides a weak slice such as exact IDs or tables.",
       "checklist": [
         "One relevant chunk: hit rate and MRR",
@@ -1312,6 +1557,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you aggregate recall@k across an eval set, and why does the method matter?",
+      "say": "I work out recall for each query, then take the average, so each question counts once. The alternative is pooling all the chunks together, but then queries with lots of relevant chunks dominate. For example, if I find 1 of 1 for one query and 2 of 10 for another, the per-query average is 60%, but pooled it's 27%. I also keep the individual scores, to compare versions question by question, and I stick to one method between runs.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "I compute recall@k **per query** and take the mean, so each question counts once.\n\nThe alternative is pooling: total relevant chunks found across all queries ÷ total relevant chunks. That lets queries with many relevant chunks dominate. Example: query A has 1 relevant chunk and I find it; query B has 10 and I find 2. Per query: (1.0 + 0.2) ÷ 2 = 0.60. Pooled: 3 ÷ 11 = 0.27. Same results, very different story. Per-query averaging matches what users experience, one question at a time.\n\nTwo more things I do with the per-query scores:\n\n- **Slice** by query type: exact IDs, tables, paraphrased questions, multi-part. A 3-point overall gain can hide a 10-point loss on ID lookups.\n- **Keep the per-query scores**, not just the mean, so I can compare two pipelines on the same questions, list the queries that got worse, and estimate how noisy the difference is. With 100 single-label queries, one query is one point of recall.\n\nWhatever I choose, I keep it fixed between runs, because a change of aggregation looks like a change of quality.",
       "checklist": [
         "Per-query then mean",
@@ -1333,6 +1585,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "After the client added 2,000 new documents, nDCG@10 on the retrieval eval dropped from 0.71 to 0.64. Nobody changed the retriever. What's going on?",
+      "say": "I'd suspect the labels before the retriever. Our test set was labelled against the old documents, and nDCG treats anything unlabelled as irrelevant. So a new document that's perfectly good still pulls the score down. I'd take the queries that dropped and read which new documents are in their top 10. If they're relevant, I'd label them and re-score. If they're duplicates or newer versions of old policies, that's an ingestion problem. If they're really off-topic, then it's retrieval, and I'd look at filters or reranking. I'd also check recall. If we still find the chunks we labelled, it's mostly ordering or labelling. After that, I'd re-check labels whenever the documents change.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "**1. Suspect the labels before the retriever.** The golden set was judged against the old corpus. Any metric that counts unjudged documents as irrelevant (nDCG, precision, MRR) drops when new, unlabelled documents start ranking high, even if they're perfectly relevant. One unjudged but relevant chunk at rank 1 pushes the labelled one to rank 2, and a single-relevant query's nDCG falls from 1.0 to 0.63.\n\n**2. Check.** I'd take the queries whose score dropped and list which new documents now sit in their top 10. Then I read a sample: are they relevant (labels are stale), near-duplicates of old documents (an ingestion problem), or genuinely off-topic noise (a real retrieval regression)?\n\n**3. Act on what I find.**\n- **Relevant new documents:** judge them and add them to the labels, then re-score. The drop may disappear.\n- **Duplicates or new versions of old policies:** fix de-duplication and versioning, so outdated copies don't compete.\n- **Real noise:** the new documents may use vocabulary that matches many queries. That is a retrieval issue: metadata filters, reranking or tuned hybrid weights, measured on the updated labels.\n\n**4. Prevent it.** Label against the evidence (document and span), re-check labels when the corpus changes, and track recall alongside nDCG: if recall of the labelled chunks is unchanged, the drop is mostly ordering or labelling, not lost answers.",
       "checklist": [
         "Unjudged documents count as irrelevant",
@@ -1355,6 +1614,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain context precision and context recall. What does each tell you, and what does each need?",
+      "say": "Precision asks how much of the retrieved context is actually relevant. Some tools, like RAGAS, also reward having the relevant chunks near the top. It needs a relevance judgement for each chunk, from labels or an LLM judge. Recall asks whether everything we needed is there. You split a reference answer into claims and see how many the context supports, so it needs that reference. Low recall means fix retrieval. Low precision means there's noise, so rerank or fetch fewer.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "Both score the retrieved context, from opposite sides.\n\n**Context precision: is the context mostly signal?** Plainly, it's the share of retrieved chunks that are relevant. The rank-aware version, the one RAGAS uses, averages precision at each position that holds a relevant chunk, so relevant chunks ranked first score higher. With four chunks and two relevant, relevant at ranks 1 and 3 gives (1/1 + 2/3) ÷ 2 = 0.83; at ranks 3 and 4 it's 0.42, though the plain share is 0.5 both times. It needs a relevance judgement for each chunk, from labels or from an LLM judge.\n\n**Context recall: is everything needed there?** Split the reference answer into claims and count how many the context supports. A 3-claim reference with 2 supported gives 0.67. It **needs a reference answer**.\n\n**Reading them:**\n- Low recall: the answer can't be complete or grounded; fix retrieval (or chunking, or parsing).\n- Good recall, low precision: the facts are there but buried in noise. That costs tokens and can distract the model, so reranking or a smaller k helps.\n\nBoth are usually LLM-judged, so I check the judge on a labelled sample, and I don't compare scores across tools, since their definitions differ.",
       "checklist": [
         "Precision: share relevant, rank-aware variant",
@@ -1378,6 +1644,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What does answer relevance measure, how is it usually scored, and what can it miss?",
+      "say": "It measures whether the answer addresses the question that was asked. It doesn't check whether it's true. You can have an LLM judge score it, or do what RAGAS does: generate questions the answer would fit, and see how similar they are to the real one. What it misses is answers that are on topic but wrong. Saying refunds take 3 days is relevant even if the policy says 10. So I'd read it next to faithfulness and correctness.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "It measures whether the answer **addresses the question that was asked**: directly, completely, without wandering off or padding. It doesn't check facts or grounding.\n\n**Scoring.** Either an LLM judge rates it against a rubric, or the RAGAS-style method works backwards: an LLM writes a few questions that the answer would answer, and the score is the average embedding similarity between those generated questions and the real one. An answer about shipping times, given to a refund question, generates shipping questions and scores low.\n\n**What it misses:**\n- **Wrong but on-topic answers.** \"Refunds take 3 days\" is perfectly relevant to \"how long do refunds take?\" even if the policy says 10. Correctness and faithfulness cover that.\n- **Refusals and hedges** score low, which is right for answerable questions but wrong for questions the bot should refuse. I score out-of-scope questions separately, on whether it refused.\n- The embedding variant depends on the embedding model and on how the generated questions are phrased, so it moves a little between runs and judge versions.\n\nSo it's one of four signals: I read it next to faithfulness, correctness and refusal rate.",
       "checklist": [
         "Addresses the question asked",
@@ -1401,6 +1674,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "A new prompt raised faithfulness from 0.82 to 0.95. The client says the bot has become less useful. How do you explain it, and what do you check?",
+      "say": "The bot probably got cautious. A refusal or a vague answer makes no unsupported claims, so it still counts as faithful. The score can go up just because the bot says less. I'd run both prompts on the same questions and compare how often each refuses something it could have answered. I'd also compare correctness and relevance, then read 20 or 30 pairs side by side. If that's it, I'd rewrite the instruction so it refuses only when the context doesn't have the answer, and otherwise answers fully. I'd accept the new version only if faithfulness stays high and the answer rate and correctness hold up too.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "**Likely cause:** the prompt made the bot cautious. A refusal or a vague answer makes no unsupported claims, so it scores as faithful. Faithfulness can rise because the bot says less, not because it got better.\n\n**What I check, on the same golden set, old prompt against new:**\n- **Refusal rate on answerable questions.** If it rose from, say, 4% to 15%, that's the explanation.\n- **Answer relevance:** hedged, partial answers score lower.\n- **Answer correctness and completeness** against reference answers: are answers shorter and missing parts?\n- **Claims per answer:** a big drop means the answers simply say less.\n- Refusals on the **out-of-scope** questions, which should still refuse.\n\nThen I read 20–30 pairs side by side, old and new, to confirm what the numbers suggest.\n\n**Fix.** Keep the grounding instruction but make refusal explicit and narrow: refuse only when the context doesn't contain the answer, otherwise answer fully with citations. Re-run and accept the prompt only if faithfulness stays high **and** the answer rate on answerable questions and correctness hold.\n\nThe general lesson I'd tell the client: faithfulness is never reported alone; it's always next to refusal rate and correctness.",
       "checklist": [
         "Refusals score as faithful",
@@ -1422,6 +1702,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You have a new RAG project with no reference answers yet. Which RAG metrics can you run, and what can't you see?",
+      "say": "I can run faithfulness and answer relevance straight away, because they only need the question, the context and the answer. An LLM judge can also score whether each chunk is relevant. These work on live traffic too. What I can't see is correctness. An answer based on an outdated document would look perfect. I also can't tell if retrieval missed something. So I'd start a golden set now, with 50 to 100 real questions and answers reviewed by the client's expert.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "**What I can run now**, because these need only the question, context and answer:\n\n- **Faithfulness:** share of the answer's claims supported by the context. Catches hallucination relative to the context.\n- **Answer relevance:** does the answer address the question.\n- **Context precision**, with an LLM judge deciding each chunk's relevance instead of labels.\n- **Refusal rate**, by checking for the fallback phrase.\n\nThese also work on sampled live traffic, which is a real advantage.\n\n**What I can't see:**\n- **Correctness.** A faithful, relevant answer built on an outdated document looks perfect.\n- **Context recall.** I can't tell whether the context is missing something the answer needed, so incomplete answers pass.\n- **Retrieval recall@k**, which needs relevance labels.\n\n**What I'd do.** Start with the reference-free metrics, and immediately begin a golden set: 50–100 real questions with reference answers and source spans, written or reviewed by the client's domain expert. Synthetic questions generated from the documents can fill gaps, if a person reviews them. Once it exists I add context recall, correctness and recall@k.",
       "checklist": [
         "Faithfulness and answer relevance need no reference",
@@ -1444,6 +1731,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your agent succeeds on a task 80% of the time. Why isn't one success rate enough, and what would you report?",
+      "say": "Because 80% means different things depending on how it's used. If someone can retry, the chance that at least one of three runs works is about 99%. If it runs unattended and all three have to work, it's only about 51%. That's assuming the runs are independent, which they aren't fully, so I'd measure it. I'd report success over about five runs per task, and the spread, because some tasks may work every time and others not at all.",
+      "must": [
+        2,
+        3,
+        4,
+        5
+      ],
       "answer": "Because a person using it and an automated pipeline experience that 80% very differently.\n\n- **pass@k:** at least one of k runs succeeds. Relevant when someone can retry or pick the best attempt.\n- **pass^k:** all k runs succeed. Relevant when the agent runs unattended on every request.\n\nIf runs succeed independently with p = 0.8: pass@3 = 1 − 0.2³ = 0.992, but pass^3 = 0.8³ = 0.512. So \"80%\" looks almost perfect with retries, and fails at least once in three runs about half the time when it must work every time.\n\n**What I'd report:**\n- the per-task success rate over, say, 5 runs each, averaged over tasks;\n- pass^k for the tasks that run unattended, or the share of tasks that succeeded on every run;\n- the spread across tasks: 80% overall can mean every task at 80%, or some at 100% and some at 0%, which needs a different fix.\n\nReal runs aren't fully independent, which is why I measure pass^k from repeated runs instead of computing it from the average.",
       "checklist": [
         "pass@k: any of k succeeds",
@@ -1466,6 +1760,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you evaluate an agent's trajectory, and when is exact matching against a reference trajectory the wrong choice?",
+      "say": "I look at the steps it took, because an agent can succeed in a bad way, like issuing a refund before checking the order. I check that required steps happened in a safe order, and look for unnecessary or repeated calls. Exact matching is wrong when several paths are valid, because it fails good runs. I'd keep it for fixed sequences, like a compliance flow. Otherwise I check required steps and add hard rules for forbidden ones.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "The trajectory is the ordered list of tool calls, their arguments and results, and the final answer. I evaluate it because a run can succeed by a bad path: a refund issued before checking the order, or twelve calls where three would do.\n\n**Checks I run on each trajectory:**\n- required steps present, such as verifying the customer before any account change;\n- order: no action before the check it depends on;\n- unnecessary calls, and repeats with identical arguments, which signal loops;\n- step count against the reference.\n\n**Matching modes:**\n- **exact:** same calls, same order;\n- **in order:** the reference calls appear in order, extra calls allowed;\n- **any order:** all reference calls appear;\n- **rubric judge:** an LLM reads the trajectory against written criteria.\n\n**Exact match is wrong** when several paths are valid: looking up the order and the policy in either order, or one extra harmless read. It fails good runs and teaches the team to overfit the agent to one path. I use it only where the sequence is mandated, such as a compliance flow. Elsewhere I use in-order or any-order checks for the required steps, plus hard rules for the forbidden ones.",
       "checklist": [
         "Successful runs can take bad paths",
@@ -1486,6 +1787,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "A prompt change raises your agent's task success from 70% to 74%, but average tokens per run go from 6,000 to 9,000. Do you ship it?",
+      "say": "Not straight away. I'd look at the cost per successful task. The old prompt works out to about 8,600 tokens per success and the new one about 12,200, so it's roughly 42% more. Then I'd check whether the 4 points are real. On 100 tasks that's only four tasks, so I'd run each one several times with both prompts. I'd also read the traces to see where the extra tokens go. If it's repeated calls, I may be able to keep the gain and cut the cost. If the gain holds and the failures it fixes were expensive, like escalations to a human, I'd ship it, as long as it isn't too slow.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "I'd compare **cost per successful task**, not success alone, then decide on the client's priorities.\n\n- Old: 6,000 ÷ 0.70 ≈ 8,571 tokens per successful task.\n- New: 9,000 ÷ 0.74 ≈ 12,162, about 42% more.\n\n**Is the 4-point gain real?** On 100 tasks it's 4 tasks, which could easily be run-to-run noise for a non-deterministic agent. I'd run each task several times with both prompts and compare per task.\n\n**Where did the tokens go?** I'd read trajectories: more steps, longer reasoning, repeated calls? If the gain comes with loops or redundant calls, I can often keep the gain and cut the cost, for example with a step limit or by fixing the tool description that caused the repeats.\n\n**Decide.** If the gain holds on repeated runs and the failures it fixes matter (a task that used to escalate to a human costs far more than 3,000 tokens), I'd ship it. If the gain is noise or on low-value tasks, I wouldn't. Latency matters too: more steps usually means slower answers.",
       "checklist": [
         "Cost per successful task formula",
@@ -1507,6 +1815,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your agent takes real actions: it creates tickets and issues refunds. How do you check task success in an eval?",
+      "say": "I'd run it in a sandbox, never production, with fake orders and a fresh setup for each case. Then I'd check the end state in code. For a refund, is there one record for the right order and amount, and did nothing else change? I wouldn't trust the agent's final message, because it can claim false success. Some things are hard failures even if the task completes, like refunding above the limit without confirmation. And I'd run each case several times.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "**Run it against a test environment, never production.** Tools point at a sandbox or at mocks backed by fixed test data: a fake orders table with known orders, a ticketing stub that records calls. Each eval case sets that state up fresh.\n\n**Define success as an end state and check it in code.** For \"refund order A123\": a refund record exists for A123, the amount is 499, the order status is \"refunded\", and nothing else changed: no second refund, no other order touched. Checking state is more reliable than reading the agent's final message, which can claim success it didn't achieve.\n\n**Add forbidden outcomes.** No refund above the limit without a confirmation step, no data from another customer. These are hard failures even if the task completes.\n\n**Use a judge only where needed.** If part of the outcome is open text, like the message to the customer, a rubric judge scores it, checked against human labels.\n\n**Repeat runs.** Several runs per case, reporting the success rate and how many cases passed on every run.\n\nThen I add trajectory and tool-call checks to explain *why* failures happen.",
       "checklist": [
         "Sandbox or mocks with fixed data",
@@ -1530,6 +1845,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is RAGAS, and what would you use it for?",
+      "say": "It's an open-source Python library for evaluating RAG systems. You give it the question, the retrieved context, the answer, and sometimes a reference answer, and it scores things like faithfulness, answer relevancy, context precision and context recall. I'd use it to get those standard scores on my own pipeline's outputs, or to generate some first test questions. Most of the metrics use an LLM as the judge, so I'd check a sample against human labels and pin the versions.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "RAGAS is an open-source Python library for evaluating RAG pipelines. It implements the standard RAG metrics: **faithfulness**, **answer relevancy**, **context precision** and **context recall**, among others. Per sample I give it the question, retrieved contexts, answer and, for metrics like context recall, a reference answer; it returns 0–1 scores per sample and averages.\n\nMost metrics are LLM-based: for faithfulness, a judge splits the answer into claims and checks each against the context. It can also **generate synthetic test questions** from my documents to bootstrap a golden set, which a person should review.\n\nI'd use it for standard RAG scores on my own pipeline's logged outputs. Since the scores come from a judge, I'd check them against human labels on a sample and pin the judge model and library version.",
       "checklist": [
         "Open-source Python library for RAG evaluation",
@@ -1586,6 +1908,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is G-Eval in DeepEval, and when would you use it?",
+      "say": "It's DeepEval's custom LLM judge. You write your criteria in plain English, the judge model turns them into evaluation steps, and it scores the output from 0 to 1. You set the pass mark. I'd use it for client-specific rules that built-in metrics don't cover, like tone or a required disclaimer. It's still an LLM judge, though, so I'd compare it with human labels first and tighten the wording where they disagree.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "G-Eval is DeepEval's custom LLM-judge metric. Instead of a fixed built-in metric, I write the **criteria in plain English**, for example \"the answer states the refund window and cites the policy section\". A judge model turns the criteria into evaluation steps and scores the output from 0 to 1, and as with other DeepEval metrics I set a pass threshold. The name comes from the G-Eval method in published research on LLM-based evaluation.\n\nI'd use it for **client-specific quality rules** that no built-in metric covers: tone, required disclaimers, format, completeness against a checklist.\n\nBecause it's an LLM judge with criteria I wrote, I'd check its verdicts against human labels on a sample before trusting it, and tighten the wording of the criteria where it disagrees.",
       "checklist": [
         "Custom metric from plain-English criteria",
@@ -1606,7 +1935,14 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is Promptfoo, and when would you pick it?",
-      "answer": "Promptfoo is an open-source command-line tool for testing prompts and models. I write a **YAML config** with the prompts, the providers (models, or my own app through a script or HTTP endpoint) and test cases, each with variables and **assertions**. It runs every prompt × model × test combination and shows results side by side in a web viewer.\n\nAssertions are deterministic, like `contains`, `regex` or `is-json`, or model-graded, like `llm-rubric`; it can also check latency and cost. A **red-teaming** mode generates adversarial inputs such as prompt injections.\n\nI'd pick it to **compare prompts or models**, say whether a cheaper model passes the same tests, and for prompt regression tests in CI written as config non-Python colleagues can edit. For detailed RAG metrics over logged traces I'd use RAGAS or DeepEval.",
+      "say": "Promptfoo is an open-source command-line tool for testing prompts and models. You write a YAML file with your prompts, models and test cases, and it runs all the combinations and shows them side by side. Checks can be simple, like whether the output is valid JSON, or graded by an LLM. I'd pick it to see if a cheaper model passes the same tests, or to run prompt tests in CI. It can also do red-teaming, like trying prompt injections.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
+      "answer": "Promptfoo is an open-source command-line tool for testing prompts and models. OpenAI bought it in 2026, but it's still MIT-licensed and works with other providers' models. I write a **YAML config** with the prompts, the providers (models, or my own app through a script or HTTP endpoint) and test cases, each with variables and **assertions**. It runs every prompt × model × test combination and shows results side by side in a web viewer.\n\nAssertions are deterministic, like `contains`, `regex` or `is-json`, or model-graded, like `llm-rubric`; it can also check latency and cost. A **red-teaming** mode generates adversarial inputs such as prompt injections.\n\nI'd pick it to **compare prompts or models**, say whether a cheaper model passes the same tests, and for prompt regression tests in CI written as config non-Python colleagues can edit. For detailed RAG metrics over logged traces I'd use RAGAS or DeepEval.",
       "checklist": [
         "Open-source CLI tool",
         "YAML config: prompts, providers, tests",
@@ -1628,6 +1964,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "RAGAS reports faithfulness 0.91 for your bot. Can you tell the client their bot is 91% faithful?",
+      "say": "Not yet. That number comes from an LLM judge, and the judge can be wrong. First I'd have a person label 50 to 100 answers and see how often the judge agrees, especially when it says something is unsupported. I'd also show refusals and correctness next to it, because refusing a lot pushes faithfulness up. Then I'd tell the client what it really means: on our test questions, about this share of claims was supported, with some margin of error.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "Not yet. That number is an **LLM judge's** output: a model split the answers into claims and decided which the context supports. It can be wrong, and it depends on the judge model, its prompt and the library version.\n\nBefore reporting it I'd:\n- **Calibrate:** a person labels claim support on a sample, say 50–100 answers, and I measure how often the judge agrees, especially on \"unsupported\" verdicts.\n- **Pin** the judge model and library version, so later runs are comparable.\n- **State the uncertainty:** the eval set is a sample, so the score has a confidence interval.\n- **Report refusal rate and correctness alongside**, since refusing a lot inflates faithfulness.\n\nThen I'd report it precisely: on our question set, this share of claims was supported by the retrieved sources, by a judge that agrees with our reviewers this often.",
       "checklist": [
         "LLM-judge output, can be wrong",
@@ -1681,6 +2024,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "RAGAS, DeepEval and Promptfoo overlap. How would you choose between them for a client's RAG assistant?",
+      "say": "It depends on the job. For standard RAG scores on logged outputs, I'd pick RAGAS. If I want evals that run like pytest tests in CI, DeepEval. For comparing prompts or models side by side, or red-teaming before launch, Promptfoo. You can combine them. What matters more is a good golden set and a judge you've checked against people. And I wouldn't compare scores between tools, because metrics with the same name can be defined differently.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "By what I need to do and how the team works:\n\n| Need | My pick |\n|---|---|\n| Standard RAG scores (faithfulness, context precision/recall) on logged outputs, from Python or a notebook | **RAGAS** |\n| Evals as pytest tests with per-case pass/fail in CI, plus custom criteria via G-Eval | **DeepEval** |\n| Comparing prompts or models side by side, YAML tests, red-teaming before launch | **Promptfoo** |\n\nThey aren't exclusive: I might use RAGAS or DeepEval for RAG metrics and Promptfoo for prompt or model comparisons.\n\nWhichever I pick, the important parts don't come from the tool: a good golden set, judges checked against human labels, pinned judge models and versions, and the same set run before and after each change. Their metric definitions also differ, so I'd never compare a RAGAS score with a DeepEval score of the same name.",
       "checklist": [
         "RAGAS for standard RAG metrics",
@@ -1703,6 +2053,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is an eval regression gate in CI, and which changes should trigger it?",
+      "say": "It's like unit tests, but for answer quality. When someone opens a change, we run the app on a fixed golden set, and the merge is blocked if the score falls below a floor or drops too far from the main branch. It should run for anything that can change the output, not just code. So prompts, the model, retrieval settings, document parsing, tool definitions, even library upgrades. That's easier if prompts and config live in the repo.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "It's an automated eval run that a change must pass before it merges or ships, like unit tests but with scores. It runs the app on a fixed golden set, scores the outputs, and blocks the merge if a score falls below a floor or drops by more than a set tolerance from the main branch's baseline.\n\nIt should trigger on anything that can change outputs, not just code: prompt edits, the model name or parameters, retrieval settings such as chunking, embedding model, top-k or reranker, parser and ingestion changes, tool definitions, and dependency upgrades in the lockfile. Keeping prompts and config as files in the repo makes those changes visible in the diff, so CI can detect them.",
       "checklist": [
         "Automated eval that blocks a merge or release",
@@ -1874,6 +2231,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between offline and online evaluation, and why do you need both?",
+      "say": "Offline means running a fixed test set, with reference answers, before release. Online means scoring real traffic after release, usually without references, using judges, code checks and user signals. You need both because they miss different things. Offline catches known failures before users see them, but the set can go stale. Online shows what users really do, but it's noisy, and by then someone has already hit the problem. So failures from production go back into the test set.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "Offline evaluation runs a fixed golden set with reference answers before release. It's repeatable and catches regressions on known cases, but it's only as good as the set: it goes stale, may not match real traffic, and prompts can be overfitted to it.\n\nOnline evaluation scores live traffic after release. There are no references, so it uses reference-free judges, code checks and user signals. It sees real usage and drift, but it's noisy and finds problems only after users have met them.\n\nOffline stops known failures from shipping; online finds the ones nobody wrote a test for. Failures found online go back into the golden set, so the next release is gated on them.",
       "checklist": [
         "Offline: fixed set with references, before release",
@@ -1896,6 +2260,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "What are shadow deployment and canary release, and how do they differ from an A/B test?",
+      "say": "In a shadow deployment, the new version gets a copy of real traffic, but users never see its answers. That safely checks errors, speed and cost, as long as tools with side effects are switched off. A canary gives the new version to a small share of real users while you watch for problems, then ramp up. Both are mainly about safety. An A/B test splits users randomly, with enough of them to tell whether the new version is actually better.",
+      "must": [
+        0,
+        2,
+        4
+      ],
       "answer": "In a **shadow deployment** the new version gets a copy of live traffic, but its outputs are only logged, never shown. It reveals crashes, latency and cost on real inputs, and lets me compare outputs offline with a judge or people, at no risk to users. It doubles the LLM calls, and any tool with side effects, like sending email, must be disabled in the shadow copy.\n\nIn a **canary release** a small share of real traffic gets the new version while I watch errors, latency and guardrails, then ramp up. It's about safety; it's usually too small to prove a quality improvement.\n\nAn **A/B test** is a randomised split sized to compare a pre-chosen metric statistically. It answers \"is it better?\".",
       "checklist": [
         "Shadow: copy of traffic, outputs never shown",
@@ -1915,6 +2285,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What implicit feedback signals would you collect for a chat assistant, and why not rely on thumbs up/down alone?",
+      "say": "I'd track what people do: copying the answer, regenerating, rephrasing the same question, editing a draft heavily, or asking for a human. Thumbs alone aren't enough because most answers never get rated, and unhappy users rate more often. A thumbs-down is also unclear. Was it wrong, slow, or just not what they wanted? Implicit signals are noisy too. Someone who leaves may have given up or got their answer. So I'd check each signal against labelled examples first.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Thumbs are **sparse**: most responses are never rated. They're **biased**: unhappy users and some user groups rate far more, so rated traffic isn't a random sample. And they're **ambiguous**: a thumbs-down can mean wrong, slow or just disliked.\n\nImplicit signals come from behaviour on every interaction: copying the answer, regenerating, rephrasing the same question right away, heavily editing a drafted reply, escalating to a human or opening a ticket, abandoning, clicking citations.\n\nThey're dense but noisy. Abandoning can mean the user gave up or got what they needed. So I check each signal against a labelled sample before trusting it, and combine several.",
       "checklist": [
         "Explicit feedback is sparse",
@@ -1937,6 +2314,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Design the eval gate for a RAG assistant's repository. What runs when, and what makes a build fail?",
+      "say": "I'd have two levels. Pull requests that touch prompts, config or retrieval get a quick run of 50 to 100 cases, and the full set runs nightly and before each release. Simple code checks go first, like schema and citations, and any failure there fails the build. For judged scores, I compare with the main branch and allow for the noise I've measured. Important slices get their own floor, because one can collapse while the total barely moves.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "**Two tiers.** On every pull request that touches prompts, config, retrieval or ingestion code, a smoke run: deterministic checks plus 50–100 golden cases covering every slice, finishing in a few minutes. Nightly and before each release, the full golden set, a few hundred cases, with LLM judges and a per-slice report.\n\n**Deterministic checks first,** because they're cheap and noise-free: the output matches the schema, citations point at retrieved chunks, out-of-scope questions are refused, ID lookups return the exact record, no system-prompt leakage. Any failure there fails the build.\n\n**Judged metrics against a baseline.** I compare with main's scores on the same set with the same pinned judge. The tolerance comes from measured noise: I run the unchanged baseline a few times and see how much it moves, and I never set a threshold tighter than that. I also list the cases that flipped from pass to fail, because a reviewer can read those.\n\n**Per-slice gates.** A slice can collapse without moving the total. If 20 of 200 cases are ID lookups and that slice falls from 18 to 12 passing, the total drops only 3 points, which looks like noise. Critical slices get their own floor.\n\n**Reproducible runs:** pinned model and judge versions, a versioned golden set, and each run's outputs and scores stored so runs can be diffed.\n\n**Budget:** cache outputs for unchanged cases on PRs and run calls in parallel within rate limits.",
       "checklist": [
         "Smoke set on PRs, full suite nightly and before release",
@@ -1962,7 +2346,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your eval gate fails about one pull request in five even when the change can't affect outputs, and the team has started overriding it. How do you fix it?",
-      "answer": "A gate people override is worse than none, so I treat the flakiness as the bug.\n\n**Measure the noise.** I run the unchanged main branch several times on the gate set and look at how much the score and the per-case verdicts move. That shows whether the randomness comes from the app, the judge or a threshold that's simply too tight.\n\n**Remove sources of randomness.** Pin dated versions of both the app model and the judge model, not aliases. Use temperature 0 for the judge and, where the product allows, the app, knowing that hosted APIs still aren't guaranteed to be deterministic. Version the golden set and the judge prompt.\n\n**Make the decision robust.** Set the tolerance from the measured run-to-run spread, not a round number. For borderline cases, score several times and take the majority. Move everything that code can check (schema, citations, refusals, exact IDs) out of the judge.\n\n**Cut needless runs.** Trigger only on paths that can change outputs, and cache outputs and judge verdicts keyed on model version, prompt hash and input, so an unrelated PR reuses the baseline. Nightly runs stay uncached so real drift still shows up.\n\n**Prove it:** the unchanged branch should now pass on repeated runs, and a deliberately broken prompt should still fail.",
+      "say": "I'd treat the flakiness as the bug, because a gate people override is worse than none. First I'd run the unchanged main branch several times to see how much the score moves. Then I'd pin the model and judge versions, set the tolerance from that measured spread, and move whatever I can from the judge into code checks. I'd also skip changes that can't affect outputs. To prove it works, a deliberately broken prompt should still fail.",
+      "must": [
+        0,
+        1,
+        3,
+        7
+      ],
+      "answer": "A gate people override is worse than none, so I treat the flakiness as the bug.\n\n**Measure the noise.** I run the unchanged main branch several times on the gate set and look at how much the score and the per-case verdicts move. That shows whether the randomness comes from the app, the judge or a threshold that's simply too tight.\n\n**Remove sources of randomness.** Pin dated versions of both the app model and the judge model, not aliases. Where the model accepts it (some newer ones reject the setting), use temperature 0 for the judge and, if the product allows, the app, knowing that hosted APIs still aren't guaranteed to be deterministic. Version the golden set and the judge prompt.\n\n**Make the decision robust.** Set the tolerance from the measured run-to-run spread, not a round number. For borderline cases, score several times and take the majority. Move everything that code can check (schema, citations, refusals, exact IDs) out of the judge.\n\n**Cut needless runs.** Trigger only on paths that can change outputs, and cache outputs and judge verdicts keyed on model version, prompt hash and input, so an unrelated PR reuses the baseline. Nightly runs stay uncached so real drift still shows up.\n\n**Prove it:** the unchanged branch should now pass on repeated runs, and a deliberately broken prompt should still fail.",
       "checklist": [
         "An overridden gate is worse than none",
         "Measures noise by re-running the unchanged baseline",
@@ -1985,6 +2376,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How would you set up online evaluation for a production RAG assistant?",
+      "say": "I'd run cheap code checks on every request, like whether citations are real and whether it refused. Then an LLM judge scores a sample in the background for faithfulness and relevance, since there's no reference answer in production. I'd include extra thumbs-down and low-retrieval-score cases. I'd alert on drops that last a few days, not single bad answers, because daily scores wobble. Flagged traces go into a weekly review, and real failures become test cases.",
+      "must": [
+        0,
+        1,
+        5,
+        6
+      ],
       "answer": "**Cheap code checks on every request:** empty or truncated answers, schema validity, citations that exist and point at retrieved chunks, a refusal detector, answer length, language, personal data in the output, guardrail triggers. They cost almost nothing and cover all traffic.\n\n**Reference-free LLM judges on a sample.** Production has no reference answers, but I log the retrieved context, so a judge can score faithfulness to that context and relevance to the question. I judge a fixed random share and oversample the interesting cases: thumbs-down, regenerates, low retrieval scores, new features. The judge runs asynchronously, off the request path, writes its score onto the trace, and is the same judge I calibrated against human labels offline.\n\n**User and operational signals:** thumbs, regenerate and escalation rates, latency, tokens and cost per request.\n\n**Alert on sustained trends, not single requests.** I track rolling pass rates per slice and tenant, refusal rate, answer length, and input drift such as new topics or falling retrieval scores. Sample size sets the sensitivity: 400 judged requests a day at a 90% pass rate give about ±3 points at 95%, so a 2-point daily wobble is noise; I alert on a drop beyond that lasting several days.\n\n**Close the loop:** flagged traces go into weekly error analysis, and confirmed failures become golden-set cases.\n\n**Privacy:** the judge is one more place production data goes, so the client contract must allow it, with redaction where needed.",
       "checklist": [
         "Code checks on all traffic",
@@ -2010,6 +2408,13 @@
       "type": "question",
       "prompt": "You've changed your support bot's prompt and retrieval to reduce escalations to human agents. Design the A/B test.",
       "context": "If asked: about 2,000 new users a day, most with one conversation; today 10% of conversations are escalated. The change has already passed the offline eval gate.",
+      "say": "My main metric would be escalation rate per user, fixed before we start. I'd also set limits on things that mustn't get worse, like speed, cost and refusals, because refusing more isn't a win. I'd split by user, so each person always sees the same version. Going from 10% to 8% escalations needs about 3,200 users per group, which is a few days of traffic, but I'd run a full week. Then I'd decide at the planned end, not earlier.",
+      "must": [
+        0,
+        1,
+        2,
+        6
+      ],
       "answer": "**Primary metric, fixed in advance:** escalation rate, measured per user, because that's what the change is for and what the client cares about. One metric decides the test.\n\n**Guardrails** that must not get worse beyond a limit I set now: p95 latency, cost per conversation, refusal rate, thumbs-down rate and error rate. Cutting escalations by refusing more, or by being slow, isn't a win.\n\n**Randomise by user.** I hash a stable user id with the experiment name into buckets, so each user always sees one version. Per-request randomisation would show a user both versions and treat their correlated requests as independent, which understates the noise.\n\n**Size it before starting.** At 5% significance and 80% power, detecting a drop from 10% to 8% needs about 3,210 users per arm; detecting 10% to 9% needs about 13,490, because halving the effect roughly quadruples the sample. With 2,000 new users a day split evenly, the first takes about 3.2 days. I'd still run at least a full week so weekday and weekend traffic are both in.\n\n**No peeking.** I decide at the planned end, not on the first day the p-value dips below 0.05. I'd stop early only if a guardrail shows harm.\n\n**Decide:** ship if the escalation difference's confidence interval shows a real drop and every guardrail holds. I'd also check the effect is stable across the run, not just a novelty spike in the first days.",
       "checklist": [
         "One primary metric chosen in advance",
@@ -2034,6 +2439,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why shouldn't you check an A/B test every day and stop as soon as the result is significant?",
+      "say": "Because the 5% false-positive rate only holds if you test once, at the end. If you look every day and stop at the first good result, you're picking the luckiest moment. In a simulation with two identical versions, checking daily for two weeks found a fake winner about 22% of the time. So I'd fix the length in advance, or use a sequential test made for repeated looks. Stopping early because something's harming users is fine.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "A 5% significance level is the false-positive rate of **one** test at the planned end. Checking every day is many tests, and stopping at the first significant one keeps the luckiest moment. Even with no real difference, random swings cross the line at some point much more often than 5% of the time.\n\nA simulation of an A/A test, where both arms are identical, shows the size of the problem: a 10% base rate, 1,000 users per arm per day, a standard two-proportion test every day for 14 days. About 22% of runs showed a \"significant winner\" on at least one day, against about 5% when tested once at the end.\n\nThe fixes: set the sample size and duration in advance and decide once, or use a sequential testing method designed for repeated looks, which adjusts the thresholds. Watching daily for **harm** is fine: if a guardrail such as error rate or latency breaks badly, I stop to protect users, not to claim a win.\n\nThere's a second reason not to stop early: novelty. In the first days users may engage more with something new, or dislike any change. I run whole weeks and check that the effect is stable over time and similar for new and returning users.",
       "checklist": [
         "5% holds for one planned test",
@@ -2056,6 +2468,13 @@
       "type": "scenario",
       "prompt": "The new model wins every public benchmark, but since you switched to it, users say the assistant got worse. What's going on?",
       "context": "If asked: the switch went to all users at once 10 days ago, with the same prompts; there was no A/B test. Thumbs-down rose from 5% to 8% of rated answers.",
+      "say": "Public benchmarks don't test our prompts, our documents or our users. The most likely cause is that our prompts were tuned for the old model, so the new one may be wordier, format things differently, or refuse more. It could also be slower, or worse on the questions our users ask most. Some of it may just be people disliking change. I'd run our own test set on both models, compare length, refusals and speed from the traces, and read about 50 thumbs-down conversations. If it's clearly worse, I'd roll back. Otherwise I'd re-tune the prompt and test again. Next time, I'd go through our test set, a canary and an A/B test first.",
+      "must": [
+        0,
+        1,
+        5,
+        7
+      ],
       "answer": "**1. Take the users seriously.** Public benchmarks measure general abilities on someone else's tasks. They say nothing about our prompts, documents, output format or users.\n\n**2. Likely causes:**\n- **Prompts tuned for the old model.** We iterated the prompt against the old model's habits. The new one may follow the same instructions differently: longer answers, different formatting or citation style, more hedging or refusals.\n- **Latency.** A larger or reasoning-heavy model can have a longer time to first token, which users feel as \"worse\".\n- **Our slices.** Better on average, worse on what our users ask most, such as table lookups.\n- **Change aversion.** Some complaints are about any change; that fades, a real regression doesn't.\n\n**3. Check with data.** Run our golden set on both models with per-slice scores. From traces, compare answer length, refusal rate, format errors and latency before and after the switch. Read about 50 thumbs-down conversations and label the failures. Run a blind side-by-side of old and new on recent real queries.\n\n**4. Fix:** roll back if it's clearly worse; otherwise re-tune the prompt for the new model and re-run the gate.\n\n**5. Prevent:** a model swap goes through our golden set, then a canary, then an A/B test on a user metric such as thumbs-down or escalation rate. Switching everyone at once left no control group, so a before-and-after comparison also includes anything else that changed that week.",
       "checklist": [
         "Benchmarks don't measure our task",
@@ -2080,6 +2499,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you turn user feedback into better evals?",
+      "say": "First, every rating gets stored with its trace, so I can see the question, chunks and answer. Each week I'd read a sample of bad ones, plus some unrated ones, because ratings lean towards unhappy users. I'd group the failures and fix the biggest first. The confirmed ones become test cases, but a person has to write or check the right answer, since a thumbs-down only says it was bad. I'd also remove personal data before anything goes in.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**Link feedback to traces.** Every rating and implicit event, such as a regenerate or an escalation, is stored with the trace id, so I can open the exact question, retrieved chunks, prompt version and output.\n\n**Triage weekly.** I sample thumbs-down and implicit-failure traces, plus some random unrated traffic, because rated traffic is skewed toward unhappy users.\n\n**Error analysis.** I read them and label the failure type (wrong fact, missing information, retrieval miss, wrong refusal, format, slow) and the stage that broke. I count the buckets and fix the biggest first.\n\n**Convert confirmed failures into golden-set cases.** A thumbs-down tells me the answer was bad, not what the right answer is, so a person writes or checks the reference answer and the gold source. Each case gets tags (slice, failure type, date added) and goes into the versioned golden set, with part held out from tuning.\n\n**Gate future changes on them,** so a fixed failure can't come back unnoticed.\n\n**Privacy:** I redact personal data before a conversation becomes a test case, check the client contract allows production data in evals, and remove a user's cases when their data must be deleted.",
       "checklist": [
         "Feedback stored with trace ids",
@@ -2103,6 +2529,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What are a trace and a span in LLM observability?",
+      "say": "A trace is the record of one request from start to finish. A span is one timed step inside it, with its input and output, and spans can sit inside other spans. So a RAG request might have spans for query rewriting, retrieval, reranking and the LLM call. It's useful because you can see what each step received and returned, which tells you if retrieval or generation failed, and which step was slow.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "A **trace** records one request from start to finish. A **span** is one timed operation inside it, with a start and end time, a parent span, inputs, outputs, attributes and a status. Spans nest, so a trace is a tree.\n\nFor a RAG request, the trace has spans for query rewriting, retrieval (with embedding and vector search nested under it), reranking and the final LLM call. An agent's trace has a span per step and per tool call.\n\nReading one shows what each step received and returned, which separates retrieval failures from generation failures, and how long each step took, which shows where the latency is.",
       "checklist": [
         "Trace: one request end to end",
@@ -2202,6 +2635,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is OpenTelemetry, and why might you use it for an LLM application?",
+      "say": "It's an open standard for collecting traces, metrics and logs, and it isn't tied to any vendor. I'd use it for two reasons. One trace can follow a request through all our services, not just the LLM part. And I add the instrumentation once, then send the data to whichever tool I choose, like Langfuse, so switching later is easier. The conventions for LLM-specific fields are still changing, so I'd check what the tool expects.",
+      "must": [
+        0,
+        3,
+        4,
+        5
+      ],
       "answer": "OpenTelemetry is a vendor-neutral open standard for telemetry: traces, metrics and logs. It provides APIs and SDKs for many languages, a wire protocol called OTLP, and a Collector that receives data and forwards it to any backend. It uses the same trace-and-span model as LLM tracing tools.\n\nI'd use it for two reasons. One trace can follow a request across every service, from the API gateway through retrieval to the LLM call, not just the LLM part. And I instrument once and can send the data to whichever backend I pick; Langfuse, for example, can receive OpenTelemetry traces, so switching tools doesn't mean re-instrumenting. It also has semantic conventions for generative AI attributes like model and token counts, but they're still evolving, so I'd check what my backend expects.",
       "checklist": [
         "Vendor-neutral standard for traces, metrics and logs",
@@ -2261,6 +2701,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Which latency numbers would you track for a streaming chat assistant, and why?",
+      "say": "Time to first token is the big one, because that's how long the user waits before anything appears. In a RAG app, it includes retrieval and reranking too. Then total time, and how fast the text streams, which should stay ahead of reading speed. I'd also time each stage, so if something slows down I know where. And I'd look at p50, p95 and p99 rather than the average, because the average hides the slow requests.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "- **Time to first token:** how long the user waits before anything appears. In a RAG app it includes retrieval, reranking and any query rewriting before the final LLM call.\n- **Total time:** how long the full answer takes; it's what matters for non-streamed outputs and agent steps.\n- **Streaming speed,** time per output token, which should stay faster than people read.\n- **Per-stage latency** from traces, so a regression points at a stage.\n\nEach as p50, p95 and p99, not the mean, sliced by endpoint and tenant. Streaming improves time to first token, not total time.",
       "checklist": [
         "TTFT, including earlier pipeline steps",
@@ -2284,6 +2731,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How would you instrument a RAG or agent application for tracing? What goes on each span?",
+      "say": "One trace per request, with the user, session, tenant and app release on it, and a span for each step. On the LLM span I'd record the model and prompt version, tokens, latency, cost and why it stopped. For retrieval, the query, chunk ids and scores. For tools, the arguments and the result or error. I'd use an SDK like Langfuse's or OpenTelemetry. Traces hold real user data, so I'd mask personal details and limit access.",
+      "must": [
+        0,
+        1,
+        3,
+        7
+      ],
       "answer": "**One trace per request,** with trace-level fields: request id, user id, a session id for the conversation, tenant, app release and environment. The session id groups a conversation's turns; the user id lets me pull up one user's history when they complain.\n\n**A span per step:**\n- **LLM call:** exact model version and parameters, prompt template name and version, the rendered messages, raw output, input, cached and output tokens, time to first token and total latency, cost, and the finish reason, so I can see whether it hit the token limit.\n- **Retrieval:** query, filters, k, returned chunk ids and scores, index and embedding-model versions.\n- **Rerank:** candidate ids in, ids and scores out, model.\n- **Tool call:** tool name, arguments, result or error, retries.\n\n**Scores and feedback on the trace.** Online judge scores, thumbs and annotations are attached by trace id, so I can filter last week's thumbs-down traces with low faithfulness and turn them into a dataset.\n\n**How:** a tracing SDK such as Langfuse's, whose `@observe` decorator records a function call as a span, or LangSmith's, or a framework integration, or OpenTelemetry. Export happens in background batches so tracing adds no request latency, and short-lived jobs flush before exiting or the last traces are lost.\n\n**Protect the data:** traces hold prompts and documents, so I mask personal data, restrict access and set retention.",
       "checklist": [
         "Trace-level ids: request, user, session, tenant, release",
@@ -2309,7 +2763,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "Langfuse or LangSmith: how would you choose for a client project?",
-      "answer": "Both do the core job: nested traces, scores and feedback on traces, datasets and evaluation runs, prompt management. So I'd decide on constraints rather than feature lists.\n\n- **Where the data may live.** Traces contain the client's prompts and documents. If a US or UK client won't let data leave their own cloud, Langfuse is open source and self-hostable, which often settles it. LangSmith is mainly used as a hosted service; self-hosting is offered on enterprise terms, so I'd check what the client can get.\n- **The stack.** For a LangChain or LangGraph app, LangSmith's integration is the most direct: tracing switches on through configuration. Langfuse also has LangChain and LlamaIndex integrations and a decorator SDK, and LangSmith traces non-LangChain code through its own SDK, so neither locks you to a framework.\n- **Cost and operations.** Self-hosting means we run, secure and upgrade it ourselves; a hosted plan is paid by usage. I'd estimate trace volume first.\n- **What the team and client already use.**\n\nTo keep the decision reversible, I'd put tracing behind a thin wrapper of our own or use OpenTelemetry, so switching backends doesn't mean re-instrumenting the code.",
+      "say": "Both cover the basics, like traces, scores, datasets and prompts, so I'd decide on constraints. The first is where the data can live. If the client won't let it leave their own cloud, Langfuse is open source and you can host it yourself. LangSmith is mainly a hosted service, with self-hosting on enterprise terms. If the app's built on LangGraph, LangSmith is the easiest fit, though neither one requires it. I'd also count the effort of running it ourselves.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "answer": "Both do the core job: nested traces, scores and feedback on traces, datasets and evaluation runs, prompt management. So I'd decide on constraints rather than feature lists.\n\n- **Where the data may live.** Traces contain the client's prompts and documents. If a US or UK client won't let data leave their own cloud, Langfuse is open source and self-hostable, which often settles it (the core is MIT-licensed; some enterprise features need a paid licence key). LangSmith is mainly used as a hosted service; self-hosting is offered on enterprise terms, so I'd check what the client can get.\n- **The stack.** For a LangChain or LangGraph app, LangSmith's integration is the most direct: tracing switches on through configuration. Langfuse also has LangChain and LlamaIndex integrations and a decorator SDK, and LangSmith traces non-LangChain code through its own SDK, so neither locks you to a framework.\n- **Cost and operations.** Self-hosting means we run, secure and upgrade it ourselves; a hosted plan is paid by usage. I'd estimate trace volume first.\n- **What the team and client already use.**\n\nTo keep the decision reversible, I'd put tracing behind a thin wrapper of our own or use OpenTelemetry, so switching backends doesn't mean re-instrumenting the code.",
       "checklist": [
         "Both cover tracing, scores, datasets and prompts",
         "Data residency: Langfuse is self-hostable",
@@ -2329,6 +2790,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What should and shouldn't go into the logs of an LLM application?",
+      "say": "I'd log structured JSON with a request id on every line, linking it to the trace. What goes in is status, latency, model and prompt version, token counts, retries and errors. What stays out is secrets like API keys, and raw personal data. Full prompts and answers don't belong in general logs either. If we need them, they go in the tracing system with tighter access. And I'd redact before writing, but it's imperfect, so I prefer ids over content.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "**Format:** structured JSON, one object per line with fixed field names, so I can filter by tenant, model or event instead of searching text. Every line carries the request or trace id, so logs join up with the trace.\n\n**What to log:** request start and end with status, latency and outcome (answered, refused, error); model and prompt version; token counts; retries, rate-limit (429) responses, timeouts and fallbacks to another model; parse failures, guardrail triggers and tool errors; and component versions at startup.\n\n**What not to log:**\n- secrets: API keys, authorisation headers, connection strings;\n- raw personal data: names, emails, phone numbers, ID numbers, health or financial details;\n- full prompts, documents and answers in general application logs. If we need them, they go in the tracing system with tighter access and shorter retention.\n\n**Redaction** happens before the write: patterns for emails, phones and key formats, plus entity recognition for names. It's imperfect, so I log ids or hashed user ids instead of content wherever that's enough.\n\n**Levels:** DEBUG off in production, INFO for the request lifecycle, WARNING for retries and fallbacks, ERROR for failed requests.\n\n**Volume:** I sample high-volume INFO lines by trace id, so a request is kept or dropped whole, and never sample errors.\n\n**Retention** follows the client contract and data-protection law, such as GDPR for UK and EU users.",
       "checklist": [
         "Structured JSON with fixed fields",
@@ -2351,6 +2819,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you track the cost of an LLM feature, per request and per task?",
+      "say": "For each LLM call, I'd take the token counts the API returns, including cached tokens, multiply by our price table, and store the cost right then, because prices change. Then I add up every call in the request, including retries and judge calls. Per task, I'd divide by the success rate. A model that costs 0.4 a try but works 30% of the time ends up dearer than one that costs 1 and works 85% of the time.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "**Tokens from the API.** For every LLM call I record input, cached-input and output tokens from the usage data the API returns, not my own estimate. Reasoning models may also report hidden reasoning tokens, which are usually billed as output.\n\n**Cost from a price table I maintain.** Per model: cost = uncached input tokens × input price + cached input tokens × cached price + output tokens × output price. Prices change, so the table has effective dates, and I compute the cost when the call is recorded and store it on the span. Old records keep the price that applied then.\n\n**Sum every call in the request:** query rewriting, generation, retries, judge calls, embeddings, a hosted reranker. Then aggregate by feature, tenant, model and prompt version.\n\n**Cost per successful task, not just per request.** In relative units: a small model costs 0.4 per attempt and completes the task 30% of the time; a large one costs 1.0 and succeeds 85% of the time. Per success that's 0.4 / 0.3 ≈ 1.33 against 1.0 / 0.85 ≈ 1.18, so the \"cheap\" model costs more per resolved task, before counting the human who handles its failures.\n\n**Watch the drivers:** history resent every turn, long contexts, agent loops, retries.\n\n**Budgets and alerts:** daily spend per tenant against a budget, alerts on unusual spikes, and hard caps on output tokens, agent steps and retries.",
       "checklist": [
         "Token counts from API usage, including cached and reasoning tokens",
@@ -2375,6 +2850,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why report p95 and p99 latency instead of average latency? Give an example.",
+      "say": "The average hides the slow requests, and those are the ones people complain about. Say 90 requests take 1 second and 10 take 8 seconds. The average is 1.7, which nobody actually experienced. The p95 is 8 seconds, so you can see that one in ten is having a bad time. It gets worse with agents: if each call has a 1% chance of being slow, ten calls in a row give you nearly a 10% chance of hitting one.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Latency distributions have long tails, and the tail is what users complain about.\n\nExample: in an hour, 90 requests take 1 s and 10 take 8 s. The mean is (90 × 1 + 10 × 8) / 100 = 1.7 s, which no request actually took. The median is 1 s and p95 is 8 s: one user in ten waits eight seconds, and the mean hides it.\n\nThe tail matters more as calls chain. If each LLM call has a 1% chance of being slow, a request making 10 sequential calls hits at least one slow call 1 − 0.99¹⁰ ≈ 9.6% of the time. Agents amplify tail latency.\n\nPractical points:\n- Compute percentiles from raw values or histograms, never by averaging per-server or per-hour p95s; the average of two p95s isn't the p95 of the combined traffic.\n- p99 needs enough requests in the window; with 100 requests it's set by the one or two slowest.\n- For streaming chat, track time-to-first-token percentiles separately from total time, because they have different causes.",
       "checklist": [
         "Latency has long tails",
@@ -2400,6 +2882,13 @@
       "type": "scenario",
       "prompt": "After Tuesday's release, p95 latency of your RAG assistant went from 3 s to 6 s, but the median barely moved. How do you find the cause?",
       "context": "If asked: the release changed the system prompt and upgraded the LLM client library. Responses are streamed. Traffic volume is unchanged.",
+      "say": "If the median hasn't moved, most requests are fine and a small group got much slower. So I'd find what that group has in common. I'd take the slow traces since Tuesday and compare each stage with the fast ones. As the release changed the prompt and the client library, I'd suspect two things. The new prompt may be producing much longer answers for some questions, or the library may have changed its timeouts or retries, so some requests are paying for several attempts. If neither fits, I'd check for extra calls or a slowdown at the provider. Then I'd fix that stage, confirm p95 is back to normal, and add an alert per stage.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "**1. Clarify.** Is this total time or time to first token? All tenants and endpoints, or some? A steady median with a doubled p95 means most requests are fine and a subset got much slower, so I'm looking for what that subset has in common.\n\n**2. Compare slow and fast traces.** From tracing, I take requests above the old p95 since Tuesday and compare their per-stage breakdown (rewrite, retrieval, rerank, LLM time to first token, LLM generation, tools) with fast requests and with last week's slow ones.\n\n**3. Likely culprits, given what changed:**\n- **Longer outputs.** The new prompt may produce much longer answers for some question types, and generation time grows roughly linearly with output tokens. I compare output-token percentiles before and after.\n- **Retries and timeouts.** The client-library upgrade may have changed timeout or retry behaviour, so some requests pay for two or three attempts. Retry counts on LLM spans show it.\n- **Extra calls or longer inputs** for some requests: a new step, an agent loop, or long conversation histories raising time to first token.\n- **The provider.** If time to first token rose across all request types while input and output token counts stayed the same, it may be queueing on the provider's side rather than our release; the provider's status page or another app on the same model would confirm it.\n\n**4. Fix the stage I found:** cap output length or tighten the prompt, restore the timeout and retry settings, limit steps or trim context.\n\n**5. Prove it:** p95 and p99 per stage back at baseline on the same traffic, and a per-stage p95 alert for next time.",
       "checklist": [
         "Steady median with higher p95 means a slow subset",
@@ -2423,6 +2912,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Your LLM bill doubled this month, but traffic is flat. How do you find out why?",
+      "say": "I'd plot daily spend to see if it jumped on one day or crept up, then split it by feature, tenant, model and prompt version. With traffic flat, it's more calls per request, more tokens per call, or a higher price per token. So I'd check for a switch to a dearer model, or prompt caching that broke because something near the top of the prompt now changes. Then longer prompts, histories or answers. Then retries, looping agents, or a judge running on all traffic instead of a sample. It could also be one customer or a script. Once it's fixed, I'd set daily budgets with alerts, and hard caps on output and agent steps.",
+      "must": [
+        1,
+        2,
+        3,
+        7
+      ],
       "answer": "**1. Confirm and locate.** I compare our own per-span cost records with the provider's invoice and plot daily spend: did it jump on one day or climb gradually? Then I break it down by feature, tenant, model and prompt version. Cost is requests × calls per request × tokens per call × price per token; with requests flat, one of the other three moved.\n\n**2. Price per token.** Did a config change or a moved alias send traffic to a more expensive model? Did the cached-token share fall? Prompt caching needs an identical prefix, so a timestamp or user name added near the top of the system prompt can break it.\n\n**3. Tokens per call.** I compare input and output token percentiles before and after: a longer system prompt, a larger top-k, conversation history growing every turn, or a prompt change that makes answers longer.\n\n**4. Calls per request.** Retries after timeouts or rate limits, an agent looping to its step limit, a new LLM step, or an online judge set to score all traffic instead of a sample.\n\n**5. Who.** One tenant, a bot or script hammering the API, or a batch job pointed at the expensive model.\n\n**Fix** the driver I find, then add guardrails: daily budgets per tenant and feature with alerts at a share of budget, anomaly alerts on hourly spend, hard caps on output tokens, agent steps and retries, and per-user rate limits.",
       "checklist": [
         "Own cost records vs invoice; sudden jump or gradual climb",

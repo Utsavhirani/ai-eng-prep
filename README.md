@@ -126,6 +126,8 @@ Every item has:
 | `prompt` | What the interviewer says. One line of Markdown. |
 | `context` | Optional. Extra facts the interviewer gives if asked. |
 | `answer` | The model answer, in Markdown. For an MCQ, the explanation. For a practical, the reference solution. |
+| `say` | Questions and scenarios: the short spoken answer, shown first as "Say this". `answer` then appears under "If they dig deeper". |
+| `must` | Positions (from 0) of the 2–4 checklist points `say` covers, shown as "Must say". |
 | `checklist` | The points a good answer covers. Shown as tick boxes. |
 | `followups` | Ids of other items asked next. Each follow-up is a full item of its own, with its own answer, checklist and follow-ups. |
 | `learn` | Sub-topic or topic ids the answer depends on, such as `["8.3.3", "11.3.1"]`. |

@@ -7,6 +7,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between a perceptron and a multi-layer perceptron? Why can't a single perceptron learn XOR?",
+      "say": "A perceptron is a single neuron, so all it can do is draw one straight line between two classes. XOR breaks that. If you plot the four points on a square, the matching classes sit on opposite corners, and no single line separates them. A multi-layer perceptron adds hidden layers with a non-linear activation. Those move the points into a new space where a line does work.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "A **perceptron** is one neuron: a weighted sum of the inputs plus a bias, passed through a step function. Its decision boundary is a single straight line (a hyperplane), so it can only separate classes that are **linearly separable**.\n\nXOR isn't: (0,1) and (1,0) are class 1, (0,0) and (1,1) are class 0, on opposite diagonals of a square. No single line separates them.\n\nAn **MLP** adds one or more **hidden layers** with a **non-linear activation**. The hidden layer maps the inputs into a new space where the classes become separable, and the output layer draws a line there. Two hidden ReLU units are enough for XOR, e.g. `h1 = ReLU(x1 + x2)`, `h2 = ReLU(x1 + x2 − 1)`, output `h1 − 2·h2`.",
       "checklist": [
         "Perceptron: weighted sum, bias, step function",
@@ -60,6 +67,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Which activation functions do you know, and where would you use each one?",
+      "say": "For hidden layers I'd default to ReLU, because it's cheap and trains well. If units are dying, Leaky ReLU keeps a small slope for negative inputs. Transformers such as BERT and GPT-2 use GELU, which is like a smoother ReLU. For outputs, I'd use sigmoid for yes/no or multi-label, and softmax when exactly one class is right. I avoid sigmoid in hidden layers because it saturates and the gradient gets tiny.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "- **ReLU**, `max(0, z)`: the default hidden activation in MLPs and CNNs. Cheap, with gradient 1 for positive inputs.\n- **Leaky ReLU**: a small slope (often 0.01) for negative inputs, so units can't die.\n- **GELU**, `z · Φ(z)`: smooth and ReLU-like, used in transformer feed-forward layers such as BERT and GPT-2.\n- **Sigmoid**, output in (0, 1): binary and multi-label outputs, and LSTM gates. I avoid it in hidden layers because it saturates; its derivative is at most 0.25.\n- **Tanh**, output in (−1, 1): zero-centred, used for RNN hidden states. It also saturates.\n- **Softmax**: the output for single-label multi-class classification; logits become probabilities summing to 1.\n\nRegression outputs get no activation.",
       "checklist": [
         "ReLU as default hidden activation",
@@ -116,6 +130,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "When do you use mean squared error and when do you use cross-entropy loss?",
+      "say": "Mean squared error is for predicting a number, like a price or a delivery time. Cross-entropy is for classification, where the model gives probabilities. It looks at the probability you gave the correct class and takes the negative log, so being confidently wrong costs a lot. One thing to watch with squared error is outliers, because squaring makes big misses dominate the loss.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**MSE**, the average of `(ŷ − y)²`, is for **regression**: predicting a number such as a price or a delivery time. Squaring punishes large errors heavily, which also makes it sensitive to outliers.\n\n**Cross-entropy** is for **classification**, when the model outputs probabilities. It is the negative log of the probability the model gave the correct class: `−ln p_correct`. Putting 0.9 on the right class costs about 0.105; putting 0.01 on it costs about 4.6, so confident mistakes are punished hard. I use **binary cross-entropy** with a sigmoid output for yes/no or multi-label tasks, and **categorical cross-entropy** with softmax for single-label multi-class tasks.\n\nMinimising cross-entropy is the same as maximising the likelihood of the correct labels.",
       "checklist": [
         "MSE for regression",
@@ -202,6 +223,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is backpropagation?",
+      "say": "It's how we work out the gradient of the loss for every weight in the network. You run a forward pass to get the loss, then go backwards from the loss using the chain rule, layer by layer, until every weight has its gradient. People often mix this up, but backprop doesn't change any weights itself. It only computes the gradients, and then the optimiser, like SGD or Adam, does the update.",
+      "must": [
+        0,
+        1,
+        4
+      ],
       "answer": "Backpropagation is the algorithm that computes the **gradient of the loss with respect to every weight** in the network. It is the **chain rule** applied from the loss backwards.\n\nIt works in two passes. The **forward pass** computes the output and the loss and stores the intermediate activations. The **backward pass** starts at the loss and, operation by operation, multiplies the incoming gradient by that operation's local derivative and passes it back towards the input. Each weight's gradient comes out along the way.\n\nBackprop only computes gradients. The **optimiser**, such as SGD or Adam, then uses them to update the weights. Frameworks do this automatically with reverse-mode automatic differentiation over the recorded computation graph.",
       "checklist": [
         "Computes gradient of loss for every weight",
@@ -254,6 +281,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Compare SGD, SGD with momentum and Adam.",
+      "say": "Plain SGD just steps against the gradient, with one learning rate for everything, so it can zig-zag in narrow valleys. Momentum adds a running sum of past gradients, so it speeds up in a consistent direction and the back-and-forth cancels out. Adam goes further and gives each parameter its own step size, based on its gradient history. I'd use AdamW for transformers, while SGD with momentum is still common for CNNs.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "- **SGD** steps against the mini-batch gradient: `w ← w − lr · g`. Simple, but one learning rate for every parameter; it zig-zags in steep narrow valleys and crawls on flat stretches.\n- **Momentum** keeps a velocity, a decaying sum of past gradients (`v ← 0.9·v + g`), and steps along it. Consistent directions speed up and oscillations cancel.\n- **Adam** adds a per-parameter scale: it tracks running means of the gradient and the squared gradient and divides one by the square root of the other, so each parameter gets its own step size. It works well with little tuning, but stores two extra values per parameter.\n\nI use **AdamW** for transformers and fine-tuning; SGD with momentum and a good schedule is still common for CNNs and can generalise very well.",
       "checklist": [
         "SGD: one global learning rate, zig-zags",
@@ -309,6 +343,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a learning-rate schedule? Describe warmup with cosine decay.",
+      "say": "Instead of keeping the learning rate fixed, you change it as training goes on. Usually you want big steps early to make progress, and small steps late so the model can settle. Warmup with cosine decay is the standard one for transformers. The rate climbs in a straight line from about zero to its peak over the first few hundred steps or so, then follows a smooth cosine curve back down.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "A learning-rate schedule changes the learning rate during training instead of keeping it fixed. The idea is large steps early for fast progress and small steps late so the model settles into a minimum instead of bouncing around it. Common ones are step decay, linear decay, cosine decay and reduce-on-plateau.\n\n**Warmup with cosine decay** is the standard transformer recipe. For the first part of training (a few hundred steps, or a few per cent of the total, as a starting point) the rate rises linearly from about 0 to its peak. After that it follows half a cosine curve down to a minimum: `lr_t = lr_min + ½(lr_max − lr_min)(1 + cos(π t / T))`. It falls fastest in the middle and flattens out at the end.",
       "checklist": [
         "Changes learning rate over training",
@@ -330,6 +371,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "What does dropout do during training and during inference?",
+      "say": "During training, it randomly switches off some units on every forward pass, say 10 percent of them. The network can't lean on any particular unit, so it spreads the information around and overfits less. At inference it's turned off, so every unit is used and the output is deterministic. That's why you have to put the model in evaluation mode, otherwise you'd get random predictions.",
+      "must": [
+        0,
+        1,
+        4
+      ],
       "answer": "Dropout is a regulariser. **During training**, each forward pass randomly zeroes each unit's output with probability p, choosing a new random set every time. The network can't depend on particular units, so it spreads information across many of them, which reduces overfitting. It acts a bit like training a large ensemble of thinned sub-networks.\n\nFrameworks use **inverted dropout**: the units that survive are scaled by `1 / (1 − p)`, so the expected value of each activation is unchanged.\n\n**During inference**, dropout is switched off. Every unit is used and, thanks to the inverted scaling during training, nothing needs rescaling. The output is deterministic. That's why the model must be put in evaluation mode before validation or serving; otherwise predictions are random.\n\nTypical rates are 0.5 for large fully connected layers and 0.1 in transformers.",
       "checklist": [
         "Randomly zeroes units with probability p in training",
@@ -384,6 +431,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between BatchNorm and LayerNorm?",
+      "say": "They both normalise activations, but over different things. BatchNorm takes each feature and normalises it across the batch. LayerNorm takes each example and normalises across its own features, so it doesn't care what else is in the batch. That also means BatchNorm behaves differently in training and evaluation, because it switches to stored running statistics. You'll usually see BatchNorm in CNNs and LayerNorm in transformers.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "Both rescale activations to zero mean and unit variance and then apply a learned scale γ and shift β. They differ in **which values they average over**.\n\n- **BatchNorm** normalises **each feature across the examples in the batch**. For images it normalises each channel over the batch and spatial positions. Its result for one example depends on the other examples in the batch, and it behaves differently in training (batch statistics) and evaluation (stored running statistics).\n- **LayerNorm** normalises **each example across its own features**, for example each token's vector in a transformer. It doesn't depend on the batch and behaves the same in training and inference.\n\nBatchNorm is the usual choice in CNNs but degrades with very small batches; LayerNorm (or RMSNorm) is standard in transformers.",
       "checklist": [
         "Both normalise then learned scale and shift",
@@ -438,6 +492,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What is the dying ReLU problem? How would you detect it and fix it?",
+      "say": "ReLU gives zero for any negative input, and the gradient there is zero too. So if a unit goes negative for every input, it stops learning completely. The usual cause is a learning rate that's too high. To spot it, I'd log what share of units in each layer is zero across all the examples, not just one. Then I'd lower the learning rate, or switch to Leaky ReLU or GELU, which still pass some gradient.",
+      "must": [
+        1,
+        2,
+        3,
+        5
+      ],
       "answer": "ReLU outputs 0 for any negative input, and its gradient there is also 0. If a unit's weighted sum becomes negative for **every** input in the data, it always outputs 0 and never receives a gradient, so its weights never change again. The unit is **dead**, and the network has effectively lost capacity.\n\n**Causes:** most often a learning rate that is too high, where one large update pushes the weights or bias so far negative that the unit never activates again. Poor initialisation can also do it.\n\n**Detecting it:** I log, per layer, the fraction of units whose activation is exactly 0 for every example in a batch or a validation pass. In a healthy ReLU layer many activations are 0 on any one input, but different units fire for different inputs. If a large and growing share of units is zero for all inputs, they are dead. Their weight gradients are also zero.\n\n**Fixes:**\n- Lower the learning rate, and add warmup.\n- Use He initialisation, which is designed for ReLU.\n- Switch to **Leaky ReLU** or **GELU**, which keep a small non-zero gradient for negative inputs, so a unit can recover.\n- Normalisation layers before the activation also help keep pre-activations in a sensible range.",
       "checklist": [
         "Negative input gives zero output and zero gradient",
@@ -459,6 +520,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What is the gradient of softmax followed by cross-entropy with respect to the logits, and why do loss functions in frameworks take logits rather than probabilities?",
+      "say": "It comes out really simple: predicted probability minus the target. So if the model gives the right class 0.66, the gradient there is about minus 0.34, and a training step pushes that logit up and the others down. Frameworks take logits because doing softmax and then log separately can overflow or hit log of zero. Combining them is numerically safer. The classic bug is applying softmax yourself first, which still trains, just worse.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "For logits z, `p = softmax(z)` and a one-hot target y, the gradient of the cross-entropy loss is\n\n`∂L/∂z = p − y`\n\nExample: logits `[2, 1, 0]` with true class 0. Softmax gives `p ≈ [0.665, 0.245, 0.090]`, the loss is `−ln 0.665 ≈ 0.408`, and the gradient is `[−0.335, 0.245, 0.090]`. A gradient-descent step raises the correct logit and lowers the others, each in proportion to its error. It is clean, bounded between −1 and 1 per class, and never vanishes while the prediction is wrong.\n\nFrameworks take **logits** for **numerical stability**. Computing softmax and then a separate log can overflow (`e^1000`) or produce `log(0) = −inf`. Fusing them lets the library compute log-softmax directly with the log-sum-exp trick: subtract the largest logit before exponentiating. PyTorch's `CrossEntropyLoss` and `BCEWithLogitsLoss` work this way.\n\nThe common bug is applying softmax yourself and then passing probabilities to a loss that expects logits. Training still runs, but the loss is computed on squashed values and the model learns worse.",
       "checklist": [
         "Gradient is p − y",
@@ -480,6 +548,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "Walk me through backpropagation on a tiny network with actual numbers.",
+      "say": "Take one input, one ReLU unit and one output. Say the input is 2, the weights are 0.5 and 3, and the target is 1. Going forward, the hidden value is 1, the prediction is 3, so the squared error is 4. Going back, the gradient at the output is twice the error, so also 4. Times the hidden value, the second weight gets 4. For the first weight, it's 4 times 3, times the ReLU slope of 1, times the input 2, so 24.",
+      "must": [
+        0,
+        1,
+        2
+      ],
       "answer": "I'll use one input, one ReLU hidden unit and one linear output with squared error: `z1 = w1·x`, `h = ReLU(z1)`, `ŷ = w2·h`, `L = (ŷ − y)²`. Take `x = 2`, `w1 = 0.5`, `w2 = 3`, target `y = 1`.\n\n**Forward:** `z1 = 1`, `h = 1`, `ŷ = 3`, `L = (3 − 1)² = 4`.\n\n**Backward**, multiplying local derivatives:\n- `∂L/∂ŷ = 2(ŷ − y) = 4`\n- `∂L/∂w2 = ∂L/∂ŷ · h = 4 × 1 = 4`\n- `∂L/∂h = ∂L/∂ŷ · w2 = 4 × 3 = 12`\n- `∂L/∂z1 = 12 × ReLU'(1) = 12 × 1 = 12`\n- `∂L/∂w1 = ∂L/∂z1 · x = 12 × 2 = 24`\n\n**Update** with learning rate 0.01: `w2 = 3 − 0.04 = 2.96`, `w1 = 0.5 − 0.24 = 0.26`. Re-running the forward pass gives `ŷ = 0.52 × 2.96 ≈ 1.54` and `L ≈ 0.29`, down from 4.\n\nTwo things to notice. The forward values (`h`, `x`) are reused in the backward pass, which is why they're stored. And `w1`'s gradient includes `w2` and the ReLU derivative: an early weight's gradient is a product of everything downstream. If `z1` had been negative, ReLU' = 0 and `w1` would get no gradient at all. I can check the result with a finite difference, `(L(w + ε) − L(w − ε)) / 2ε`, which gives 24 for `w1`.",
       "checklist": [
         "Defines a tiny network and values",
@@ -501,6 +575,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What are vanishing and exploding gradients? Why do they happen, and how do you deal with them?",
+      "say": "Backprop multiplies one factor per layer, so in a deep network the gradient is a long product. If most factors are below one, it shrinks and the early layers barely learn. If they're above one, it blows up and you see loss spikes or NaNs. For vanishing, I'd use ReLU-type activations, good initialisation, residual connections and normalisation. For exploding, gradient clipping. To see which one I have, I'd log gradient norms per layer.",
+      "must": [
+        0,
+        4,
+        5,
+        7
+      ],
       "answer": "Backprop multiplies one factor per layer (activation derivative times weights), so an early layer's gradient is a **product of many terms**. If they're mostly below 1 the product shrinks towards 0: **vanishing**, so early layers barely learn and the loss plateaus. If they're mostly above 1 it blows up: **exploding**, with loss spikes and NaNs.\n\n**Causes:** saturating activations (sigmoid's derivative is at most 0.25, so across ten sigmoid layers the activation derivatives alone contribute a factor of at most about 10⁻⁶), badly scaled initial weights, and recurrence in RNNs, where the same weight matrix is applied at every time step.\n\n**Fixes:**\n- **ReLU-family activations**, whose derivative is 1 for active units.\n- **Careful initialisation:** Xavier/Glorot for tanh or sigmoid, He for ReLU, so activation and gradient variance stays roughly constant across layers.\n- **Residual connections:** `y = x + F(x)` gives the gradient an identity path straight back to early layers.\n- **Normalisation layers** (BatchNorm, LayerNorm) keep inputs to each layer at a stable scale.\n- **Gradient clipping** for exploding gradients.\n- **LSTM/GRU gating** for RNNs, where the additive cell state carries gradient across many steps.\n\nTo tell which I have, I log the gradient norm per layer.",
       "checklist": [
         "Gradient is a product of per-layer factors",
@@ -527,6 +608,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Your training loss looks fine for a few hundred steps, then suddenly becomes NaN. What would you check?",
+      "say": "Something has probably blown up numerically, and my first suspect is exploding gradients. I'd look at the gradient norm and loss just before the NaN. If there's a spike, I'd lower the learning rate, lengthen the warmup and add gradient clipping. If there's no spike, I'd check the exact batch that triggered it for NaN or infinite values. I'd also ask if we're training in fp16, because large values can overflow there, and bfloat16 usually fixes that. Then I'd restart from the last good checkpoint, and I'd call it fixed once the loss and gradient norm stay smooth past the point where it failed.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "A loss that is healthy and then turns NaN usually means something **numerically blew up**. I'd go through the likely causes in order.\n\n1. **Exploding gradients / learning rate too high.** I'd look at the logged gradient norm and loss just before the NaN. A spike in gradient norm points here. Fixes: lower the peak learning rate, add or lengthen warmup, and add gradient clipping (max norm 1.0 is a common start).\n2. **Bad data.** A single batch with NaN or inf values in the inputs or labels turns the loss into NaN. I'd log the batch indices and check the batch that triggered it.\n3. **Unstable maths in the loss.** Taking `log` of a probability that reached exactly 0, or computing softmax and log separately, gives `−inf`. I'd make sure the loss takes logits and uses a fused, stable implementation. Same for any custom division without an epsilon.\n4. **Mixed-precision overflow.** fp16 can't hold values above 65,504, so large activations can overflow to inf. Training in bfloat16, which has the fp32 range, usually fixes it; with fp16, keep softmax and the loss in fp32 and use dynamic loss scaling.\n\nTo confirm, I'd reproduce from the last good checkpoint with anomaly logging on (stop at the first NaN in the loss or gradients), then verify the fix with a run whose loss and gradient norm stay smooth past the old failure point.",
       "checklist": [
         "Check gradient norm and loss before the NaN",
@@ -551,6 +639,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How does Adam work? What is bias correction for?",
+      "say": "Adam keeps two running averages for every parameter: one of the gradient, like momentum, and one of the squared gradient. It divides the first by the square root of the second, so each parameter gets its own step size. Bias correction is there because both averages start at zero, so for the first few steps they're far too small. Adam scales them back up, and that correction fades away as training goes on.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Adam keeps two running averages for every parameter:\n\n- `m = β1·m + (1 − β1)·g`: the **first moment**, a momentum-like average of the gradient (β1 typically 0.9).\n- `v = β2·v + (1 − β2)·g²`: the **second moment**, an average of the squared gradient (β2 typically 0.999).\n\nThe update is `w ← w − lr · m_hat / (sqrt(v_hat) + ε)`. Dividing by the root of the squared-gradient average normalises each parameter's step: parameters with large, noisy gradients take smaller steps, and those with small or rare gradients take relatively larger ones. The result is that steps are usually no more than about lr in size whatever the raw gradient scale.\n\n**Bias correction:** m and v start at 0, so early averages are pulled towards 0. Adam divides by `1 − β^t`: `m_hat = m / (1 − β1^t)`, `v_hat = v / (1 − β2^t)`. At step 1 with gradient 0.5, `m = 0.05` and `v = 0.00025`; corrected, they become 0.5 and 0.25, the right values. Without it, the first steps would be badly mis-scaled. The correction fades as t grows.\n\nThe costs are two extra stored values per parameter, and the fact that adding L2 regularisation to the gradient interacts badly with this scaling, which is why AdamW exists.",
       "checklist": [
         "First moment: running mean of gradients",
@@ -574,6 +669,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What is the difference between Adam with L2 regularisation and AdamW?",
+      "say": "The difference is where the weight penalty goes in. With Adam plus L2, you add it to the gradient, so it gets rescaled by Adam along with everything else. Weights with large gradients end up being decayed less, which isn't what you wanted. AdamW keeps it separate: it does the normal Adam step, then shrinks the weights directly. With plain SGD the two are equivalent. AdamW is the standard choice for transformers.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "Both aim to keep weights small, but they apply the penalty differently.\n\n**Adam with L2** adds `λ·w` to the gradient (the derivative of an L2 penalty in the loss). That combined gradient then goes through Adam's per-parameter scaling and gets divided by `sqrt(v_hat)`. So weights with a large gradient history are **decayed less** than weights with small gradients, and the regularisation isn't the uniform shrinkage you asked for. For plain SGD, L2 and weight decay are equivalent; for Adam they are not.\n\n**AdamW** **decouples** weight decay from the gradient: it does the normal Adam update with the loss gradient only, and separately shrinks every weight by `lr · λ · w`. Each weight decays at the same relative rate, independent of its gradient history, so the decay strength behaves as intended, is easier to tune, and often generalises better.\n\nThat's why AdamW is the standard optimiser for training and fine-tuning transformers. In practice biases and normalisation weights are often excluded from the decay.",
       "checklist": [
         "Adam+L2 adds penalty to the gradient",
@@ -595,6 +697,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why does warmup help when training transformers with Adam?",
+      "say": "Because the first steps are the least trustworthy ones. The weights are random, so the gradients can be large and point in poor directions. Adam is also just starting, so its estimate of gradient size comes from only a few samples and can give erratic, oversized steps. Warmup keeps the steps small until that settles. If I saw loss spikes in the first few hundred steps, I'd lengthen the warmup or lower the peak rate.",
+      "must": [
+        0,
+        1,
+        5
+      ],
       "answer": "Warmup keeps the first updates small while the model and the optimiser are in their least reliable state.\n\n- **Random weights early on.** At the start gradients can be large and point in poor directions. A full-size step can push the model into a bad region, cause loss spikes or divergence, or kill ReLU units before learning has properly started.\n- **Adam's statistics start empty.** The second-moment estimate is built from only a few gradients in the first steps, so it is noisy. Dividing by its square root can produce erratic, oversized updates. A small learning rate limits the damage until the averages settle.\n- **Transformer depth.** Deep stacks of attention and normalisation layers, especially the original post-LayerNorm arrangement, are prone to diverging early without warmup. Pre-LN designs are more stable but warmup is still standard.\n- **Fine-tuning.** For a pretrained model, warmup avoids big noisy updates, partly driven by a randomly initialised new head, that would damage the pretrained weights.\n\nThe original Transformer paper used 4,000 warmup steps; for fine-tuning, a few hundred steps or a few per cent of total steps is a common starting point. If I see loss spikes or NaNs in the first few hundred steps, lengthening warmup or lowering the peak rate is the first thing I try.",
       "checklist": [
         "Random weights give large, poor early gradients",
@@ -617,7 +725,14 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "You start training a new classifier and the training loss is flat from step 1: it hardly moves after a thousand steps. How do you debug it?",
-      "answer": "A loss that never moves means the weights aren't changing usefully, so I check the cheap explanations first.\n\n1. **Is the starting loss sensible?** For K balanced classes, an untrained model should start near `ln K` (2.30 for 10 classes). Far off suggests a bug in the loss or labels.\n2. **Are gradients flowing?** I log gradient norms per layer. All zeros means the parameters aren't connected to the loss or aren't being updated (frozen weights, optimiser given the wrong parameters, a detached tensor). Tiny norms in early layers point to vanishing gradients; many ReLU units stuck at zero point to dead ReLUs.\n3. **Learning rate.** Too low and the loss crawls; too high and it can stall after killing units. I try values 3 to 10 times apart, or run a learning-rate range test.\n4. **Data and labels.** Are labels shuffled relative to inputs, all one class, or misaligned? Are inputs normalised, not raw pixel values of 0 to 255?\n5. **Loss set-up.** Softmax applied before a logits-based loss, or the wrong loss for the task, weakens or breaks the gradient.\n\nThe key test is to **overfit a single small batch**: a correct model and pipeline should drive its loss to near zero within a few hundred steps. If it can't, the bug is in the code, not the hyperparameters. Once it can, I return to the full data and confirm the loss curve falls.",
+      "say": "If it's flat from the very start, I'd suspect a bug before I'd blame the hyperparameters. My quickest test is to overfit one small batch. A working setup should get that loss close to zero, so if it can't, something in the code is probably broken. Then I'd look at gradient norms per layer. Missing or all zero means those weights are frozen, or cut off from the loss. I'd also check that the optimiser has the right parameters, labels line up with inputs, inputs are normalised, and nobody applied softmax before a loss that expects logits. If that's all fine, I'd try a few learning rates. Once the small batch works, I'd go back to the full data and confirm the loss falls.",
+      "must": [
+        1,
+        3,
+        4,
+        5
+      ],
+      "answer": "A loss that never moves means the weights aren't changing usefully, so I check the cheap explanations first.\n\n1. **Is the starting loss sensible?** For K balanced classes, an untrained model should start near `ln K` (2.30 for 10 classes). Far off suggests a bug in the loss or labels.\n2. **Are gradients flowing?** I log gradient norms per layer. Missing gradients (`.grad` is `None`) or all zeros mean the parameters are frozen or cut off from the loss, for example by a detached tensor. If gradients look normal but the weights don't change, the optimiser was probably given the wrong parameters. Tiny norms in early layers point to vanishing gradients; many ReLU units stuck at zero point to dead ReLUs.\n3. **Learning rate.** Too low and the loss crawls; too high and it can stall after killing units. I try values 3 to 10 times apart, or run a learning-rate range test.\n4. **Data and labels.** Are labels shuffled relative to inputs, all one class, or misaligned? Are inputs normalised, not raw pixel values of 0 to 255?\n5. **Loss set-up.** Softmax applied before a logits-based loss, or the wrong loss for the task, weakens or breaks the gradient.\n\nThe key test is to **overfit a single small batch**: a correct model and pipeline should drive its loss to near zero within a few hundred steps. If it can't, the bug is in the code, not the hyperparameters. Once it can, I return to the full data and confirm the loss curve falls.",
       "checklist": [
         "Check starting loss against ln K",
         "Per-layer gradient norms: zero, tiny, dead units",
@@ -640,6 +755,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Does dropout work well in convolutional layers? How is dropout used in CNNs?",
+      "say": "Not really, at least not the standard kind. Neighbouring values in a feature map are very similar, so if you drop one, the ones next to it still carry the same information. If I want dropout inside the conv layers, I'd use spatial dropout, which drops whole channels. More often it goes in the fully connected layers at the end. Many modern CNNs mostly rely on BatchNorm, weight decay and data augmentation instead.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "Standard dropout on convolutional feature maps works poorly. Neighbouring positions in a feature map are strongly correlated, because they come from overlapping patches of the image. If dropout zeroes one activation, its neighbours still carry almost the same information, so the network loses very little and the regularising effect is weak.\n\nSo in CNNs dropout is used in one of these ways:\n\n- **In the fully connected classifier head** at the end, where it behaves as in an MLP. Classic CNNs such as AlexNet and VGG put dropout in their fully connected layers.\n- **Spatial (channel) dropout** inside the convolutional part: drop whole feature maps at once, so the information is really removed and the network can't recover it from neighbours.\n- **Not at all** in the convolutional layers. Many modern CNNs rely on batch normalisation, weight decay and data augmentation for regularisation and use little or no dropout there.\n\nAs everywhere, dropout is active only in training mode. If I added dropout to a CNN, I'd compare validation accuracy with and without it, since in convolutional layers it often doesn't help.",
       "checklist": [
         "Feature-map activations spatially correlated",
@@ -661,6 +783,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why do transformers such as BERT and GPT use LayerNorm instead of BatchNorm?",
+      "say": "BatchNorm depends on the rest of the batch, and that doesn't suit text. Sentences have different lengths, so you'd be averaging over padding. Big models also often fit only a few sequences per GPU, so the batch statistics would be noisy. LayerNorm normalises each token by itself, so none of that matters. It also works the same in training and at inference, where you may be generating just one sequence.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Several reasons, all coming from BatchNorm's dependence on the batch.\n\n- **Variable-length sequences and padding.** BatchNorm would average each feature over every token in the batch, mixing positions and including padding tokens, and the number of real tokens changes from batch to batch. LayerNorm normalises each token's vector by itself, so padding and lengths don't matter.\n- **Batch independence.** With LayerNorm a token's output doesn't depend on what else is in the batch, and there are no running statistics that could go stale or mismatch at inference.\n- **Same behaviour in training and inference.** Autoregressive generation runs on one sequence, one token at a time, where batch statistics would be meaningless.\n- **Small batches.** Large models often fit only a few sequences per GPU, which would make batch statistics noisy. LayerNorm is unaffected by batch size.\n\nRelated details: the original Transformer applied LayerNorm after each residual addition (post-LN), while most modern LLMs normalise each sub-layer's input (pre-LN), which trains more stably. Many recent LLMs such as LLaMA use RMSNorm, which skips the mean subtraction and just divides by the root-mean-square.",
       "checklist": [
         "Variable lengths and padding break batch statistics",
@@ -681,6 +810,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "A model scores well in your training notebook, but in the serving API the same inputs give different predictions on each call, and single-request predictions are much worse than batched ones. What's going on?",
+      "say": "That sounds like the model is still in training mode in the API. Different answers on each call would be dropout, still switching off random units. Single requests doing worse would be BatchNorm, because in training mode it uses the current batch's statistics, and with one request that's just one example. I'd check whether the serving code calls model.eval after loading, and add it if it doesn't. To prove the fix, I'd send the same input twice and expect identical outputs, then check that one example gives the same result alone and inside a batch. I'd keep that as a test in the serving code so it doesn't come back.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "Both symptoms point to the model running in **training mode** at inference, so I'd check that the serving code switches it to evaluation mode (in PyTorch, `model.eval()`).\n\n- **Different predictions on each call** come from **dropout** still being active: every forward pass zeroes a fresh random set of units.\n- **Single requests worse than batches** come from **BatchNorm** in training mode. It normalises with the current batch's mean and variance instead of the running statistics learned in training. With one request the statistics come from that single example alone, which distorts its activations (or raises an error when a channel has only one value); with a batch, each prediction depends on the other requests in it. A training-mode BatchNorm also keeps updating its running statistics with production data.\n\n**Fix:** put the model in evaluation mode once after loading it, and turn off gradient tracking for inference while I'm at it.\n\n**Prove it:** run a fixed set of inputs twice and check the outputs are identical, and check that predicting one example alone gives the same result as predicting it inside a batch. Then compare accuracy on a held-out set to the offline evaluation. I'd add this as a test in the serving code so it can't regress.",
       "checklist": [
         "Model left in training mode",
@@ -704,6 +840,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What does a convolution layer do, and why does a CNN need far fewer parameters than a dense network on images?",
+      "say": "It slides small learned filters over the image, and at each position it does a dot product with the patch underneath. Each filter learns one pattern, like an edge, and gives you one feature map. It needs few parameters because each output only looks at a small patch, and the same filter is reused everywhere. So the count doesn't depend on image size, while a dense layer needs a weight for every pixel and every unit.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "A convolution layer slides small learned **filters** (kernels), say 3×3, across the image. At each position it takes the dot product of the filter with the patch underneath, plus a bias, giving one value of a **feature map**. Each filter learns one pattern, such as an edge or a texture, and a layer with 64 filters outputs 64 channels.\n\nIt needs few parameters for two reasons. **Local connectivity**: each output looks only at a small patch. **Parameter sharing**: the same filter is reused at every position. So a 3×3 conv with 3 input and 64 output channels has 3 × 3 × 3 × 64 + 64 = 1,792 parameters whatever the image size, while a dense layer of 1,000 units on a 224×224×3 image needs about 150 million.",
       "checklist": [
         "Filter slides over the image computing dot products",
@@ -820,6 +963,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "How does an RNN process a sequence, and what are its main weaknesses?",
+      "say": "It reads the sequence one step at a time and carries a hidden state forward, which is like a running summary of what it's seen so far. The first weakness is speed: each step needs the previous one, so you can't process the positions in parallel. The second is that gradients can vanish or explode over many steps, so it struggles to learn long-range links. And everything has to squeeze into one fixed-size vector.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "An RNN reads the sequence **one step at a time**. At each step it combines the current input with a **hidden state** carried from the previous step, h_t = tanh(W_x·x_t + W_h·h_{t−1} + b), using the **same weights at every step**. The hidden state is a running summary of everything read so far.\n\nWeaknesses:\n\n- **Sequential:** step t needs h_{t−1}, so the positions of one sequence cannot be processed in parallel, which makes training slow on GPUs.\n- **Vanishing or exploding gradients:** backpropagation through time multiplies the gradient by similar factors at every step, so long-range dependencies are hard to learn.\n- **Bottleneck:** all past information has to fit into one fixed-size vector.",
       "checklist": [
         "Processes one step at a time",
@@ -906,6 +1056,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What are the main parts of a transformer block?",
+      "say": "There are two main parts. First, multi-head self-attention, where each token pulls in information from the other tokens. Then a feed-forward network, which works on each token separately. Around each of those you've got a residual connection and LayerNorm, and you stack the same block many times. A decoder block also has a causal mask, so a token can't look ahead, while an encoder block lets every token see every other one.",
+      "must": [
+        1,
+        2,
+        3,
+        5
+      ],
       "answer": "Before the first block, token embeddings get **positional information** added, because attention has no sense of order on its own. Then each block has two sub-layers:\n\n1. **Multi-head self-attention:** each token builds a new vector as a weighted mix of the other tokens' vectors, so information moves between positions. Several heads run in parallel to capture different relationships.\n2. **Feed-forward network:** two linear layers with a non-linearity, applied to each position separately; the hidden size is usually 4× the model width.\n\nEach sub-layer is wrapped in a **residual connection** and **LayerNorm**. Blocks keep the same shape, so many are stacked: 12 in BERT-base. An **encoder** block lets every token see every other; a **decoder** block adds a causal mask, and in encoder–decoder models also cross-attention to the encoder.",
       "checklist": [
         "Positional information added to embeddings",
@@ -961,6 +1118,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between BERT and GPT?",
+      "say": "The main difference is what each token can see. BERT is an encoder, so every token looks both left and right. It's trained by hiding some words and predicting them. GPT is a decoder with a causal mask, so each token only sees what came before, and it's trained to predict the next one. So I'd use BERT for things like classification or embeddings, and GPT for generating text or chat.",
+      "must": [
+        1,
+        2,
+        3,
+        5
+      ],
       "answer": "Both are stacks of transformer blocks; they differ in attention masking, training objective and use.\n\n- **BERT is encoder-only.** Its self-attention is **bidirectional with no causal mask**: every token sees the tokens on both sides. It is pre-trained by **masked-language modelling**, predicting hidden tokens from the surrounding context. It outputs a vector per token, so it suits classification, named-entity recognition, embeddings and reranking after fine-tuning.\n- **GPT is decoder-only.** It uses a **causal mask**: each token sees only itself and earlier tokens. It is pre-trained by **next-token prediction** and generates text one token at a time, so it suits generation, chat and prompting for many tasks.\n\nA third family, encoder–decoder models like T5, uses a bidirectional encoder for the input and a causal decoder for the output.",
       "checklist": [
         "Both built from transformer blocks",
@@ -1016,6 +1180,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is CLIP, and how does it classify images it was never trained to label?",
+      "say": "CLIP has two encoders, one for images and one for text, trained so that a photo and its matching caption land close together in the same space. To classify an image, I write a short prompt for each label, like 'a photo of a dog', embed them all, and see which one is closest to the image. So I don't need labelled training images, and changing the labels just means writing new prompts.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "CLIP is a model from OpenAI with two encoders, one for images and one for text, trained together so both map into a **shared embedding space**. A photo of a dog and the text \"a photo of a dog\" get nearby vectors.\n\nFor **zero-shot classification** I write one prompt per label, like \"a photo of a {label}\", embed the prompts with the text encoder and the image with the image encoder, and compute cosine similarity between the image and each prompt. The highest similarity is the predicted label, and a softmax over the similarities gives probabilities across the labels I supplied.\n\nNo labelled training images are needed, and changing the label set only means writing new prompts. Typical uses are text-to-image search and quick zero-shot tagging.",
       "checklist": [
         "Image encoder and text encoder",
@@ -1070,6 +1241,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Walk me through how a CNN turns an image into class probabilities.",
+      "say": "The image goes through a stack of convolution and ReLU blocks, with some downsampling along the way. Early layers pick up edges and colours, middle ones textures and parts, and later ones whole objects. As you go deeper, the height and width shrink but the number of channels grows. At the end, you pool everything into one vector, a dense layer gives one score per class, and softmax turns those scores into probabilities.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "The input is a tensor, say 3 × 224 × 224 for an RGB image.\n\n1. **Convolution blocks.** Each block applies convolutions with many filters, then a ReLU, and often a pooling layer or a stride-2 convolution that halves height and width. Early layers learn edges and colours, middle layers textures and parts, later layers whole objects.\n2. **Growing receptive field.** Each layer sees a larger patch of the original image. Two stacked 3×3 convs see 5×5, three see 7×7, with fewer weights than one 7×7 conv (27 vs 49 per channel pair) and more non-linearities.\n3. **Shape trend.** Spatial size shrinks and channel count grows, for example 224×224×64 down to 7×7×512.\n4. **Head.** Global average pooling (or flattening) turns the final maps into one vector, a dense layer maps it to one score per class, and **softmax** turns the scores into probabilities.\n5. **Training.** Cross-entropy loss against the true label, backpropagation and an optimiser update every filter.\n\nBecause weights are shared across positions, the same detector finds a cat's ear wherever it appears.",
       "checklist": [
         "Conv + ReLU blocks with downsampling",
@@ -1091,6 +1269,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain the gates of an LSTM and why an LSTM learns long-range dependencies better than a plain RNN.",
+      "say": "An LSTM keeps a separate cell state, a kind of memory, and three gates control it. The forget gate decides how much old memory to keep, the input gate how much new information to write, and the output gate how much to show. The memory is updated mostly by adding, not by pushing it through a weight matrix each step, so gradients survive much longer. It reduces vanishing gradients, but doesn't remove them completely.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "An LSTM keeps a **cell state** c_t alongside the hidden state, and three **gates**, each a sigmoid layer computed from the current input and the previous hidden state, giving values between 0 (block) and 1 (pass):\n\n- **Forget gate** f_t: how much of the old cell state to keep.\n- **Input gate** i_t: how much of the new candidate g_t (a tanh layer) to write.\n- **Output gate** o_t: how much of the cell state to expose as the hidden state.\n\nThe updates are c_t = f_t ⊙ c_{t−1} + i_t ⊙ g_t and h_t = o_t ⊙ tanh(c_t).\n\nThe key is that the cell state is updated **additively**, scaled by the forget gate, instead of passing through a weight matrix and a squashing function at every step as in a plain RNN. When the forget gate stays near 1, information and its gradient travel across many steps almost unchanged, so the gradient does not vanish as quickly.\n\nIt reduces the problem rather than removing it, it costs four times the parameters of a plain RNN of the same size, and it is still sequential.",
       "checklist": [
         "Cell state separate from hidden state",
@@ -1115,6 +1300,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "With roughly the same number of parameters, does an LSTM or a BERT-style transformer train faster on the same data, and why?",
+      "say": "Usually the transformer, if you're training on a GPU. An LSTM needs the previous step before it can do the next, so 512 tokens means 512 steps in a row. A transformer handles all the positions at once as a few big matrix multiplications, which is exactly what GPUs are good at. The catch is that attention cost grows with the square of the length, so very long sequences get expensive.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "The transformer usually trains faster per epoch on a GPU.\n\n- **The LSTM is sequential.** Step t needs the hidden state from step t−1, so a 512-token sequence means 512 dependent steps. The GPU can parallelise across the batch but not along the sequence, and each step is a small matrix multiply that leaves the GPU underused.\n- **The transformer is parallel over positions.** Self-attention and the feed-forward layers handle all 512 positions at once as a few large matrix multiplications, which is what GPUs are good at. The number of layers, not the sequence length, sets the length of the sequential chain.\n- **Shorter paths help learning, too.** Any two tokens interact directly in one attention layer, so long-range links don't depend on gradients surviving hundreds of steps.\n\nThe caveats: attention cost grows **quadratically** with sequence length (n² scores per head per layer), so for very long sequences memory and compute rise quickly, while an LSTM grows linearly. And at **inference**, a decoder still generates one token at a time; parallelism helps most in training and in reading the input.",
       "checklist": [
         "Transformer usually faster on GPUs",
@@ -1137,6 +1329,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What do the residual connections in a transformer do, and what would go wrong if you removed them from a 24-block model?",
+      "say": "They add each sub-layer's input back to its output, so the gradient gets a direct path to the early layers. With 24 blocks you've got 48 sub-layers. Take the residuals out and the gradient has to pass through every one of them, so it tends to vanish or explode. The model would be very hard to train. They also mean each layer only learns a small correction, so extra depth rarely hurts.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "A residual connection adds a sub-layer's input to its output: **output = x + sublayer(x)**. Every attention and feed-forward sub-layer in every block is wrapped this way, along with a LayerNorm.\n\n- **Direct gradient path.** The derivative of x + f(x) always contains the identity, so the gradient has a straight route from the loss back to the first layers. Without it, the gradient must pass through every sub-layer's weights and non-linearities in turn, 48 of them in a 24-block model, and it tends to vanish or explode, the same problem deep plain networks and RNNs have.\n- **Learning corrections.** Each sub-layer only learns a change to its input instead of a whole new representation. A sub-layer that isn't useful yet can output something small and the signal still passes through, so extra depth rarely hurts.\n\nSo removing them would make a deep transformer very hard to train: the loss would stall or become unstable.\n\nWhere the norm sits matters too. The original transformer normalised after the residual add (**post-norm**). Most modern LLMs normalise only each sub-layer's input (**pre-norm**), which leaves the residual path untouched from bottom to top and trains more stably in deep stacks.",
       "checklist": [
         "Residual: output = x + sublayer(x)",
@@ -1158,6 +1357,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why does a GPT-style model need a causal mask, and what would go wrong if you trained it for next-token prediction without one?",
+      "say": "It's there to stop the model cheating. In training, GPT predicts the next token at every position in one go, so the correct answers are sitting right there in the input. The mask makes sure each position only sees itself and earlier tokens. Without it, the model would just copy the next token. The training loss would look great, but generation would be useless, because at that point the future tokens don't exist yet.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "A GPT-style model is trained to predict token i+1 from tokens 1…i, and it trains on **every position of a sequence in one forward pass**: position 1 predicts token 2, position 2 predicts token 3, and so on. That parallel training only works if no position can see the token it is supposed to predict.\n\nThe **causal mask** guarantees this. Before the softmax, the attention scores from each position to all later positions are set to −∞, so their weights become 0 and information flows only from earlier tokens to later ones, in every layer.\n\nWithout the mask, position i could attend to position i+1, which is the answer. The model would learn to copy the next token, the training loss would drop close to zero, and the model would be useless at generation time, when the future tokens don't exist yet.\n\nThis is also why BERT, which has no causal mask, is trained differently: it hides tokens with `[MASK]` and predicts them, instead of predicting the next token. The mask also matches how generation works: the model produces one token, appends it and runs again, always conditioning only on the past.",
       "checklist": [
         "Next-token prediction on all positions in parallel",
@@ -1179,6 +1385,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How is BERT pre-trained, and why can't it simply use next-token prediction?",
+      "say": "Mainly by filling in blanks. You pick about 15 percent of the tokens, hide most of them, and the model predicts the originals using the words on both sides. The original paper also had a next-sentence task, but RoBERTa found it wasn't needed. Next-token prediction wouldn't work because BERT can see in both directions, so the next word is already visible and it would just copy it.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "BERT is pre-trained on large amounts of unlabelled text with two objectives in the original paper:\n\n1. **Masked-language modelling (MLM).** 15% of the tokens are chosen. Of those, 80% are replaced with `[MASK]`, 10% with a random token and 10% left unchanged, and the model must predict the original token at each chosen position using context from both sides. The 80/10/10 split stops it relying on `[MASK]` being present, because `[MASK]` never appears when the model is fine-tuned.\n2. **Next-sentence prediction (NSP).** Given two segments, predict whether the second really followed the first. Later work (RoBERTa) found NSP unnecessary and dropped it.\n\n**Why not next-token prediction:** BERT's attention is bidirectional, with no causal mask, so every token can see the token after it. Asked to predict the next token, it would just copy it. Masking hides the target instead, which lets the model keep full bidirectional context.\n\nThe trade-off: only the chosen 15% of positions give a training signal per sequence, whereas next-token prediction trains on every position. After pre-training, BERT is fine-tuned with a small task head, for example a classifier on the `[CLS]` vector.",
       "checklist": [
         "MLM: 15% of tokens selected",
@@ -1202,6 +1415,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "When would you choose an encoder–decoder model like T5 over a decoder-only model?",
+      "say": "I'd consider T5 when the task is a clear input to output job, like translation or summarisation, and I have labelled pairs to fine-tune a small, cheap model. For chat, open-ended generation or many tasks from one model, I'd go decoder-only. In practice, for a new feature I'd usually start with a prompted LLM, since it does those tasks well too, and only move to something like T5 if cost, latency or data control demanded it.",
+      "must": [
+        2,
+        3,
+        4,
+        5
+      ],
       "answer": "An encoder–decoder has a **bidirectional encoder** that reads the whole input and a **causal decoder** that generates the output, looking at the encoder's vectors through **cross-attention**. T5 treats every task as text-to-text (\"summarize: …\") and is pre-trained by span corruption: spans of the input are replaced by sentinel tokens and the decoder writes out the missing text.\n\nI'd consider one when:\n\n- the task is a **clear input → output transformation**, such as translation, summarisation, rewriting or structured extraction;\n- I have **labelled pairs** and want a **small fine-tuned model** that is cheap to run, often on my own hardware;\n- the input is long relative to the output, because the encoder reads it once with full bidirectional context.\n\nI'd choose a **decoder-only LLM** when I need open-ended generation, chat, instruction following or many different tasks from one model, or when I have little labelled data and will rely on prompting. Today most general-purpose LLMs are decoder-only and do translation and summarisation well too, so for a new feature I'd usually start with a prompted LLM and move to a fine-tuned encoder–decoder if cost, latency or data control demands it.",
       "checklist": [
         "Encoder bidirectional, decoder causal with cross-attention",
@@ -1223,6 +1443,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How is CLIP trained?",
+      "say": "It learns by matching images to their captions. You take a batch of image and caption pairs, embed both sides, and compare every image with every caption. The real pairs should score high, and all the other combinations act as negatives. The loss runs both ways: pick the right caption for each image, and the right image for each caption. Bigger batches help because you get more negatives. And there are no class labels, just captions.",
+      "must": [
+        0,
+        3,
+        5,
+        6
+      ],
       "answer": "CLIP is trained with a **contrastive** objective on a very large set of image–caption pairs collected from the internet.\n\nFor a batch of N pairs:\n\n1. The image encoder embeds the N images and the text encoder embeds the N captions; each embedding is projected into the shared space and normalised.\n2. Compute the **N × N matrix of cosine similarities**, divided by a learned temperature (in practice, multiplied by a learned scale).\n3. The N correct pairs sit on the diagonal; the other N² − N cells are mismatches. Apply **cross-entropy along each row** (for this image, pick the right caption among N) and **along each column** (for this caption, pick the right image), and average the two.\n\nSo each pair's positives are pulled together and every other item in the batch serves as a negative for free. Bigger batches give more negatives, which is why contrastive training often uses very large batches.\n\nNo class labels are involved, only natural captions, which is why the model can later match images to arbitrary text such as zero-shot prompts. The same contrastive idea, with text–text pairs, trains many text embedding models.",
       "checklist": [
         "Contrastive objective on image–caption pairs",
@@ -1245,6 +1472,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "A client wants shoppers to search their product photos with text like \"red floral summer dress\". How would you build it with CLIP, and where would it fall short?",
+      "say": "I'd run every product photo through CLIP's image encoder once and store the vectors in an index, along with things like price and stock. When someone searches, I'd embed their text, find the closest images, and filter out what's not available. I'd also mix in keyword search on the product titles, because brands and sizes match better as text. To know if it's working, I'd take real queries with the products that should show up, and track recall@k. Where it struggles is fine detail, like exact shades, and things like 'without sleeves', because CLIP is weak on negation and counting. If the results are poor on their studio photos, I'd fine-tune on the client's own images and titles.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "**Build:**\n\n1. **Index offline.** Run every product image through CLIP's image encoder once, normalise the vectors and store them in a vector index with the product id and metadata (category, price, stock).\n2. **Query online.** Embed the shopper's text with the text encoder, find the nearest image vectors by cosine similarity, and apply metadata filters such as in-stock or price range.\n3. **Combine with text search.** Product titles and attributes still matter: I'd merge CLIP results with keyword search on the catalogue text, because exact things like a brand or size are better matched as text.\n4. **Measure.** Build a test set of real queries with the products that should appear, and track recall@k before and after changes.\n\n**Where it falls short:**\n\n- **Fine-grained detail:** exact shades, patterns or near-identical products are hard to separate.\n- **Attributes and negation:** \"dress without sleeves\" or \"two-pack\" may be ignored, since CLIP handles negation and counting poorly.\n- **Domain shift:** studio product shots differ from general web photos; if quality is low, I'd fine-tune on the client's own image–title pairs.\n- **Short text:** the original text encoder takes at most 77 tokens, fine for queries but not for long descriptions.\n- **Scores aren't calibrated,** so any \"no results\" cut-off must be tuned on our data.",
       "checklist": [
         "Embed catalogue images once, store in vector index",
@@ -1271,6 +1505,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Walk me through the classic preprocessing steps you'd apply to text before building a TF-IDF model.",
+      "say": "First I'd clean it: strip the HTML, fix broken characters and extra spaces. Then lowercase it, split it into words, and remove stop words like 'the' and 'is'. I'd be careful with 'not', though, because for something like sentiment it changes the meaning. After that I'd stem or lemmatise, so 'refund' and 'refunds' count as one word. And whatever I do here, I'd run exactly the same steps on new text at prediction time.",
+      "must": [
+        0,
+        1,
+        3,
+        6
+      ],
       "answer": "For a bag-of-words model like TF-IDF I'd:\n\n1. **Clean** the text: strip HTML, fix broken Unicode, collapse whitespace.\n2. **Lowercase**, so \"Refund\" and \"refund\" count as one word.\n3. **Tokenise** into words, separating punctuation rather than just splitting on spaces.\n4. **Remove stop words** such as \"the\" and \"is\", but keep negations like \"not\" if the task depends on them, for example sentiment.\n5. **Stem or lemmatise**, so \"refunds\" and \"refund\" merge.\n\nI keep identifiers such as order IDs intact, and I apply exactly the same function to queries or new documents at prediction time; otherwise the terms won't match.",
       "checklist": [
         "Cleaning HTML, Unicode and whitespace",
@@ -1327,6 +1568,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Would you lowercase the text and remove stop words before sending it to a BERT model or an LLM?",
+      "say": "Usually not. These models were trained on natural text with their own tokenizer, so I'd give them the text the same way. Case can matter, like 'US' the country and 'us' the word. And many stop-word lists include 'not', so 'not good' would become 'good'. I'd still clean up HTML and broken characters. Lowercasing and stemming are still useful for keyword search, like TF-IDF or BM25.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "Usually no. A transformer should see text the way its own tokenizer saw it in pretraining.\n\n- **Case carries information:** \"US\" vs \"us\", \"Apple\" the company. A cased model uses it, and an uncased model lowercases inside its own tokenizer anyway.\n- **Stop words carry meaning in context.** Many standard lists include \"not\" and \"no\", so removing them turns \"not good\" into \"good\".\n- **Stemming** creates strings like \"studi\" that the model never saw, and the subword tokenizer already handles unseen word forms.\n\nI still clean the text: strip HTML and boilerplate, fix broken Unicode, normalise whitespace, de-duplicate. Classical preprocessing still pays off for keyword search with TF-IDF or BM25, where lowercasing and stemming let \"Refunds\" match \"refund\", and for small classical classifiers.",
       "checklist": [
         "Match the model's own tokenizer from pretraining",
@@ -1349,6 +1597,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is TF-IDF, and why does it work?",
+      "say": "It's a score for how important a word is to a document. It multiplies how often the word appears in that document by how rare it is across the whole collection. So a word like 'the', which is everywhere, gets a weight of about zero, while a word that's frequent here but rare elsewhere stands out. Each document becomes a sparse vector of these scores, and you compare them with cosine similarity.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "TF-IDF scores a word in a document by its **term frequency**, how often it appears in that document, times its **inverse document frequency**, how rare it is across the collection. A common form is tf × ln(N / df), where N is the number of documents and df the number that contain the word.\n\nA word that is frequent in one document but rare overall gets a high weight, so it describes that document. A word in every document gets ln(1) = 0. Variants exist, for example scikit-learn's default smoothed idf, ln((1 + N) / (1 + df)) + 1, so I always say which one I'm using.\n\nEach document becomes a sparse vector with one dimension per vocabulary word, and I compare documents, or a query and a document, with cosine similarity.",
       "checklist": [
         "Term frequency within the document",
@@ -1437,6 +1692,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "When would you still choose TF-IDF over embeddings, and what are its limitations?",
+      "say": "When I want something fast, cheap and easy to explain. It needs no GPU, and it's good at exact terms like product codes and error IDs, which embeddings tend to blur. It's also a solid baseline for text classification. The big weakness is that it doesn't know synonyms, so 'refund' and 'money back' look unrelated, and it ignores word order. For search I'd usually combine keyword scoring with embeddings instead of picking one.",
+      "must": [
+        0,
+        2,
+        4,
+        7
+      ],
       "answer": "I'd choose it when I need something fast, cheap and explainable. It needs no model and no GPU, works on small data, shows exactly which words matched, and matches exact terms such as product codes, names and error IDs that embeddings tend to blur. It's a strong baseline for text classification with logistic regression, and the idea behind keyword search such as BM25.\n\nIts limitations:\n\n- **No synonyms:** \"refund\" and \"money back\" share no dimension.\n- **No word order:** \"dog bites man\" and \"man bites dog\" get the same vector.\n- **One dimension per spelling,** so \"bank\" isn't disambiguated.\n- **Vocabulary fixed when fitted,** so new words in a query are ignored.\n\nIn search I'd usually combine keyword scoring (as BM25) with dense retrieval rather than pick one.",
       "checklist": [
         "No model or GPU: fast and cheap",
@@ -1461,6 +1723,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is word2vec, and how do skip-gram and CBOW differ?",
+      "say": "It learns a vector for each word from raw text, based on the idea that words used in similar contexts have similar meanings. The two versions just flip the prediction. Skip-gram takes the centre word and predicts the words around it. CBOW takes the words around it and predicts the centre word. The usual guidance is that CBOW trains faster, and skip-gram does better on rare words.",
+      "must": [
+        1,
+        3,
+        4,
+        5
+      ],
       "answer": "Word2vec learns a dense vector, typically 100–300 dimensions, for every word in a vocabulary from raw text. It rests on the idea that words used in similar contexts have similar meanings. A shallow network is trained on a prediction task over a sliding context window, and its learned weights become the word vectors.\n\n- **Skip-gram** predicts the surrounding context words from the centre word.\n- **CBOW** (continuous bag of words) predicts the centre word from its averaged context words.\n\nCommon guidance is that CBOW trains faster and skip-gram represents rare words better. Either way the result is one static vector per word, and similar words end up close by cosine similarity.",
       "checklist": [
         "Dense vector per word learned from raw text",
@@ -1580,6 +1849,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What does king − man + woman ≈ queen show about word vectors, and what are the caveats?",
+      "say": "It shows that some relationships become consistent directions in the vector space. Going from man to woman is roughly the same move as going from king to queen. But I'd treat it as a nice illustration, not a guarantee. Many relationships don't work nearly as well, and the usual test leaves out the input words, otherwise you often just get one of them back. The vectors also pick up stereotypes from the training text.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "It shows that word2vec vectors encode some relationships as consistent directions. The offset from \"man\" to \"woman\" is roughly the offset from \"king\" to \"queen\", so if I compute king − man + woman and find the nearest word vector, I often get \"queen\".\n\nIt's an illustration, not a guarantee:\n\n- The usual evaluation **excludes the three input words** from the candidates; otherwise the nearest vector is often one of them.\n- **Many relationships work much less reliably** than this famous one.\n- The vectors **learn the training text's associations,** including stereotypes such as gender associations with occupations.\n- **Close isn't the same as synonymous:** \"good\" and \"bad\" appear in similar contexts, so their vectors are often close.",
       "checklist": [
         "Relationships as consistent vector offsets",
@@ -1600,6 +1876,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What are contextual embeddings, and which limitations of word2vec do they fix?",
+      "say": "With contextual embeddings, a word's vector depends on the sentence it's in. Word2vec gives each word one fixed vector, so 'bank' is the same in 'river bank' and 'bank loan'. A model like BERT gives you two different vectors there. It also handles new words by breaking them into smaller known pieces, where word2vec has nothing for them. The cost is that you run a whole model instead of just looking up a table.",
+      "must": [
+        1,
+        2,
+        4,
+        5
+      ],
       "answer": "A contextual model computes each token's vector from the whole input, so the same word gets different vectors in different sentences. Word2vec has one static vector per word type, so \"bank\" in \"river bank\" and \"bank loan\" is a single blend of both senses. ELMo did this with bidirectional LSTMs; BERT, a transformer encoder pretrained by predicting masked tokens, made it standard.\n\nThey fix two word2vec limits:\n\n- **Word senses:** the vector reflects the sense used in that sentence.\n- **Unseen words:** BERT splits a new word into known subword pieces, while word2vec has no vector for it.\n\nThe cost is a full transformer forward pass per input instead of a table lookup. The token vectors feed token classifiers, such as entity recognition, or are pooled into one sentence vector.",
       "checklist": [
         "Vector per token computed from the whole input",
@@ -1624,6 +1907,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "BERT outputs one vector per token. How do you turn them into a single sentence vector, and why does the attention mask matter?",
+      "say": "You pool them. Either take the vector of the CLS token at the start, or average all the token vectors. If you're averaging, the attention mask matters because short sentences get padded, and you don't want the padding in the average. I'd use whichever pooling the model was trained with. And I wouldn't use raw BERT for search, because it wasn't trained to put similar sentences close together. I'd use a Sentence-BERT style model.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "I pool the token vectors. Two common ways:\n\n- **`[CLS]` pooling:** take the output vector at the first position.\n- **Mean pooling:** average the token vectors. Inputs in a batch are padded to the same length, so I multiply by the attention mask and divide by the number of real tokens; otherwise padding vectors get averaged in and the same sentence gets a different vector depending on how much padding its batch needed.\n\nWhich pooling is right depends on how the model was trained, so I use the one the model was trained with. And I wouldn't pool raw pretrained BERT for search: masked-token prediction never trained it to put similar sentences close together. Sentence-BERT and today's embedding models are fine-tuned on text pairs so that pooled vectors work with cosine similarity.",
       "checklist": [
         "One vector per token, so pooling is needed",
@@ -1644,6 +1934,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a tensor in PyTorch, and what are its key attributes?",
+      "say": "It's basically a NumPy array that can also live on a GPU and keep track of operations for gradients. The three things I check are shape, data type and device. Data type is usually float32 for inputs and weights, and int64 for labels and token ids. Everything in an operation has to be on the same device, and it's easy to forget that calling .to on a tensor returns a new one, so you have to assign it back.",
+      "must": [
+        0,
+        1,
+        3,
+        6
+      ],
       "answer": "A tensor is PyTorch's n-dimensional array: like a NumPy array, but it can live on a GPU and record operations for autograd. Three attributes matter most:\n\n- **shape**, for example (32, 128, 768) for 32 sequences of 128 tokens with 768 features each;\n- **dtype**, usually float32 for inputs and weights and int64 for class labels and token ids;\n- **device**, `cpu` or `cuda`.\n\nI create tensors from data with `torch.tensor`, or by shape with `torch.zeros`, `torch.ones` or `torch.randn`. I move them with `x = x.to(device)`; that returns a new tensor, so I assign the result. Every tensor in an operation must be on the same device, with a dtype the layer expects.",
       "checklist": [
         "n-dimensional array like NumPy",
@@ -1795,6 +2092,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is autograd, and what happens when you call `loss.backward()`?",
+      "say": "Autograd is PyTorch working out the gradients for you. While the forward pass runs, it records the operations in a graph. When you call loss.backward, it walks back through that graph using the chain rule and stores each parameter's gradient in its .grad. It doesn't update the weights, that's the optimiser's step. One thing to remember is that gradients add up between calls, so you need to zero them before each backward pass.",
+      "must": [
+        2,
+        3,
+        4,
+        5
+      ],
       "answer": "Autograd is PyTorch's automatic differentiation. When a tensor has `requires_grad=True`, which model parameters have by default, every operation on it in the forward pass is recorded in a computation graph.\n\n`loss.backward()` on the scalar loss walks that graph backwards applying the chain rule, which is backpropagation, and stores the gradient of the loss with respect to each parameter in its `.grad` attribute. The graph is rebuilt on every forward pass and freed after `backward()` by default. The optimiser then reads `.grad` to update the weights.\n\nTwo details: gradients **accumulate** in `.grad`, so I zero them before each backward pass; and for inference I wrap the code in `torch.no_grad()` so no graph is recorded.",
       "checklist": [
         "Automatic differentiation",
@@ -1884,6 +2188,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between `torch.no_grad()` and `.detach()`?",
+      "say": "It's mostly about scope. With no_grad, you wrap a block of code and nothing inside it gets recorded for gradients, so it saves memory and time. I'd use it for validation and inference. Detach works on a single tensor: you get the same data back, but cut off from the graph, so no gradient flows through it. That's handy during training, when I want to log a value, convert it to NumPy, or use it as a fixed target.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "Both stop gradients, at different scopes.\n\n- **`torch.no_grad()`** is a context manager for a block of code. Nothing inside it is recorded in the graph, so outputs don't require gradients and activations aren't kept for a backward pass. That saves memory and time, so I use it for validation, inference and manual weight updates.\n- **`.detach()`** works on one tensor. It returns a tensor that shares the same data but is cut off from the graph, so no gradient flows back through it. I use it when I need a value from a tensor that's part of training: for logging, for converting to NumPy with `t.detach().cpu().numpy()`, or to use a model output as a fixed target.\n\nFor a plain number, `loss.item()` is simplest.",
       "checklist": [
         "no_grad: context manager for a block",
@@ -1904,6 +2215,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Walk me through a basic PyTorch training loop.",
+      "say": "At the start of each epoch I put the model in train mode and loop over the batches. For each batch, I move the data to the device, run the model and compute the loss. Then it's always the same three calls: zero the gradients, call backward, and step the optimiser. After the epoch I validate, with the model in eval mode and gradients turned off, and then switch back to train mode.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "Each epoch I call `model.train()`, then for every batch from the DataLoader:\n\n```python\nxb, yb = xb.to(device), yb.to(device)\nloss = loss_fn(model(xb), yb)   # forward and loss\noptimizer.zero_grad()           # clear old gradients\nloss.backward()                 # compute new gradients\noptimizer.step()                # update the weights\n```\n\n`loss_fn` is, for classification, `nn.CrossEntropyLoss` on raw logits. After each epoch I validate with `model.eval()` and `torch.no_grad()`, logging values with `loss.item()`, then switch back to `model.train()`. I build the optimiser once, from `model.parameters()`, after moving the model to the device.",
       "checklist": [
         "model.train() each epoch",
@@ -1963,6 +2281,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between `model.eval()` and `torch.no_grad()`? Do you need both?",
+      "say": "They do different things, and for inference I'd use both. Calling model.eval changes how some layers behave: dropout turns off, and BatchNorm uses its stored statistics instead of the current batch. But it doesn't stop gradient tracking. That's what no_grad does, and it saves memory. If you forget eval, your predictions can be wrong or noisy. If you forget no_grad, the numbers are still right, but you use more memory.",
+      "must": [
+        1,
+        2,
+        4,
+        5
+      ],
       "answer": "They do different jobs, and for validation and inference I use both.\n\n- **`model.eval()`** switches layers to inference behaviour: Dropout stops dropping activations, and BatchNorm uses its stored running statistics instead of the current batch's. It does not affect gradient tracking.\n- **`torch.no_grad()`** stops autograd recording the graph. That saves memory and time, but changes no layer's behaviour.\n\nWithout `eval()`, predictions are noisy and depend on the rest of the batch. Without `no_grad()`, the numbers are correct but memory use is higher, which can cause out-of-memory errors on a GPU. I call `model.train()` again before the next training epoch.",
       "checklist": [
         "eval() changes layer behaviour",
@@ -2054,6 +2379,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What do `Dataset` and `DataLoader` do in PyTorch?",
+      "say": "The Dataset knows how to get one sample. You tell it how many samples there are, and how to return the one at a given index. The DataLoader sits on top and turns those samples into batches. It also shuffles, which I'd turn on for training but don't need for validation, and it can load data in parallel with several workers, so the GPU isn't sitting there waiting.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "A **`Dataset`** says how to get one sample: it implements `__len__` and `__getitem__(i)`, which returns, for example, a (features, label) pair. `TensorDataset` wraps tensors I already have.\n\nA **`DataLoader`** wraps a Dataset and yields batches: it picks indices, fetches the samples and stacks them into batch tensors. The main options:\n\n- `batch_size`: samples per batch;\n- `shuffle=True` for training, so each epoch sees a new order (not needed for validation);\n- `num_workers`: load batches in parallel worker processes so the GPU isn't waiting for data;\n- `drop_last=True` if a smaller final batch is a problem.\n\nOne pass over the DataLoader is one epoch: 800 samples with `batch_size=32` is 25 batches.",
       "checklist": [
         "Dataset: __len__ and __getitem__",

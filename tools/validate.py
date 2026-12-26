@@ -140,6 +140,17 @@ for mod_id, files in manifest.get("modules", {}).items():
                 if not isinstance(it.get("meta", {}), dict):
                     err(w, "meta must be an object of label: value")
 
+            # Spoken answers: 'say' and 'must' come together, on questions and scenarios only.
+            if "say" in it or "must" in it:
+                if t not in ("question", "scenario"):
+                    err(w, "'say' and 'must' are only for questions and scenarios")
+                need_text(w, it, "say")
+                must, n_checks = it.get("must"), len(it.get("checklist") or [])
+                if not isinstance(must, list) or not 2 <= len(must) <= 4 or len(set(map(str, must))) != len(must):
+                    err(w, "'must' needs 2 to 4 different checklist positions")
+                elif not all(type(i) is int and 0 <= i < n_checks for i in must):
+                    err(w, f"'must' positions must be between 0 and {n_checks - 1}")
+
             for c in it.get("checklist") or []:
                 if not isinstance(c, str) or not c.strip():
                     err(w, "checklist entries must be non-empty text")

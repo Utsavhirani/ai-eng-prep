@@ -7,6 +7,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is an embedding model, and why must the query and the documents be embedded with the same one?",
+      "say": "It turns text into a fixed-length list of numbers, so that texts with similar meaning end up close together. Search is then just finding the stored vectors nearest to the query's vector. But every model learns its own space, so vectors from two different models can't be compared, even if they're the same size. And nothing throws an error, you just get bad results. So I'd store the model name and version with the index.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "An embedding model turns a piece of text into a fixed-length vector, say 768 numbers, trained so that texts with similar meaning point in similar directions. Search then becomes finding the stored vectors closest to the query's vector, usually by cosine similarity.\n\nEach model learns its own space, so the numbers only mean something relative to other vectors from that same model and version. If documents were embedded with one model and queries with another, the similarities are close to meaningless, and nothing raises an error, even when both produce 768 dimensions. So I embed queries and documents with the same model, with any prefixes it requires, and record the model name and version with the index.",
       "checklist": [
         "Text to fixed-length vector",
@@ -61,6 +68,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between Word2Vec vectors, BERT embeddings and a sentence-embedding model like BGE?",
+      "say": "Word2Vec gives each word one fixed vector, so 'bank' looks the same in 'river bank' and 'bank loan'. BERT fixes that: each token's vector depends on the whole sentence. But BERT was trained to guess masked words, not to compare sentences, so averaging its vectors works poorly for search. BGE takes a BERT-like encoder, gives one vector per text, and is trained on pairs so similar texts score high. That's the one I'd use for RAG.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "- **Word2Vec** gives one fixed vector per word, learned from which words appear near each other. There is no context: \"bank\" is the same in every sentence.\n- **BERT** gives a vector per token that depends on the whole sentence, so \"bank\" differs between \"river bank\" and \"bank loan\". But it was trained to predict masked tokens, not similarity, so averaging its token vectors makes a poor sentence embedding.\n- **A sentence-embedding model** such as BGE or E5 starts from a BERT-like encoder, pools the token vectors into one vector per text, and is then trained with pairs so that similar texts score high. Hosted models like OpenAI's are trained for the same goal. That's what I use for semantic search and RAG.",
       "checklist": [
         "Word2Vec: one static vector per word",
@@ -144,6 +158,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is MTEB, and what does it measure?",
+      "say": "MTEB is the Massive Text Embedding Benchmark. It tests embedding models on lots of public datasets across different tasks, like retrieval, classification and clustering. There's a leaderboard, but the headline number is often an average over all those tasks. For RAG I'd look at the retrieval scores instead, use them to shortlist a few models, and then test those on our own data before choosing.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "MTEB, the Massive Text Embedding Benchmark, evaluates embedding models on many public datasets grouped into task types: retrieval, reranking, semantic textual similarity, classification, clustering, pair classification, summarisation and bitext mining. It has since been extended to many languages and domains. Retrieval tasks are scored mainly with nDCG@10.\n\nIts leaderboard ranks models, often by an average across tasks. I use it to build a shortlist of candidates, looking at the retrieval scores rather than the overall average, and then choose by evaluating the shortlist on our own data.",
       "checklist": [
         "Massive Text Embedding Benchmark",
@@ -196,6 +217,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between multilingual and cross-lingual retrieval?",
+      "say": "Multilingual means the model handles many languages, so a Hindi query finds Hindi documents and a Gujarati query finds Gujarati ones. Cross-lingual is harder: someone asks in Gujarati and the answer is in an English circular. For that, the model has to place the same meaning close together across languages, which takes training on things like translation pairs. A model can be good at the first and weak at the second, so I'd test the exact language pairs we need.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "**Multilingual** means the embedding model handles many languages: a Hindi query can find Hindi documents and a Gujarati query Gujarati documents.\n\n**Cross-lingual** means the query and the document are in different languages: a Gujarati question finds the answer in an English circular. That only works if the model maps the same meaning in different languages close together, which needs training on aligned data such as translation pairs. A model being multilingual doesn't guarantee it's good cross-lingually, so I test the language pairs we actually need.\n\nAn English-only model can do neither reliably.",
       "checklist": [
         "Multilingual: many languages, same-language search",
@@ -217,6 +245,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Does a model with more embedding dimensions retrieve better? What do extra dimensions cost?",
+      "say": "Not necessarily. A well-trained 768-dimension model can beat a weaker one with 1,536, so I'd pick by measured recall on our own queries. What you definitely pay for is memory and speed, and both grow with the dimension. A million vectors at 1,536 dimensions is about 6 GB, double what you'd need at 768, and every comparison does twice the work.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Not necessarily. More dimensions give the model more room, but a well-trained 768-dimension model can beat a weaker 1,536-dimension one on our data, so I choose by measured recall@k, not by size.\n\nThe costs grow linearly with the dimension:\n- **Memory and storage:** d × 4 bytes per float32 vector, so 1,536 dimensions is 6,144 bytes and 1 million vectors take 6.144 GB, double the 768-dimension size.\n- **Speed:** every similarity is d multiply-adds, so search does proportionally more work and reads more memory.\n\nAnd the dimension is fixed by the model: changing it means a new index.",
       "checklist": [
         "More dimensions not automatically better",
@@ -270,6 +305,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How is a sentence-embedding model trained?",
+      "say": "With contrastive learning. You take pairs that belong together, like a question and the passage that answers it, and train the model to pull them close and push everything else away. Most of that comes free: the other passages in the same batch act as negatives. Then you add hard negatives, passages that look right but aren't, to teach finer distinctions. The model only learns the kind of similarity in those pairs, so a general one can miss domain meaning.",
+      "must": [
+        0,
+        4,
+        5,
+        6
+      ],
       "answer": "With **contrastive learning** on pairs of texts that should be close.\n\n**Model:** a transformer encoder reads the text, the token vectors are pooled into one vector (mean pooling or a `[CLS]` token), usually normalised.\n\n**Data:** (query, relevant passage), (question, answer), (title, body) pairs. Many models first train on a huge set of loosely matched web pairs, then on smaller labelled sets.\n\n**Loss:** an InfoNCE-style loss. For each query, compute its similarity to its positive passage and to a set of negatives, divide by a small temperature, apply softmax, and take cross-entropy with the positive as the right answer. It pulls the positive closer and pushes negatives away.\n\n**Negatives:**\n- **In-batch negatives:** in a batch of B pairs, every other query's positive is a negative, so each query gets B − 1 negatives for free. That's why large batches help.\n- **Hard negatives:** passages that look relevant but aren't, mined with BM25 or an earlier model. They teach the fine distinctions; random negatives are too easy.\n\nThe result is a space where cosine similarity reflects the kind of relevance the training pairs defined, which is also why a general model can miss domain-specific meaning.",
       "checklist": [
         "Contrastive learning on positive pairs",
@@ -294,6 +336,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What are hard negatives in embedding training, why do they matter, and what can go wrong when you mine them?",
+      "say": "A hard negative looks relevant but isn't. Say someone asks about refunds on a physical order, and the passage covers refunds on digital goods. Random negatives are too easy, so the model learns little from them. You usually mine hard ones by running BM25 or an existing model and taking high-ranked passages that aren't labelled correct. The danger is some are actually correct, just unlabelled, and you train against good answers. I'd filter those out with a cross-encoder and spot-check some.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "A **hard negative** is a passage that looks relevant to a query but isn't. For \"Can I get a refund on a physical order?\", the passage \"refunds are not available for digital goods\" shares the words and the topic but gives the wrong answer.\n\n**Why they matter:** in-batch negatives are mostly random and easy; \"shipping times\" is obviously not about passwords, so the model learns little from them. Hard negatives force it to separate passages that differ in a detail, which is exactly where retrieval fails in production.\n\n**How they're mined:** run BM25 or an existing embedding model over the corpus for each training query and take high-ranked passages that aren't labelled positive.\n\n**What goes wrong: false negatives.** Labels are incomplete, so a mined \"negative\" is sometimes actually relevant, maybe a second article that answers the same question. Training then pushes a correct answer away from the query. The usual mitigation is filtering: drop mined negatives that a cross-encoder scores as highly relevant, or skip the very top-ranked ones, and spot-check a sample by hand.\n\nI'd only touch this if I'm fine-tuning an open model on our own pairs, and I'd judge the result by recall@k on held-out queries.",
       "checklist": [
         "Looks relevant but isn't",
@@ -315,6 +364,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Your insurance client's RAG bot misses questions full of internal abbreviations and product codes. Someone suggests fine-tuning the embedding model. What do you do?",
+      "say": "I wouldn't start with fine-tuning. First I'd collect the failing questions, label the chunks they should've found, and measure recall. If the right chunks aren't coming back, it's probably because a general model never learned what these codes mean. I'd try the cheap fixes first: add BM25, since it matches codes exactly, and expand abbreviations using a glossary. I'd also try another model or two on the same questions. If that's still not enough, I'd fine-tune an open model on our own pairs and test it on held-out questions, checking that ordinary ones didn't get worse. The client should know that means re-embedding everything and hosting the model ourselves.",
+      "must": [
+        0,
+        2,
+        3,
+        7
+      ],
       "answer": "**Clarify and measure first.** I'd collect the failing questions, label the chunks that should have been found, and measure recall@k for them and for ordinary questions. If the right chunks aren't in the top k, retrieval is the problem; if they are, the issue is ranking or generation.\n\n**Why a general model struggles:** its idea of similar comes from general web text. A code like \"PA-17\" or an abbreviation like \"PA\" for prior authorisation either never appeared in training or means something else there, so its vector carries little of our meaning.\n\n**Cheaper fixes first:**\n- **Hybrid search with BM25**, which matches codes and abbreviations exactly.\n- **Query expansion** with a glossary: rewrite abbreviations to full terms.\n- **A different model**, compared on the same labelled set.\n\n**Fine-tune if that isn't enough**, and only with an open-weights model. I'd build (query, relevant chunk) pairs from logs or LLM-generated questions per chunk, train with in-batch negatives plus mined hard negatives, and test on held-out queries against the base model, checking that general questions didn't get worse.\n\n**Costs:** the whole corpus must be re-embedded and the index rebuilt, and we then host and maintain the model ourselves. I'd present that trade-off with the measured gain.",
       "checklist": [
         "Measure recall@k on failing queries first",
@@ -338,6 +394,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain what a bi-encoder and a cross-encoder each compute, and what limits a bi-encoder's accuracy.",
+      "say": "A bi-encoder turns the query and the passage into vectors separately, then compares them. So you can embed all the passages in advance, and search is fast. A cross-encoder reads both together and gives one score, which is more accurate but needs a model run for every pair. The bi-encoder squeezes a whole passage into one vector before it knows the question, so small details like a negation can get lost. Usually you use both: retrieve with one, rerank with the other.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "**Bi-encoder:** query and passage go through the encoder separately, each becoming one vector, and the score is their cosine similarity. A passage's vector doesn't depend on the query, so I embed the whole corpus once offline and a query costs one embedding plus an index lookup. That's what makes it scale to millions of chunks.\n\n**Cross-encoder:** query and passage are concatenated into one input, `[CLS] query [SEP] passage [SEP]`, and the transformer attends across both, then outputs one relevance score. There's no reusable vector; the score exists only for that pair, so it needs one model pass per candidate at query time.\n\n**What limits the bi-encoder:** it has to compress the passage's whole meaning into one vector before it knows the question. Details the question hinges on, like a negation, which product a number belongs to, or a date, may not survive. A passage that covers several topics gets an averaged vector that matches none strongly. The cross-encoder sees both texts together and can check exactly those details, so it's more accurate per pair.\n\nThat's why they're combined: the bi-encoder retrieves a high-recall shortlist, the cross-encoder reranks it.",
       "checklist": [
         "Bi-encoder: separate encoding, cosine of two vectors",
@@ -360,6 +423,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What is ColBERT's late interaction, and where does it sit between a bi-encoder and a cross-encoder?",
+      "say": "ColBERT keeps one vector for every token in a passage, instead of one for the whole passage. At search time, each query token finds its best-matching passage token, and you add those scores up. So it catches details that a single averaged vector would blur. It's cheaper than a cross-encoder at query time, because passages are still encoded in advance. The price is storage: a 200-token passage needs about 200 vectors instead of one.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "ColBERT stores **one vector per token** of each passage instead of one vector per passage. Passages are still encoded offline, separately from the query, like a bi-encoder.\n\nAt query time it embeds each query token, finds for each one the most similar passage token (its maximum similarity, MaxSim), and sums those maxima into the passage score. The interaction between query and passage happens at the token level, but late, after encoding, which is where the name comes from.\n\n**Compared with a bi-encoder:** more precise, because one query term can match one specific passage token instead of a single averaged vector, so details survive better. The cost is storage: a 200-token passage needs about 200 vectors instead of one, and the search engine must support multi-vector scoring.\n\n**Compared with a cross-encoder:** cheaper at query time, because passages are precomputed and the comparison is just vector similarities, but query and passage tokens never attend to each other inside the model. So I'd treat it as a retriever or a first reranking stage, with a cross-encoder still able to sit after it.\n\nI'd consider it when a single-vector model misses detail and the storage budget allows.",
       "checklist": [
         "One vector per token",
@@ -382,6 +452,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why wouldn't you just pick the embedding model at the top of the MTEB leaderboard?",
+      "say": "Because the leaderboard isn't testing my problem. The overall score mixes in things like clustering and classification, when I only care about retrieval. The datasets are public text too, so a client's policy PDFs or Hinglish tickets might rank the models quite differently. And it won't tell me if a model is too slow, too expensive, or has a licence we can't use. I'd use it to shortlist three or four, then compare recall on our own queries.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "Because the leaderboard answers a different question from mine.\n\n- **The average hides retrieval.** An overall average mixes clustering, classification and STS with retrieval. For RAG I care about retrieval, so at least I look at that column.\n- **Domain mismatch.** The datasets are public text: web questions, Wikipedia, scientific papers. Our client's policy PDFs, invoices or Hinglish tickets may rank models differently.\n- **Possible contamination.** Some benchmark data, or text very like it, may have been in a model's training set, which inflates its score.\n- **Small gaps are noise.** A fraction of a point says little about our data.\n- **It ignores constraints:** max input tokens (silent truncation of long chunks), dimensions and so storage, latency, cost per token or GPU cost, whether data may leave the client's cloud, and the licence, since some open models forbid commercial use.\n\nSo I use MTEB to shortlist three or four models that fit the constraints, then embed our corpus with each and compare recall@k on our own labelled queries.",
       "checklist": [
         "Average mixes non-retrieval tasks",
@@ -405,6 +482,13 @@
       "type": "scenario",
       "prompt": "A client asks you to pick an embedding model for their HR-policy assistant. Walk me through how you'd decide.",
       "context": "About 40,000 English policy chunks. The client's data must stay inside their own cloud account.",
+      "say": "I'd start with what we're not free to choose. The data has to stay in their cloud, so that means a self-hosted open model, or an embedding service running inside their account. Then I'd shortlist three or four from the MTEB retrieval scores, and check licences and any prefixes they need. The real decision comes from their data. I'd collect a hundred or more realistic employee questions, on things like leave and notice period, and label which chunks answer each one. Then I'd embed the same corpus with each model and compare recall, ranking and latency. I'd go with the cheapest one that's good enough, and keep that test set for next time.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "**1. Constraints first.** Here data can't leave their cloud, so either a self-hosted open model or an embedding service that runs inside their cloud account. I'd also check languages (English only here), chunk length versus the model's max input tokens, query latency and budget.\n\n**2. Shortlist** three or four models that fit, using MTEB's retrieval scores, and check each licence and model card for prefixes (E5 needs `query: ` and `passage: `), normalisation and the similarity it was trained with.\n\n**3. Build a labelled set:** as a starting point 100–300 real or realistic employee questions, each with the chunk ids that answer it, covering the question types they actually ask, such as leave rules, reimbursements and notice period.\n\n**4. Compare** by embedding the same corpus with each candidate and measuring recall@k at the k we'll retrieve, MRR for ordering, and query latency on our hardware.\n\n**5. Decide** on the cheapest model that meets the quality bar. Dimensions matter for storage: 40,000 chunks at 1,024 dimensions in float32 is 40,000 × 4,096 bytes ≈ 164 MB, so small here.\n\n**6. Record** the model name and version with the index and keep the eval set, because switching later means re-embedding everything and I'll want to rerun the same comparison.",
       "checklist": [
         "Constraints: data residency, languages, input limit, latency, budget",
@@ -427,6 +511,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Hosted embedding API or a self-hosted open model: how do you decide?",
+      "say": "First question is whether the data's allowed to leave the client's cloud. If not, a public API may be out straight away. Then it's cost. With an API you pay per token, including every query and every re-embed, while self-hosting is mostly a fixed server cost. So small or spiky workloads suit an API, and big corpora you re-embed often lean towards self-hosting. Neither is automatically better on quality, so I'd compare recall on our own queries.",
+      "must": [
+        0,
+        1,
+        2,
+        6
+      ],
       "answer": "I decide on data, cost shape, operations and quality, then confirm with our own eval.\n\n**Data and compliance.** If the client's documents may not leave their cloud or country, a public API may be ruled out unless it runs in their region or account. Self-hosting keeps data in our network.\n\n**Cost shape.** An API costs tokens embedded × price per token: the whole corpus once, every re-embed, every update and every query. Self-hosting is mostly fixed: a GPU or CPU server running whether busy or idle. Large, frequently re-embedded corpora favour self-hosting; small or spiky workloads favour an API. I'd compute both from our token counts rather than guess.\n\n**Operations.** An API needs no serving work but brings rate limits, network latency on every query, and the risk the provider retires the model, which forces a full re-embed. Self-hosting means we handle batching, scaling, monitoring and upgrades.\n\n**Control.** Only open weights can be fine-tuned freely or pinned forever; licences differ, so I check commercial use.\n\n**Quality.** Neither is automatically better; I'd compare candidates of both kinds on recall@k with our labelled queries.",
       "checklist": [
         "Data residency and compliance",
@@ -448,6 +539,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "A cooperative bank in Gujarat has circulars in Gujarati, Hindi and English. Staff ask in all three, often in romanised Gujarati or Hinglish. How do you choose the embedding model?",
+      "say": "First I'd pull a sample of real staff questions, to see how much is Gujarati script, Hindi, Hinglish or romanised Gujarati. Then I'd shortlist multilingual models that list Gujarati and Hindi, something like multilingual E5 or BGE-M3. I'd also run real chunks through each tokenizer, because Gujarati can take many more tokens and get cut off. For the test, I'd ask the same questions in every form and label the right chunks. I'd look at recall for each form separately, because one average would hide the weak ones. I'd expect romanised queries to struggle most. If they do, I'd have an LLM rewrite or translate the query, and keep BM25 for circular numbers.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "**Clarify:** which languages the documents are in by volume, and what real queries look like. I'd pull a sample of real questions to see the mix of scripts and romanised text.\n\n**Shortlist multilingual models** whose model cards list Gujarati and Hindi, such as multilingual-e5 (with its `query: ` and `passage: ` prefixes), BGE-M3 or a hosted multilingual model if data rules allow. An English-only model would fail cross-lingual queries silently.\n\n**Check tokenisation.** I'd tokenise real chunks with each model's own tokenizer. Gujarati can split into many small pieces, which both weakens meaning and fills the input limit faster, so chunks sized in characters may get truncated.\n\n**Build an eval set in the real query mix:** the same questions in Gujarati script, Devanagari Hindi, Hinglish, romanised Gujarati and English, with labelled chunks in whichever language holds the answer.\n\n**Compare** recall@k per query form and per document language, never one average, because English would dominate it. I'd watch the romanised rows and the cross-language cells, where models are usually weakest, and check whether a model prefers same-language chunks over the right answer in another language.\n\n**Plan for gaps:** if romanised queries stay weak, add an LLM rewrite or translation of the query and keep BM25 in hybrid search for names and circular numbers.",
       "checklist": [
         "Sample real query mix first",
@@ -473,6 +571,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why does the tokenizer matter when you embed Gujarati or Hindi text?",
+      "say": "Because the model never sees the text, only the tokens. If the tokenizer was built mostly on English, Gujarati words get chopped into tiny fragments, and there's less meaning to work with. Length is the other problem. The same sentence can take several times more tokens than in English, so a chunk that looks fine by characters can get cut off silently. I'd count tokens with the model's own tokenizer and size chunks that way.",
+      "must": [
+        0,
+        1,
+        4,
+        6
+      ],
       "answer": "An embedding model only sees the tokens its tokenizer produces, so the tokenizer sets both what the model can understand and how much text fits.\n\n**Meaning.** A tokenizer built mostly from English has few Gujarati or Devanagari pieces in its vocabulary. Words get split into many tiny fragments, or, if the vocabulary lacks those characters entirely, even into unknown-token markers. The model then has little to work with, and similar words in the script may not get similar vectors. A multilingual model's tokenizer has pieces for these scripts, which is one reason it does better.\n\n**Length.** The same sentence can take several times more tokens in Gujarati than in English. The model's input limit, say 512 tokens, then holds much less text, so chunks sized by characters, tuned on English, can be silently truncated and lose their second half.\n\n**Cost and speed.** With an API priced per token, or a self-hosted model whose time grows with tokens, Indic text costs more per chunk.\n\nSo I count tokens with the embedding model's own tokenizer on real Gujarati and Hindi chunks, size chunks in tokens, and compare models on recall@k for those languages.",
       "checklist": [
         "Model sees only tokenizer output",
@@ -494,6 +599,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What are Matryoshka embeddings, and how do you use them safely?",
+      "say": "They're embeddings you can shorten. With a normal model, cutting the vector throws away information at random. A Matryoshka model is trained so the first part of the vector already works on its own, and quality drops gradually as you cut. To use it safely, make sure the model was actually trained that way, normalise again after cutting, and cut queries and documents to the same length. Then measure recall at each size, because the loss depends on your data.",
+      "must": [
+        2,
+        3,
+        4,
+        5
+      ],
       "answer": "Normally every dimension of an embedding carries part of the meaning, so keeping only the first 256 of 1,024 numbers throws information away arbitrarily and quality drops sharply.\n\n**Matryoshka representation learning** trains the model so that prefixes of the vector are good embeddings on their own: the training loss is computed on several prefix lengths, such as 64, 128, 256, 512 and the full vector, and summed. The important information is pushed into the first dimensions, so a shorter prefix loses quality gradually. OpenAI's text-embedding-3 models support this and take a `dimensions` parameter.\n\n**Using it safely:**\n1. **Only with models trained this way**; the model card says so.\n2. **Truncate, then re-normalise.** The prefix of a unit vector is shorter than 1. Cosine doesn't care, but dot-product and L2 indexes need unit vectors again.\n3. **Same truncation for queries and documents**, and one index per size.\n4. **Measure recall@k at each size** on our own queries; how much a cut costs depends on the model and data.\n\n**Why bother:** 3,072 to 1,024 dimensions cuts vector memory to a third. Another pattern is to search with a short prefix and rescore the top candidates with the full vectors.",
       "checklist": [
         "Ordinary models: truncation loses information arbitrarily",
@@ -520,6 +632,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "You store 20 million chunks with text-embedding-3-large at 3,072 dimensions, and RAM for the vector index is now the problem. What would you do?",
+      "say": "I'd size it first. That's about 246 GB of raw vectors, before the index graph. The easiest win is fewer dimensions, because this model supports shortening. At 1,024 dimensions we're down to about 82 GB, and we can cut the stored vectors and re-normalise them without calling the API again. Queries need the same treatment, and it means a new index. If that's not enough, I'd store int8 instead of floats, which cuts it by another four times, and keep the full vectors on disk to rescore the top results. Then I'd compare each option's recall against the full-size baseline on our own queries, and take the smallest one we can live with.",
+      "must": [
+        0,
+        1,
+        4,
+        6
+      ],
       "answer": "**Size it first.** 20,000,000 × 3,072 × 4 bytes = 245.76 GB of raw float32 vectors, before the index graph and metadata.\n\n**Option 1: fewer dimensions.** text-embedding-3 models support shortening, either with the `dimensions` parameter or by truncating the stored vectors and re-normalising, without calling the API again. At 1,024 dimensions it's 20,000,000 × 4,096 bytes = 81.92 GB; at 256 it's 20.48 GB. Queries must be shortened the same way, and it needs a new index at the new size.\n\n**Option 2: quantisation.** Storing int8 instead of float32 is a quarter of the memory, and it combines with option 1. Keeping full vectors on disk to rescore the top candidates recovers some quality.\n\n**Option 3: shortlist then rescore.** Search an index of short prefixes in RAM, then rescore the top 100 or so with full-length vectors read from disk.\n\n**Prove it.** For each option I'd measure recall@k on our labelled queries against the full 3,072-dimension baseline and pick the smallest setup whose loss is acceptable for the product, plus query latency.\n\nAlso worth asking whether all 20 million chunks need to be searchable in RAM: old or rarely queried partitions could live in a slower tier.",
       "checklist": [
         "Raw size 245.76 GB, computed",
@@ -543,6 +662,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Explain cosine similarity, dot product and Euclidean distance for embeddings.",
+      "say": "Cosine only looks at the angle, so whether two vectors point the same way. Dot product looks at the angle and the length, so a longer vector can score higher. Euclidean is just the straight-line distance between them. Watch the direction: for cosine and dot, higher is better, but for distance, lower is better. If all your vectors have length one, the three give you the same ranking anyway.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "- **Dot product:** a · b, the sum of element-wise products. It grows with both the angle match and the vectors' lengths. Higher is better.\n- **Cosine similarity:** the dot product divided by both lengths, so only the angle matters. It runs from −1 to 1; higher is better.\n- **Euclidean (L2) distance:** the straight-line distance ‖a − b‖. It depends on angle and length; lower is better, 0 means identical.\n\nSo cosine and dot are similarities and L2 is a distance, which matters when reading a store's scores. For vectors normalised to length 1 all three give the same ranking, because dot equals cosine and squared L2 equals 2 − 2 × cosine.",
       "checklist": [
         "Dot product: depends on angle and length",
@@ -626,6 +752,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What does normalising an embedding mean, and why is it done before inner-product search?",
+      "say": "It means dividing the vector by its own length, so it keeps its direction but its length becomes one. We do it because for vectors of length one, the inner product is the same as cosine similarity. So a simple inner-product index gives you cosine search, without a division on every comparison. The thing to get right is normalising the queries exactly the same way as the documents.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "Normalising (L2 normalisation) divides a vector by its length, so it keeps its direction but has length 1. I add a tiny epsilon to the denominator so an all-zero vector from an empty chunk doesn't cause a division by zero.\n\nFor two unit vectors the inner product equals the cosine similarity, because cosine is the inner product divided by both lengths, and both lengths are 1. So a fast inner-product index, such as FAISS's `IndexFlatIP`, gives cosine search, and each comparison is a plain dot product with no division. I normalise once when indexing and apply the same normalisation to every query.",
       "checklist": [
         "Divide by the vector's length",
@@ -681,6 +814,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Show why cosine and L2 distance give the same ranking for normalised vectors, and explain when dot product gives a different answer.",
+      "say": "If you expand squared L2 distance, you get both squared lengths minus twice the dot product. With unit vectors, that's just two minus two times the cosine. So when cosine goes up, distance goes down, and the ranking is the same. Dot product only disagrees when lengths differ, because a long vector can beat one that points in a better direction. Whether that's bad depends on the model: some are trained with dot product, so I'd follow the model card.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "Expand the squared distance:\n\n‖a − b‖² = ‖a‖² + ‖b‖² − 2 (a · b)\n\nIf both vectors have length 1, that's 1 + 1 − 2 cos θ = **2 − 2 cos θ**, and a · b = cos θ. Squared L2 is a decreasing function of cosine, so the closest document by L2 is the most similar by cosine, and dot product is literally cosine. Same ranking; only the numbers and their direction differ. For example, cosine 0.6 gives squared L2 0.8.\n\n**Dot product differs when vectors aren't normalised**, because a · b = ‖a‖ ‖b‖ cos θ. With query (1, 0), document A = (0.9, 0.436) has length about 1 and cosine 0.9, so dot 0.9; document B = (3, 4) has length 5 and cosine 0.6, but dot 3.0. Cosine ranks A first, dot ranks B first, purely on length.\n\nWhether that's wrong depends on the model. For a model trained with cosine, length is noise, so I normalise. Some retrieval models are trained with dot product, and their length is part of the learned score, so normalising them can hurt. The rule is to use the similarity the model was trained with, which the model card states.",
       "checklist": [
         "‖a − b‖² = ‖a‖² + ‖b‖² − 2a·b",
@@ -703,6 +843,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you decide which similarity metric to configure for a vector index?",
+      "say": "I'd go with whatever the model was trained on, which the model card tells you. For most sentence-embedding models that's cosine. Some retrieval models use dot product, and there the length carries meaning, so I wouldn't normalise. If the vectors are already length one, all the metrics rank the same, and I'd use inner product because it's cheapest. Then I'd check recall on labelled queries, because a wrong metric doesn't fail, it just quietly makes results worse.",
+      "must": [
+        0,
+        1,
+        2,
+        6
+      ],
       "answer": "**1. Follow the model.** The model card states the similarity it was trained with. Most sentence-embedding models use cosine; some retrieval models use dot product, and for those the vector length is part of the score, so I'd keep dot product and not normalise.\n\n**2. Check whether outputs are normalised.** OpenAI's embeddings come normalised to length 1, and sentence-transformers can normalise with `normalize_embeddings=True`. If vectors are unit length, cosine, dot and L2 give the same ranking, and I'd normalise once at write time and use inner product, since it's the cheapest.\n\n**3. Match the store's options.** The metric is fixed when the index is created. In pgvector, for example, `<->` is L2, `<#>` is negative inner product and `<=>` is cosine distance, and an index only helps queries using its own operator. In FAISS, cosine is done by normalising and using an inner-product index. Changing metric later means rebuilding.\n\n**4. Know the score direction.** Distances are lower-is-better, similarities higher-is-better; code that sorts or thresholds must agree with the metric.\n\n**5. Verify:** run labelled queries and check recall@k; a wrong metric usually shows up as a quiet drop, not an error.",
       "checklist": [
         "Use the model card's training similarity",
@@ -725,6 +872,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "The ingestion job normalises document vectors, but the query service sends raw, unnormalised query vectors to an inner-product index. What changes, and what doesn't?",
+      "say": "The ranking doesn't change, but the scores do. For one query, every score gets multiplied by the same number, the query's length, so the order stays the same. That's why this bug hides: recall looks fine. What breaks is anything that uses the actual score. Say we refuse to answer below 0.7. A long query vector could push a weak 0.5 match over that line, and it's off by a different amount for every query. Comparing scores across queries breaks too. I'd fix it with one shared function that normalises both documents and queries, plus a test that query vectors have length one. Then I'd recheck our thresholds on labelled data.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Let the query length be ‖q‖, and every document length 1. Then each score is dot(q, d) = ‖q‖ × cos(q, d).\n\n**What doesn't change: the ranking for each query.** ‖q‖ is the same constant for every document in that search, so ordering by ‖q‖ × cos is ordering by cos. The same holds for L2: ‖q − d‖² = ‖q‖² + 1 − 2‖q‖ cos, also monotonic in cosine for a fixed query. So recall@k looks fine, which is why this bug hides.\n\n**What breaks: every absolute use of the score.**\n- **Thresholds.** A \"no answer below 0.7\" rule tuned on unit queries is now wrong, differently for each query. With ‖q‖ = 1.5, chunks with true cosine 0.6 and 0.5 score 0.90 and 0.75, so both pass a threshold they should fail.\n- **Comparisons across queries**, such as dashboards of top-hit scores or low-confidence alerts.\n- **Score-weighted hybrid fusion**, where the dense score's scale shifts against BM25. RRF, being rank-based, is unaffected.\n\n**Fix:** normalise queries with the same code as documents, ideally a shared function, and add a test that asserts query vectors have length 1. Then re-check thresholds on labelled data.",
       "checklist": [
         "Score = ‖q‖ × cos for unit documents",
@@ -749,6 +903,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What if it's the documents instead: some vectors in the index are normalised and some aren't?",
+      "say": "That's worse, because now the ranking itself is wrong. With dot product, longer vectors get a boost that has nothing to do with relevance. With L2, a short vector can come out closer even though its angle is worse. Usually it happens because two ingestion paths wrote the data and only one normalised it, say a backfill script and a live service. I'd find the bad ones by checking vector lengths, then renormalise everything with one shared function.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "Then the ranking itself changes, because document lengths now differ for reasons unrelated to relevance.\n\nTake a unit query. Document A has length 1 and cosine 0.6; document B has length 0.5 and cosine 0.5.\n- **Dot product:** A scores 0.6, B scores 0.5 × 0.5 = 0.25. A wins, and in general longer documents get a boost.\n- **L2:** ‖q − d‖² = ‖q‖² + ‖d‖² − 2‖q‖‖d‖ cos. A: 1 + 1 − 1.2 = 0.8. B: 1 + 0.25 − 0.5 = 0.75. B is closer, although its cosine is lower.\n\nSo length distorts both metrics, in different directions, and which chunks win depends on which ingestion path wrote them.\n\n**How it happens:** two ingestion paths, such as a bulk backfill script and a live update service, where only one normalises; or a model change where one model's outputs are normalised and the other's aren't.\n\n**Fix:** find affected vectors by checking norms (unit vectors have norm 1 within rounding), normalise them all with one shared function, and rebuild or upsert. Then measure recall@k before and after on labelled queries, and add a check at write time that rejects vectors whose norm isn't 1.",
       "checklist": [
         "Ranking changes when document lengths vary",
@@ -771,6 +932,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Users complain the bot gives irrelevant answers, yet the logs show every retrieved chunk has a similarity score around 0.8. What's going on, and how do you fix it?",
+      "say": "I wouldn't trust that 0.8. A cosine score isn't a probability, and with many models even unrelated text scores 0.7 or higher. Also, vector search always returns something, even when nothing relevant exists. So first I'd score a few hundred random query and chunk pairs. If those average around 0.75, then 0.8 means very little. Next I'd check the basics: same model on both sides, right prefixes, normalisation, and no chunks cut off. I'd also search the documents by hand for a few failing questions, in case the answer just isn't there. Then I'd set the cutoff from labelled queries, and let the bot say it doesn't know. I'd check recall and correct refusals before and after.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**The score isn't evidence of relevance.** A cosine score isn't a probability, and many models put even unrelated texts at 0.7–0.8 because their vectors occupy a narrow cone. Dense search also always returns k results, so when nothing relevant exists, the least-unrelated chunks still come back with high scores.\n\n**1. Find the baseline.** I'd score a few hundred random, unrelated (query, chunk) pairs with this model. If they average about 0.75, then 0.8 is barely above chance.\n\n**2. Check the pipeline.** Same model and version for queries and chunks; the required prefixes (such as E5's `query: ` and `passage: `); normalisation on both sides; chunks not truncated by the input limit.\n\n**3. Check whether an answer exists.** For a sample of failing questions, I'd search the corpus for the answer manually. If it isn't there, it's a coverage and \"no answer\" problem.\n\n**4. Fix the decision rule.** Calibrate a threshold on labelled queries with and without answers, use a cross-encoder reranker's score as the gate (calibrated too), and instruct the LLM to say when the context doesn't contain the answer.\n\n**5. Prove it:** recall@k on labelled queries, and the share of unanswerable questions correctly refused, before and after.",
       "checklist": [
         "Cosine score not a probability",
@@ -795,6 +963,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is approximate nearest-neighbour search, and why not just compare the query with every vector?",
+      "say": "It's a shortcut for finding the closest vectors without checking all of them. Comparing against everything is always correct, but the work grows with your data. With a million vectors, every single query does a million comparisons. An approximate index like HNSW or IVF only looks at a small part, so it's much faster, but sometimes it misses a true match. If the corpus is small, I'd just use exact search, because it's often fast enough.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "Exact or flat search compares the query with every stored vector and keeps the k best. It's always correct, but each query costs N × d multiply-adds: for 1 million 768-dimension vectors that's 768 million per query, and it grows linearly with the corpus and with traffic.\n\nApproximate nearest-neighbour (ANN) search uses an index, such as IVF clusters or an HNSW graph, to examine only a small fraction of the vectors. It's far faster at scale, but it can occasionally miss a true neighbour, so I measure its recall against exact search on a sample of queries. For a small corpus, flat search is often fast enough and I'd keep it.",
       "checklist": [
         "Flat search scores every vector: exact but O(N × d) per query",
@@ -882,6 +1057,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "How does an IVF index work?",
+      "say": "It groups the vectors into clusters. When you build it, k-means finds the cluster centres, and every vector goes into the list of its nearest centre. When a query comes in, you find the few closest centres and only search those lists. So with a million vectors in a thousand lists, checking ten lists means scanning about ten thousand vectors. It can miss a match that sits just over a cluster boundary, and checking more lists helps, but it's slower.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "IVF, the inverted file index, clusters the vectors. At build time it runs k-means on a sample to find `nlist` centroids, then puts each vector into the list of its nearest centroid.\n\nAt query time it compares the query with all the centroids, picks the `nprobe` closest, and scans only the vectors in those lists, exactly or with compressed codes. With 1 million vectors and 1,000 lists, probing 10 lists scans about 10,000 vectors instead of a million.\n\nIt's approximate because a true neighbour near a cluster boundary can sit in a list that wasn't probed. Probing more lists raises recall and latency.",
       "checklist": [
         "k-means centroids learned from a sample",
@@ -903,6 +1085,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Explain HNSW in simple terms.",
+      "say": "Think of a graph where every vector is linked to some of its closest neighbours. To search, you start somewhere and keep hopping to whichever neighbour is closer to the query, until you can't get any closer. It also has layers. The top ones have only a few points with long jumps, to reach the right area quickly, and the bottom one has everything. It's fast with high recall, but the graph takes extra memory and deletes are awkward.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "HNSW is a graph index. Every vector is a node linked to some of its nearest neighbours. Searching is a greedy walk: start at an entry point and keep moving to the neighbour closest to the query until nothing closer is found.\n\nIt's hierarchical, like a skip list: the top layers contain few nodes with long links for coarse navigation, and the bottom layer contains every vector. The search descends layer by layer, then on the bottom layer keeps a list of the `efSearch` best candidates and returns the top k.\n\nIt needs no training, supports inserts, and gives high recall at low latency, but it uses extra memory for the graph and handles deletes awkwardly.",
       "checklist": [
         "Nodes linked to near neighbours",
@@ -958,6 +1147,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is product quantization?",
+      "say": "It's a way to compress vectors so far more of them fit in memory. You cut each vector into small pieces, and replace each piece with the id of the closest match from a small learned codebook, which takes one byte. So a 768-dimension vector goes from about 3,000 bytes to 96, if you cut it into 96 pieces. The distances become approximate, so you'd usually take the top candidates and re-check them with the full vectors.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Product quantization compresses vectors so far more fit in memory. Each vector is split into m sub-vectors. For each sub-space, k-means learns 256 centroids, and each sub-vector is replaced by the id of its nearest centroid, one byte. So a vector is stored as m bytes: a 768-dimension float32 vector of 3,072 bytes becomes 96 bytes with m = 96.\n\nDistances are approximate, computed from lookup tables, so systems usually rerank the top candidates with the full vectors. It's often combined with IVF as IVF-PQ for very large corpora.",
       "checklist": [
         "Splits vectors into m sub-vectors",
@@ -1011,7 +1207,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "What do `nlist` and `nprobe` control in an IVF index, and how would you choose them?",
-      "answer": "**`nlist`** is the number of clusters, fixed when the index is trained. More lists make each list smaller, so each probe is cheaper, but neighbours are spread over more lists, so I need more probes for the same recall, and training and the centroid comparison take longer.\n\n**`nprobe`** is how many lists a query scans. It's set per query, so it's my main tuning knob: higher means higher recall and latency roughly in proportion to the vectors scanned. `nprobe` = `nlist` scans everything, which for IVF-Flat is exact.\n\n**Choosing:**\n\n1. Start `nlist` near √N as a heuristic (1,000 for 1 million vectors), then adjust after measuring. pgvector's docs suggest rows / 1000 lists up to a million rows.\n2. Train on a representative sample, with enough points per centroid.\n3. Build a ground-truth top-k with exact search for a few hundred real queries.\n4. Sweep `nprobe`, plot recall@k against p99 latency, and pick the smallest value that meets the recall target.\n\nOne trap: pgvector's `ivfflat.probes` defaults to 1 in current versions, so out-of-the-box recall can be poor.",
+      "say": "nlist is how many clusters the index has, and it's fixed when you train it. nprobe is how many of those clusters each query searches, and you can change it any time, so that's my main knob. Higher nprobe means better recall but slower queries. For nlist, I'd start around the square root of the number of vectors. Then I'd try different nprobe values on real queries, compare with exact search, and take the smallest that hits our recall target.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
+      "answer": "**`nlist`** is the number of clusters, fixed when the index is trained. More lists make each list smaller, so each probe is cheaper, but neighbours are spread over more lists, so I need more probes for the same recall, and training and the centroid comparison take longer.\n\n**`nprobe`** is how many lists a query scans. It's set per query, so it's my main tuning knob: higher means higher recall and latency roughly in proportion to the vectors scanned. `nprobe` = `nlist` scans everything, which for IVF-Flat is exact.\n\n**Choosing:**\n\n1. Start `nlist` near √N as a heuristic (1,000 for 1 million vectors), then adjust after measuring. pgvector's docs suggest rows / 1000 lists up to a million rows.\n2. Train on a representative sample, with enough points per centroid.\n3. Build a ground-truth top-k with exact search for a few hundred real queries.\n4. Sweep `nprobe`, plot recall@k against p99 latency, and pick the smallest value that meets the recall target.\n\nOne trap: before version 1.0, pgvector's `ivfflat.probes` defaulted to 1, so out-of-the-box recall could be poor. From 1.0 the default is √lists.",
       "checklist": [
         "nlist: clusters fixed at training; smaller lists but more probes needed",
         "nprobe: lists scanned per query, tunable without rebuild",
@@ -1019,7 +1222,7 @@
         "nlist ≈ √N as a starting heuristic",
         "Representative training sample",
         "Sweep nprobe against exact ground truth on real queries",
-        "pgvector probes default of 1"
+        "pgvector probes default: 1 before version 1.0, √lists from 1.0"
       ],
       "followups": [
         "q-07-314"
@@ -1035,6 +1238,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "HNSW vs IVF: what do M, efSearch and nprobe trade off, and how do you measure recall?",
+      "say": "M is how many links each node gets in HNSW. More links improve recall but cost memory and build time, and changing it means a rebuild. efSearch and nprobe are the query-time knobs: search more candidates in HNSW, or more clusters in IVF, and you get better recall but slower queries. To measure recall, I'd take a few hundred real queries, get the true top results with exact search, and see how many the index also found.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "**HNSW.**\n\n- `M` is the number of links per node (up to 2 × M on the bottom layer in common implementations). Higher M improves recall, especially on high-dimensional data, but costs memory, about 2 × M × 4 bytes per vector, so 128 bytes at M = 16, and a slower build. Changing it means a rebuild.\n- `efSearch` is the candidate list kept during a query; it must be at least k. Higher means better recall and higher latency, and it can change per query.\n\n**IVF.** `nprobe` is how many of the `nlist` clusters a query scans: more lists, more recall, more latency, also tunable per query. IVF needs training and its clusters go stale as data drifts, but it has little memory overhead and pairs with product quantization for very large corpora.\n\n**Measuring recall.** I take a few hundred real queries, compute the exact top-k with flat search, run the index, and compute recall@k as the overlap divided by k, averaged. I sweep `efSearch` or `nprobe`, plot recall against p99 latency under realistic load and filters, and pick the cheapest setting that meets the target.",
       "checklist": [
         "M: links per node; recall vs memory and build time",
@@ -1061,6 +1271,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What do `M` and `efConstruction` control in HNSW, and what does raising each one cost?",
+      "say": "Both shape how the graph is built, so changing either means a rebuild. M is how many neighbours each vector links to. More links usually means better recall, but you pay in memory and build time. efConstruction is how hard it looks for good neighbours while building. Raising that gives you a better graph and only costs build time. Honestly, I'd leave both at the defaults first and tune efSearch, since that doesn't need a rebuild.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Both are build-time parameters, so changing either means rebuilding the index.\n\n**`M`** is the number of neighbours each node links to; the bottom layer allows up to 2 × M in common implementations. More links give the search more routes, which raises recall, especially on high-dimensional or hard data. The costs:\n\n- **Memory:** the graph takes about 2 × M × 4 bytes per vector. At M = 16 that's 128 bytes; for 10 million vectors, about 1.28 GB on top of 30.72 GB of 768-dimension float32 vectors. At M = 32 it doubles.\n- **Build time**, and slightly more work per search step.\n\n**`efConstruction`** is the candidate list used while inserting, so each node gets better neighbours. Higher values build a better graph, giving higher recall at the same `efSearch`, at the cost of a longer build only: no extra memory and no extra query cost.\n\nI'd start from defaults (pgvector uses m = 16 and ef_construction = 64 in current versions), tune `efSearch` first, and raise `M` or `efConstruction` only if `efSearch` alone can't reach the recall target within the latency budget.",
       "checklist": [
         "Both build-time; rebuild to change",
@@ -1081,6 +1298,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your 768-dimension vectors are compressed with PQ using 96 sub-vectors. How big is each vector, how is distance computed, and why rerank?",
+      "say": "Each vector is 96 bytes, one byte per piece, down from about 3,000, so it's 32 times smaller. For distance, the query stays at full precision. You work out how far each query piece is from every centroid once, put that in a table, and each stored vector is just 96 lookups added up. But those distances are approximate, so close matches can get mis-ordered. That's why I'd fetch maybe a hundred and re-sort them using the full vectors.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "**Size.** 768 / 96 = 8 dimensions per sub-vector. Each sub-vector is stored as the id of one of 256 centroids, which fits in one byte, so each vector is 96 bytes instead of 768 × 4 = 3,072: 32 times smaller. The codebooks are shared and tiny, 96 × 256 × 8 floats, about 786 KB. For 100 million vectors that's 9.6 GB of codes instead of 307.2 GB.\n\n**Distance.** The query stays full precision; that's asymmetric distance computation. For each query I compute the distance from each of its 96 sub-vectors to the 256 centroids of that sub-space, a 96 × 256 table. The distance to any stored vector is then the sum of 96 table lookups, one per byte of its code, which is very fast.\n\n**Reranking.** The distance is to the reconstructed vector, not the original, so close candidates get mis-ordered and some true neighbours rank too low. I fetch more candidates than needed, say 100 for a top 10, recompute exact distances with the full vectors kept on disk, and re-sort. I'd measure recall@k against exact search with and without reranking to set the candidate count.",
       "checklist": [
         "8 dims per sub-vector, 1 byte each, 96 bytes per vector",
@@ -1103,6 +1327,13 @@
       "type": "scenario",
       "prompt": "You replaced exact search with an HNSW index, and users report that documents that used to show up no longer appear. How do you investigate?",
       "context": "If asked: pgvector with an HNSW index on 2 million chunks; the app asks for the top 50 to feed a reranker; many queries filter by department.",
+      "say": "I'd ask how many results we request and whether those queries use filters. Then I'd run the reported queries with exact search and compare. If exact search finds the documents and HNSW doesn't, it's the index, not the embeddings. If this is pgvector and we're asking for 50, I'd check ef_search straight away. It defaults to 40, so we'd only get about 40 candidates. Filters make it worse, because they're applied to those 40 afterwards. So I'd raise ef_search well above 50, and only rebuild the index if that isn't enough. To confirm it, I'd measure recall against exact search on a few hundred real queries, filtered and unfiltered, and check latency's still fine.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "**Clarify:** which queries, how many results we request, and whether they use filters.\n\n**Confirm it's the index.** For the reported queries I run exact search (in pgvector, with the index disabled for the session) and compare. If exact search finds the documents and HNSW doesn't, it's index recall, not the embeddings.\n\n**Measure.** Recall@50 against exact top 50 on a few hundred real queries, split by filtered and unfiltered.\n\n**Likely causes here:**\n\n- **`efSearch` below the limit.** pgvector's index scan produces about `hnsw.ef_search` candidates, 40 by default in current versions, so `LIMIT 50` returns at most about 40 rows, and fewer after a `WHERE` filter. Fix: `SET hnsw.ef_search` well above 50.\n- **Department filters** are applied to those ~40 candidates after the scan, so filtered queries lose even more. Fix: a higher `ef_search`, iterative index scans in versions that have them, or exact search on the filtered subset.\n- **Low `efSearch` or `M` generally:** sweep `efSearch`, rebuild with higher `M` or `efConstruction` only if needed.\n\n**Prove it:** recall@50 back above the target, at an acceptable p99, plus a recall check in CI.",
       "checklist": [
         "Clarifies query, k and filters",
@@ -1127,6 +1358,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Your IVF index was trained a year ago. Since then the corpus has doubled with documents from a new business unit, and search is slower and worse. What's going on?",
+      "say": "My guess is the clusters are out of date. IVF learned them from last year's data, and the new unit's documents probably look quite different. So they've all been squeezed into a few clusters, and those lists are now huge. Any query that hits one has to scan far more vectors, which explains the slowness. The old clusters don't fit the new data well either, so recall can drop. I'd check the list sizes, and measure recall against exact search on recent queries. If that's it, I'd retrain on a sample of today's data, with more clusters, and tune nprobe again. I'd build it next to the old index and switch once the numbers look better.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "**Likely cause: data drift.** IVF's centroids were learned from last year's data. The new business unit's documents probably sit in a different region of the vector space, so they all got assigned to the few centroids nearest that region. Those lists are now huge, so any query probing them scans far more vectors: slower. Recall can drop too: the partitions no longer fit the data, so list boundaries fall in poor places for the new region, and the `nprobe` tuned last year no longer gives the recall it did. Measure it rather than assume.\n\n**Confirm:**\n\n- list-size distribution now versus at training; a few giant lists confirm skew;\n- recall@k against exact search on a sample of recent queries, especially ones about the new unit;\n- latency by query type.\n\n**Fix:** retrain the centroids on a sample of the current corpus, with `nlist` re-sized for the larger N (with the √N heuristic, 1 million to 2 million vectors takes it from 1,000 to about 1,414), rebuild, and re-sweep `nprobe`. Build the new index alongside the old one and switch after measuring.\n\n**Prevent:** monitor list balance and recall on a fixed query sample, and schedule retraining when the corpus grows or changes.",
       "checklist": [
         "Centroids fixed at training; new data drifted",
@@ -1149,6 +1387,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How would you choose between flat search, IVF, HNSW and IVF-PQ for a new project?",
+      "say": "Mostly by how many vectors there are and whether they fit in memory. For maybe a few hundred thousand, I'd just use flat search: it's exact and there's nothing to tune. Once that's too slow, HNSW is my default, as long as everything fits in RAM. IVF is lighter on memory, but it needs training and retraining as data changes. For hundreds of millions, I'd look at IVF-PQ, which compresses the vectors, and rerank with the full ones.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "I'd decide on corpus size, memory, latency target and how often data changes, then confirm with a recall-versus-latency measurement.\n\n- **Flat:** up to tens or a few hundred thousand vectors, or when filters cut each query down to a few thousand. Exact, nothing to tune. I'd check the latency on our hardware first.\n- **HNSW:** the default once flat is too slow and the vectors fit in RAM. High recall at low latency, no training, inserts supported. Costs: graph memory (about 128 bytes per vector at M = 16), slow builds, and awkward deletes, so heavy churn needs periodic compaction or rebuilds.\n- **IVF (flat lists):** less memory overhead and faster builds than HNSW, but it needs representative training data and retraining as data drifts, and usually a worse speed-recall trade-off.\n- **IVF-PQ:** when full vectors don't fit in RAM, for hundreds of millions of vectors or more. Vectors shrink to m bytes each, so recall drops; rerank candidates with full vectors from disk.\n\nFor example, 2 million chunks of 768 dimensions is 6.144 GB of float32 vectors plus about 0.26 GB of graph, so I'd pick HNSW. At 500 million, I'd look at IVF-PQ, quantization or a disk-based index.",
       "checklist": [
         "Decides on size, memory, latency, update rate",
@@ -1174,6 +1419,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your HNSW index has an ANN recall@10 of 0.97. Is that good enough, or would you push it higher?",
+      "say": "It depends on what that missing 3% costs us. All 0.97 says is how closely the index matches exact search, not whether the results are relevant. So I'd run our test questions with the index and with exact search. If the answers are just as good, I'd leave it. I'd also check filtered queries separately, because a good average can hide a bad group. Pushing higher gets expensive in latency, so I'd save that for something like legal search.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "It depends on what the lost 3% costs, so I'd check before spending latency on it.\n\n**What the number means:** on average the index returns 9.7 of the 10 vectors exact search would. It says nothing about whether those 10 are relevant; that's the embedding model, measured by retrieval recall against human labels. A perfect index can't fix a weak model.\n\n**How I'd decide:**\n\n1. **End-to-end check.** Run the retrieval golden set with the index and with exact search. If recall@k and answer quality are the same within noise, 0.97 is enough.\n2. **Look at the misses.** Are they borderline neighbours at ranks 9–10, which a reranker over a larger candidate list would cover, or important documents?\n3. **Look at the worst queries and filtered queries,** not just the mean. An average of 0.97 can hide filtered queries at 0.6.\n4. **Price the last points.** The recall-latency curve flattens near 1.0, so going from 0.97 to 0.99 can cost much more latency than reaching 0.97 did. If the pipeline already retrieves, say, 50 candidates for a reranker, what matters is whether the true top 10 land anywhere in those 50, which is a much easier bar than recall@10; I'd measure that before raising `efSearch`.\n\nFor high-stakes lookups such as legal clauses, I'd accept the latency; for a FAQ bot, probably not.",
       "checklist": [
         "ANN recall vs retrieval recall distinction",
@@ -1227,6 +1479,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is FAISS, and when would you use it?",
+      "say": "It's an open-source library from Meta for searching vectors quickly. The key thing is it's a library, not a database. It runs inside your own process, and it doesn't store your text, handle metadata filters or replicate anything, so you build that yourself. I'd use it for offline work, like removing duplicates or checking another index's recall against exact search. It's also fine for a small app where the data rarely changes.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "FAISS is an open-source library from Meta for nearest-neighbour search over dense vectors, in C++ with Python bindings. It runs inside my process, not as a server. It offers exact (flat) indexes and approximate ones (IVF, HNSW, product quantization), on CPU or GPU, and I can save an index to a file and load it back.\n\nIt doesn't store text or metadata, filter, replicate or handle concurrent writes; I build those around it.\n\nI'd use it for offline and batch work (de-duplication, clustering, exact neighbours as ground truth when measuring an ANN index's recall) and for in-process search over a small or read-mostly corpus that I rebuild when the data changes.",
       "checklist": [
         "Open-source similarity-search library from Meta",
@@ -1281,6 +1540,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is Pinecone, and what are indexes, namespaces and metadata in it?",
+      "say": "Pinecone is a fully managed vector database, so you don't run any servers, you just call an API. An index holds your vectors, and its dimension and distance metric are fixed when you create it. Namespaces split an index into sections, and each query searches one, so people often use one per customer. Metadata is extra info on each record, like document type, that you can filter by. The trade-off is that your data sits with a third party.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "Pinecone is a fully managed, closed-source vector database: I don't run servers, I call its API.\n\n- An **index** is created with a fixed dimension and distance metric (cosine, dot product or Euclidean), so a model with a different dimension needs a new index.\n- Each **record** has a string id, the vector and optional **metadata**, a flat JSON object I can filter on. Writes are upserts by id.\n- A **namespace** partitions an index; every query targets one namespace, which makes it a common unit for tenants.\n\nMetadata filters are applied as part of the search, so I get the top k among matching records. The trade-off: no ops work, but the data is stored by a third party in the region I choose.",
       "checklist": [
         "Managed, closed-source service; no servers to run",
@@ -1366,6 +1632,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What distinguishes Weaviate from other vector databases?",
+      "say": "The main thing is how much it does for you. It can call the embedding model itself, so you give it text and it embeds it, both when you add data and when you search. It also has hybrid search built in, so keyword and vector search run in one query, and one setting controls the balance. Multi-tenancy is built in too. Just remember those hidden embedding calls still cost time and money.",
+      "must": [
+        2,
+        3,
+        5,
+        6
+      ],
       "answer": "Weaviate is an open-source vector database written in Go, self-hosted or run as Weaviate Cloud. Data lives in collections with a typed schema.\n\nWhat stands out:\n\n- **Vectorizer modules:** a collection can be set up to call an embedding model itself, embedding objects on import and query text at search time. I can also bring my own vectors.\n- **Built-in hybrid search:** BM25 and vector search in one query, weighted by `alpha` (1 = pure vector, 0 = pure keyword).\n- **Filters** on properties applied as part of the search, using its inverted index.\n- **Native multi-tenancy:** each tenant's data in its own shard.\n\nThe convenience has a cost: an embedding call hidden inside the database still adds latency, cost and a data flow to the provider.",
       "checklist": [
         "Open-source, Go; self-hosted or managed cloud",
@@ -1454,6 +1727,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is pgvector, and why would a team choose it?",
+      "say": "It's a Postgres extension that lets you store vectors in a normal table and search them. The big reason to pick it is that your data's already there. You can join chunks with users and permissions in one query, update a document and its chunks in one transaction, and there's no second system to keep in sync. The limits: it's one node, the index wants RAM, and filters run after the index scan, so narrow ones need care.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "pgvector is a PostgreSQL extension that adds a `vector` column type, distance operators (`<->` L2, `<#>` negative inner product, `<=>` cosine distance) and two ANN index types, HNSW and IVFFlat.\n\nTeams choose it because the vectors sit next to the relational data: I can join chunks with documents, users and permissions in one query, update a document and its chunks in one transaction, and reuse the backups, replicas, roles and monitoring we already run. There's no second system to keep in sync.\n\nThe limits: everything lives on one node, the index wants RAM, and with an ANN index a `WHERE` filter is applied after the index scan, so selective filters need care.",
       "checklist": [
         "PostgreSQL extension: vector type, operators, HNSW and IVFFlat",
@@ -1475,7 +1755,7 @@
       "topic": "7.4",
       "level": "L1",
       "type": "mcq",
-      "prompt": "pgvector, HNSW index, `hnsw.ef_search` at its default of 40. The query is `WHERE category_id = 5 ORDER BY embedding <-> $1 LIMIT 10`, category 5 is 10% of rows, and the plan uses the HNSW index. Roughly how many rows come back?",
+      "prompt": "pgvector, HNSW index, `hnsw.ef_search` at its default of 40, iterative scans off. The query is `WHERE category_id = 5 ORDER BY embedding <-> $1 LIMIT 10`, category 5 is 10% of rows, and the plan uses the HNSW index. Roughly how many rows come back?",
       "options": [
         {
           "text": "10, because the filter is applied inside the search",
@@ -1495,7 +1775,7 @@
         }
       ],
       "correct": 1,
-      "answer": "With an approximate index, pgvector filters after the index scan. The HNSW scan returns about `hnsw.ef_search` rows (40 by default in current versions), and only the ones matching `category_id = 5` survive: about 40 × 0.10 = 4 on average, if category is unrelated to similarity. pgvector's own documentation uses this example. Raising `ef_search` raises the count; iterative scans (0.8.0+), partial indexes, partitioning or an exact path fix it properly.",
+      "answer": "With an approximate index, pgvector filters after the index scan. The HNSW scan returns about `hnsw.ef_search` rows (40 by default in current versions), and only the ones matching `category_id = 5` survive: about 40 × 0.10 = 4 on average, if category is unrelated to similarity. pgvector's own documentation uses this example. Raising `ef_search` raises the count; iterative scans (added in 0.8.0, on by default for HNSW from 1.0), partial indexes, partitioning or an exact path fix it properly.",
       "followups": [
         "q-07-418"
       ],
@@ -1541,6 +1821,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Name the main vector store options and when you'd reach for each.",
+      "say": "If the app already runs on Postgres, I'd start with pgvector, because joins and permissions come easily. If the team doesn't want to run anything, and the data can sit with a third party, Pinecone. For an open-source database, Qdrant is strong on filtering, and Weaviate has hybrid search and embedding built in. Milvus is for really large scale, but it's more work to run. FAISS is just a library, so I'd keep it for offline work or small indexes.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "- **FAISS:** an in-process library, for offline batch work, evaluation and small read-mostly indexes.\n- **pgvector:** PostgreSQL extension, when the app already runs Postgres and needs joins, transactions and permissions, up to a few million vectors.\n- **Pinecone:** fully managed service, when the team wants no ops and data may live with a third party.\n- **Qdrant:** open-source (Rust), strong filtered search and quantization, self-hosted or cloud.\n- **Weaviate:** open-source (Go), built-in vectorizers, hybrid search and multi-tenancy.\n- **Milvus:** open-source, distributed, for very large scale, heavier to operate.\n- **Elasticsearch/OpenSearch:** when a search engine with tuned BM25 is already running.\n\nI choose by size, filtering needs, where the data lives, who runs it and residency rules.",
       "checklist": [
         "FAISS: library for offline and small in-process search",
@@ -1564,6 +1851,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You're serving a FAISS index from a FastAPI service. What do you have to build around it before it's production-ready?",
+      "say": "Quite a lot, because FAISS only tells you which ids are nearest. I'd need my own store that maps those ids back to text and metadata. I'd save the index to a file, versioned with the embedding model, and update by building a new one and swapping it in. There's no metadata filtering either. And every worker process loads its own copy, so four workers means four times the RAM. If filters and frequent updates matter, I'd just use a database.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "FAISS only answers \"which ids are nearest\", so I build the rest:\n\n- **Ids and metadata.** I wrap the index in `IndexIDMap` and add vectors with my database's chunk ids, so every hit maps to text, metadata and a citation in my own store.\n- **Persistence and updates.** I build the index offline, save it with `write_index`, version the file with the embedding model name, and load it at start-up. To update, I build a new index and swap the reference atomically. FAISS's HNSW indexes don't support `remove_ids`, so deletes mean a rebuild or a deleted-id set filtered out of results.\n- **Filtering.** FAISS has no metadata filters. For tenants I can keep a separate index per tenant; post-filtering an over-fetched list can still return fewer than k.\n- **Memory per worker.** Each worker process loads its own copy: four workers, four times the RAM, and an update in one worker is invisible to the others. I'd run one process, or a separate search service.\n- **Search settings.** I set `nprobe` or `efSearch` explicitly and measure recall@k against a flat index.\n\nIf filtering, frequent updates and several replicas all matter, that's the signal to use a vector database instead.",
       "checklist": [
         "Id mapping with IndexIDMap to a metadata store",
@@ -1586,6 +1880,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How does Qdrant store data, and how does it handle filtered vector search?",
+      "say": "Data lives in collections, and each point has an id, a vector and a JSON payload, like tenant or document type. The nice part is that filtering happens while it's searching the graph, not afterwards, so you still get your full ten results if ten exist. If very few points match, it skips the graph and just scores those directly. For that to work well, you need a payload index on every field you filter by.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "**Data model.** A collection has a fixed vector size and distance (Cosine, Dot, Euclid or Manhattan), optionally several named vectors per point. Each point has an id (an integer or UUID), its vector and a JSON **payload** such as `tenant_id`, `doc_type` and `allowed_groups`.\n\n**Payload indexes.** I create one on every field I filter on. Without it, a filter checks payloads point by point and Qdrant can't estimate how many points match.\n\n**Filters** are `must`, `should` and `must_not` clauses, for example `match: {\"any\": [\"hr\", \"managers\"]}` for permission groups.\n\n**Filtered HNSW.** The filter is applied during graph traversal: only matching points count as results, so I get k matches when they exist, not the global top k with failures removed. Two mechanisms make that robust. Qdrant estimates the number of matches from the payload index, and when very few match it skips the graph and scores those points exactly. And for indexed payload fields it adds graph links between points sharing a value, so a filtered walk doesn't get stranded in a disconnected graph.\n\nI'd still test the narrowest real filter, comparing recall against exact filtered search.",
       "checklist": [
         "Collection with fixed vector size and distance",
@@ -1610,6 +1911,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Write the schema, index and query for top-5 cosine search over one tenant's chunks in pgvector, and explain your choices.",
+      "say": "I'd make a chunks table with an id, tenant id, document id, the text, and a vector column sized to match the embedding model. Then an HNSW index using the cosine option, and a normal index on tenant id. The query filters by tenant, orders by cosine distance, and takes the top five. It has to use the cosine operator, or the index won't be used. The tenant index matters because filters run after the vector scan, so small tenants could get too few.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "```sql\nCREATE EXTENSION IF NOT EXISTS vector;\n\nCREATE TABLE chunks (\n    id         bigserial PRIMARY KEY,\n    tenant_id  bigint NOT NULL,\n    doc_id     bigint NOT NULL,\n    content    text   NOT NULL,\n    embedding  vector(384) NOT NULL\n);\nCREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);\nCREATE INDEX ON chunks (tenant_id);\n\n-- $1 = query vector, $2 = tenant id from the authenticated session\nSELECT id, doc_id, content, 1 - (embedding <=> $1) AS similarity\nFROM chunks\nWHERE tenant_id = $2\nORDER BY embedding <=> $1\nLIMIT 5;\n```\n\n- **`vector(384)`** matches the embedding model (bge-small here); a wrong dimension is rejected on insert.\n- **Cosine opclass**, because the model is meant for cosine similarity; the query orders by the matching operator `<=>`, ascending, with a `LIMIT`, so the planner can use the index. I compute similarity in the `SELECT`, not in the `ORDER BY`.\n- **HNSW over IVFFlat:** no training step, so it can exist before the data, and a better speed–recall trade-off. Defaults in current versions are `m = 16`, `ef_construction = 64`, `hnsw.ef_search = 40`; I'd tune `ef_search` per transaction against recall measured with exact search.\n- **B-tree on `tenant_id`:** the `WHERE` is applied to the rows the HNSW scan returns, so a small tenant can get fewer than 5 rows. The B-tree gives the planner an exact path over just that tenant's rows; I check with `EXPLAIN`.",
       "checklist": [
         "Vector dimension matches the model",
@@ -1635,6 +1943,13 @@
       "type": "scenario",
       "prompt": "You added an HNSW index to your pgvector table, but semantic search still takes 2 seconds and `EXPLAIN` shows a sequential scan. What do you check?",
       "context": "If asked: 1.5M chunks, `vector(768)`, index created with `CREATE INDEX CONCURRENTLY … USING hnsw (embedding vector_cosine_ops)`; the code builds the query through an ORM helper.",
+      "say": "I'd get the exact query the app sends, because an ORM may be writing something different from what we expect, and run EXPLAIN on that. My first suspect is a mismatch: the index was built for cosine, but the query uses L2 or inner product. Second, the query might be sorting by one minus the distance, descending. It's the same ranking, but Postgres can't use the index for it. I'd also check there's a LIMIT, and that the index is actually valid, because a failed concurrent build leaves a broken one behind. Once it's fixed, EXPLAIN ANALYZE should show an index scan and latency should drop. Then I'd check recall against exact search, since results are now approximate.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "**Clarify.** Which exact query does the app send, on which table, and how many rows? Say 1.5M chunks, `vector(768)`, an HNSW index built with `vector_cosine_ops`.\n\n**Find it.** I run the app's real query through `EXPLAIN` and check, in order:\n\n1. **Operator vs operator class.** A cosine index serves only `<=>`. If the code orders by `<->` (L2) or `<#>` (inner product), the planner can't use it.\n2. **Order by the operator, ascending.** `ORDER BY 1 - (embedding <=> $1) DESC` ranks the same but can't use the index. Order by `embedding <=> $1` and compute similarity in the `SELECT`.\n3. **A `LIMIT`.** The index answers top-k queries.\n4. **Same expression.** If the index is on `(embedding::halfvec(…))`, the query must use the same cast.\n5. **The index itself.** Is it on this table and column, and valid? A failed `CREATE INDEX CONCURRENTLY` leaves an invalid index that the planner ignores.\n\n**Fix** the query (usually 1 or 2), then **prove it**: `EXPLAIN ANALYZE` shows `Index Scan using … Order By: (embedding <=> …)`, p95 latency drops, and because results are now approximate, I measure recall@10 against exact search on a sample of queries and tune `hnsw.ef_search` if needed.",
       "checklist": [
         "Runs the app's real query through EXPLAIN",
@@ -1656,7 +1971,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "HNSW or IVFFlat in pgvector: which do you pick, and what do you tune?",
-      "answer": "I default to **HNSW**. It has the better speed–recall trade-off and no training step, so I can create it on an empty table and it stays good as rows arrive. Its costs are slower builds and more memory.\n\n- Build: `m` (links per node, default 16) and `ef_construction` (default 64). Higher values give a better graph and a slower build.\n- Query: `hnsw.ef_search` (default 40), the candidate list size. Higher means better recall and more latency, and it also caps how many rows one scan returns.\n\n**IVFFlat** builds faster and uses less memory, so it suits large bulk loads where build time matters. But its lists are computed from the rows present when it is built, so I build it after loading and rebuild if the data changes a lot.\n\n- Build: `lists`. pgvector suggests rows / 1,000 up to 1M rows and √rows above; for 500,000 rows that's 500.\n- Query: `ivfflat.probes` (default 1); √lists is a starting point, about 22 for 500 lists.\n\nThese are defaults in current versions, so I check ours. Either way I tune the query setting by measuring recall@k against exact search on a sample, with p95 latency, and set it per transaction with `SET LOCAL`.",
+      "say": "HNSW by default. It gives better recall for the same speed, and there's no training step, so I can create it on an empty table. It's slower to build and uses more memory. I'd pick IVFFlat for big bulk loads where build time matters, though you build it after loading and rebuild if the data changes a lot. For tuning, I'd mainly raise ef_search for HNSW, or probes for IVFFlat, and compare recall with exact search while watching latency.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
+      "answer": "I default to **HNSW**. It has the better speed–recall trade-off and no training step, so I can create it on an empty table and it stays good as rows arrive. Its costs are slower builds and more memory.\n\n- Build: `m` (links per node, default 16) and `ef_construction` (default 64). Higher values give a better graph and a slower build.\n- Query: `hnsw.ef_search` (default 40), the candidate list size. Higher means better recall and more latency, and it also caps how many rows one scan returns.\n\n**IVFFlat** builds faster and uses less memory, so it suits large bulk loads where build time matters. But its lists are computed from the rows present when it is built, so I build it after loading and rebuild if the data changes a lot.\n\n- Build: `lists`. pgvector suggests rows / 1,000 up to 1M rows and √rows above; for 500,000 rows that's 500.\n- Query: `ivfflat.probes` (default 1 before pgvector 1.0, √lists from 1.0); √lists is a starting point, about 22 for 500 lists.\n\nThese are defaults in current versions, so I check ours. Either way I tune the query setting by measuring recall@k against exact search on a sample, with p95 latency, and set it per transaction with `SET LOCAL`.",
       "checklist": [
         "HNSW by default: better speed-recall, no training",
         "HNSW costs: slower build, more memory",
@@ -1680,7 +2002,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "You switched to a 3,072-dimension embedding model, and `CREATE INDEX … USING hnsw` now fails in pgvector. Why, and what are your options?",
-      "answer": "In current pgvector versions, HNSW and IVFFlat can index the `vector` type only up to 2,000 dimensions. The column can hold 3,072; the index can't.\n\nOptions:\n\n- **`halfvec` expression index** (pgvector 0.7.0+): store 16-bit floats in the index, which allows up to 4,000 dimensions. Per vector that's 3,072 × 2 = 6,144 bytes instead of 3,072 × 4 = 12,288 for float32. The query must use the same cast, `ORDER BY embedding::halfvec(3072) <=> $1::halfvec(3072) LIMIT 10`. Precision loss is small, but I'd confirm recall on our eval set.\n- **Fewer dimensions:** models such as OpenAI's text-embedding-3 family accept a `dimensions` parameter that returns shorter embeddings. 1,536 or 1,024 fits a normal `vector` index and halves or better the memory. Documents and queries must use the same setting, which means re-embedding, and I'd compare retrieval quality before switching.\n- **No index** for small or per-tenant sets, where exact search is fast enough.\n- **Another store** if we need full-size vectors indexed at scale.\n\nFirst I'd check that the bigger model actually beats the old one on our data.",
+      "say": "It's a size limit. pgvector can store a 3,072-dimension vector, but it can only index the normal type up to 2,000. The easiest fix is to index them as half-precision, which goes up to 4,000 and halves the bytes per vector. The query has to use the same cast, though. The other option is shorter embeddings, if the model supports that, and usually that means re-embedding everything. Either way, I'd check recall on our own test set.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "answer": "In current pgvector versions, HNSW and IVFFlat can index the `vector` type only up to 2,000 dimensions. The column can hold 3,072; the index can't.\n\nOptions:\n\n- **`halfvec` expression index** (pgvector 0.7.0+): store 16-bit floats in the index, which allows up to 4,000 dimensions. Per vector that's 3,072 × 2 = 6,144 bytes instead of 3,072 × 4 = 12,288 for float32. The query must use the same cast, `ORDER BY embedding::halfvec(3072) <=> $1::halfvec(3072) LIMIT 10`. Precision loss is small, but I'd confirm recall on our eval set.\n- **Fewer dimensions:** models such as OpenAI's text-embedding-3 family accept a `dimensions` parameter that returns shorter embeddings. 1,536 or 1,024 fits a normal `vector` index and halves or better the memory. Documents and queries must use the same setting. That normally means re-embedding, though for models trained for it, such as text-embedding-3, I can instead truncate the stored vectors and re-normalise them. I'd compare retrieval quality before switching.\n- **No index** for small or per-tenant sets, where exact search is fast enough.\n- **Another store** if we need full-size vectors indexed at scale.\n\nFirst I'd check that the bigger model actually beats the old one on our data.",
       "checklist": [
         "2,000-dimension index limit for vector in current versions",
         "halfvec expression index, up to 4,000 dims, from 0.7.0",
@@ -1703,7 +2032,14 @@
       "type": "scenario",
       "prompt": "A selective per-user filter makes HNSW return 2 results instead of 10. Walk me through it.",
       "context": "If asked: pgvector, one shared table of 2M chunks with an HNSW index; `WHERE user_id = $2 ORDER BY embedding <=> $1 LIMIT 10`; the user owns about 100,000 chunks; `hnsw.ef_search` is at its default.",
-      "answer": "**Clarify.** Which users, and is it every query for them? Say one shared pgvector table of 2M chunks, HNSW index, query `WHERE user_id = $2 ORDER BY embedding <=> $1 LIMIT 10`, and the affected user owns about 100,000 chunks (5%).\n\n**Find it.** `EXPLAIN` shows `Index Scan using … hnsw … Filter: (user_id = …)`: the filter runs on the HNSW scan's output. That scan returns about `hnsw.ef_search` candidates, 40 by default, chosen across all users. 40 × 5% = 2 survive on average, and 0.95^40 ≈ 13% of queries return none. The planner picked HNSW because by its cost estimate the index looked cheap. With a B-tree on `user_id`, very small users often get an exact plan instead, so users owning a few percent of the rows are hit hardest.\n\n**Fix.**\n\n- Stopgap: `SET LOCAL hnsw.ef_search = 400;` in the transaction, about 20 expected matches, at higher latency, still not guaranteed.\n- On pgvector 0.8.0 or later: iterative index scans (`SET LOCAL hnsw.iterative_scan = strict_order;`), which keep scanning until 10 rows pass, up to a cap.\n- An exact path: a B-tree on `user_id` and an exact sort over that user's rows. 100,000 distance computations per query, so I'd measure the latency.\n- Structural: partitions or partial indexes by tenant or group, so the searched index only holds matching rows.\n\n**Prove it.** A metric counting queries that return fewer than k rows, recall@10 against exact filtered search for users of different sizes, and p95 latency.",
+      "say": "It sounds like the filter is running after the vector search. I'd confirm that with EXPLAIN. In pgvector, HNSW returns about 40 candidates by default, picked across all users. If this user owns 5% of the chunks, about 2 of those 40 survive, which is exactly what we're seeing. Raising ef_search helps, but it's a stopgap with no guarantee. I'd check our version and make sure iterative scans are on, so it keeps searching until ten rows pass or it hits a cap. Otherwise I'd search that user's rows exactly, or partition the table. Afterwards, I'd track how often queries return fewer than ten, and check recall for users of different sizes, along with latency.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "answer": "**Clarify.** Which users, and is it every query for them? Say one shared pgvector table of 2M chunks, HNSW index, query `WHERE user_id = $2 ORDER BY embedding <=> $1 LIMIT 10`, and the affected user owns about 100,000 chunks (5%).\n\n**Find it.** `EXPLAIN` shows `Index Scan using … hnsw … Filter: (user_id = …)`: the filter runs on the HNSW scan's output. That scan returns about `hnsw.ef_search` candidates, 40 by default, chosen across all users. 40 × 5% = 2 survive on average, and 0.95^40 ≈ 13% of queries return none. The planner picked HNSW because by its cost estimate the index looked cheap. With a B-tree on `user_id`, very small users often get an exact plan instead, so users owning a few percent of the rows are hit hardest.\n\n**Fix.**\n\n- Stopgap: `SET LOCAL hnsw.ef_search = 400;` in the transaction, about 20 expected matches, at higher latency, still not guaranteed.\n- On pgvector 0.8.0 or later: iterative index scans (`SET LOCAL hnsw.iterative_scan = strict_order;`), which keep scanning until 10 rows pass, up to a cap. From 1.0 they are on by default for HNSW, so this symptom points to an older version or the setting being off.\n- An exact path: a B-tree on `user_id` and an exact sort over that user's rows. 100,000 distance computations per query, so I'd measure the latency.\n- Structural: partitions or partial indexes by tenant or group, so the searched index only holds matching rows.\n\n**Prove it.** A metric counting queries that return fewer than k rows, recall@10 against exact filtered search for users of different sizes, and p95 latency.",
       "checklist": [
         "Confirms with EXPLAIN: HNSW scan, then a filter",
         "Arithmetic: ef_search × share of rows ≈ 2; chance of zero",
@@ -1727,6 +2063,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do dedicated vector databases apply a filter during HNSW search, and why can a very selective filter still hurt?",
+      "say": "They check the filter while walking the graph, and keep going until they have enough matches. So you don't end up with 2 results instead of 10. The trouble starts when matches are rare. If the search can only step on matching points, the graph breaks into islands and it can't reach some of them. If it can step anywhere, it wastes time. So Qdrant and Weaviate switch to checking the matches directly when there are only a few.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Instead of filtering the top k afterwards, they filter **during** the traversal: the search walks the graph as usual but only counts matching nodes as results, and keeps going until it has k. So the result count is right, unlike post-filtering.\n\nThe difficulty is selectivity. HNSW finds neighbours by walking edges. If the walk may only step on matching nodes and those are rare, the matching part of the graph breaks into disconnected pieces and the search misses results it can't reach. If it may step on any node, it spends most of its time on nodes it can't return, so latency rises.\n\nEngines handle this with planning and extra structure:\n\n- **Qdrant** estimates the match count from its payload index; when it is small, it scores the matching points exactly instead of using the graph. It also adds links between points that share an indexed payload value.\n- **Weaviate** builds an allow-list from its inverted index and switches to a flat search when the list is small.\n\nSo filtered fields need indexes, and I test with our narrowest real filters, comparing recall against exact filtered search and watching latency.",
       "checklist": [
         "Filter applied during traversal; k matches returned",
@@ -1750,6 +2093,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Would you use PostgreSQL row-level security to isolate tenants in a pgvector RAG app?",
+      "say": "Yes, but as a safety net, not the only protection. I'd still filter by tenant in the query, and row-level security catches it if someone forgets. Two things are easy to get wrong. The table owner skips the policy by default, so the app needs its own role. And with a connection pool, I'd set the tenant only for that transaction, so it can't leak into the next request. Then I'd test that tenant A can never see tenant B's data.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "Yes, as a second line of defence, not as the only one.\n\n```sql\nALTER TABLE chunks ENABLE ROW LEVEL SECURITY;\nCREATE POLICY tenant_isolation ON chunks\n    USING (tenant_id = current_setting('app.tenant_id')::bigint);\n\n-- per request, inside the request's transaction\nBEGIN;\nSET LOCAL app.tenant_id = '42';\n-- retrieval query here\nCOMMIT;\n```\n\nPoints I'd get right:\n\n- **Bypass rules.** Superusers and roles with `BYPASSRLS` skip policies, and so does the table owner unless the table has `FORCE ROW LEVEL SECURITY`. The app must connect as a separate, non-owner role.\n- **Connection pools.** `SET LOCAL` lasts only for the transaction, so the tenant can't leak into the next request that reuses the connection. A plain `SET` could. From application code I call `SELECT set_config('app.tenant_id', $1, true)`, the parameterised equivalent, since `SET` can't take a bind parameter.\n- **Tenant id from authentication,** never from the request body.\n- **Same filtering caveat.** The policy is applied like an extra `WHERE` condition, so with an HNSW plan a small tenant still gets fewer than k rows. I keep an explicit `WHERE tenant_id = …` in the query, plus the usual fixes: B-tree exact path, partitions, iterative scans.\n- **Test it:** as tenant A, query for a fact only in tenant B's documents and assert zero B rows.",
       "checklist": [
         "RLS as defence in depth, not the only control",
@@ -1772,9 +2122,16 @@
       "level": "L2",
       "type": "question",
       "prompt": "What are pgvector's iterative index scans, and what don't they fix?",
-      "answer": "Iterative index scans, added in pgvector 0.8.0 and off by default, fix the HNSW candidate cap. Normally the scan returns about `hnsw.ef_search` rows and the `WHERE` filter is applied to them. With iterative scans on, if too few rows pass the filter, the scan continues through the graph and returns more.\n\n```sql\nBEGIN;\nSET LOCAL hnsw.iterative_scan = relaxed_order;\nWITH candidates AS MATERIALIZED (\n    SELECT id, content, embedding <=> $1 AS distance\n    FROM chunks\n    WHERE user_id = $2\n    ORDER BY distance\n    LIMIT 10\n)\nSELECT * FROM candidates ORDER BY distance;\nCOMMIT;\n```\n\n- **`strict_order`** returns rows in exact distance order. **`relaxed_order`** is faster but may return rows slightly out of order, so I re-sort them as above.\n- **A cap:** the scan stops after `hnsw.max_scan_tuples` (20,000 by default), so an extremely selective filter can still return fewer than k. More scanning also means more latency.\n\nWhat it doesn't fix: very small tenants, where an exact scan over their rows (B-tree, partitions) is both faster and exact; and older versions. Managed services can lag behind the latest pgvector, so I check `SELECT extversion FROM pg_extension WHERE extname = 'vector';` before relying on it.",
+      "say": "Without them, pgvector grabs about 40 candidates, applies your filter, and that's it, so you can end up with too few results. With iterative scans on, it keeps searching until enough rows pass. They came in version 0.8 and they're on by default for HNSW from 1.0, so I'd check our version first. There's still a cap on how far it scans, so a very narrow filter can come up short. For tiny tenants, just searching their rows exactly is better.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "answer": "Iterative index scans, added in pgvector 0.8.0, fix the HNSW candidate cap. They were off by default until version 1.0, which turned them on for HNSW. Without them the scan returns about `hnsw.ef_search` rows and the `WHERE` filter is applied to them. With iterative scans on, if too few rows pass the filter, the scan continues through the graph and returns more.\n\n```sql\nBEGIN;\nSET LOCAL hnsw.iterative_scan = relaxed_order;\nWITH candidates AS MATERIALIZED (\n    SELECT id, content, embedding <=> $1 AS distance\n    FROM chunks\n    WHERE user_id = $2\n    ORDER BY distance\n    LIMIT 10\n)\nSELECT * FROM candidates ORDER BY distance + 0;  -- \"+ 0\" is needed on Postgres 17+\nCOMMIT;\n```\n\n- **`strict_order`** returns rows in exact distance order. **`relaxed_order`** is faster but may return rows slightly out of order, so I re-sort them as above.\n- **A cap:** the scan stops after `hnsw.max_scan_tuples` (20,000 by default), so an extremely selective filter can still return fewer than k. More scanning also means more latency.\n\nWhat it doesn't fix: very small tenants, where an exact scan over their rows (B-tree, partitions) is both faster and exact; and older versions. Managed services can lag behind the latest pgvector, so I check `SELECT extversion FROM pg_extension WHERE extname = 'vector';` before relying on it.",
       "checklist": [
-        "Added in 0.8.0, off by default",
+        "Added in 0.8.0; on by default for HNSW from 1.0",
         "Scan continues until enough rows pass the filter",
         "strict_order vs relaxed_order, with re-sorting",
         "Capped by hnsw.max_scan_tuples; latency grows",
@@ -1794,11 +2151,18 @@
       "type": "question",
       "prompt": "FAISS vs Pinecone vs pgvector for a client with 2M chunks and per-user permissions. Which would you pick?",
       "context": "If asked: the client's app already runs on PostgreSQL; permissions are groups synced from their identity provider; 768-dimension embeddings; the client is in India.",
-      "answer": "**Size first.** 2M chunks × 768 dims × 4 bytes = 6.144 GB of float32 vectors. All three handle that, so size doesn't decide it; **per-user permissions** do.\n\n- **FAISS:** no metadata, no filtering, no persistence beyond index files. Per-user filtering means over-fetching and dropping, which returns fewer than k for users with narrow access. I'd rule it out for serving and keep it for offline evaluation.\n- **Pinecone:** stores `allowed_groups` as metadata and filters with `$in` as part of the search, so results stay complete, with no ops work. But permissions are copied out of the client's systems and must be synced, the sync delay is a security window, the data is stored by a third party, and the region must satisfy the client's residency rules.\n- **pgvector:** permissions are already in Postgres, so the query joins or filters on them directly, and a permission change is visible in the same transaction. The catch: the filter runs after the HNSW scan, so a user who can see only a small share of chunks gets fewer than 10 results.\n\n```sql\nCREATE INDEX ON chunks USING gin (allowed_groups);\n\nSELECT id, content\nFROM chunks\nWHERE allowed_groups && $2::text[]   -- the user's groups, from the identity provider\nORDER BY embedding <=> $1\nLIMIT 10;\n```\n\n**My pick:** pgvector if the client already runs Postgres, with the filter fixes (exact path for narrow access, iterative scans on 0.8.0+, partitions by group if needed). Pinecone or Qdrant if there's no Postgres or no one to tune it, and residency allows. Either way I'd prove it with recall@10 for the users with the narrowest access.",
+      "say": "If they're already on Postgres, pgvector. Two million chunks is only about 6 GB, so all three can handle that. The permissions decide it. With pgvector they're in the same database, so search sees a change as soon as it lands there. FAISS has no metadata filtering, so I'd rule it out for serving. Pinecone filters well, but we'd have to sync permissions there. The catch with pgvector is that filters run after the vector scan, so I'd test users with limited access.",
+      "must": [
+        1,
+        2,
+        4,
+        6
+      ],
+      "answer": "**Size first.** 2M chunks × 768 dims × 4 bytes = 6.144 GB of float32 vectors. All three handle that, so size doesn't decide it; **per-user permissions** do.\n\n- **FAISS:** stores no metadata, so it can't filter by it (I could only pass in a list of allowed ids), and no persistence beyond index files. Per-user filtering means over-fetching and dropping, which returns fewer than k for users with narrow access. I'd rule it out for serving and keep it for offline evaluation.\n- **Pinecone:** stores `allowed_groups` as metadata and filters with `$in` as part of the search, so results stay complete, with no ops work. But permissions are copied out of the client's systems and must be synced, the sync delay is a security window, the data is stored by a third party, and the region must satisfy the client's residency rules.\n- **pgvector:** permissions are already in Postgres, so the query joins or filters on them directly, and a permission change is visible in the same transaction. The catch: the filter runs after the HNSW scan, so a user who can see only a small share of chunks gets fewer than 10 results.\n\n```sql\nCREATE INDEX ON chunks USING gin (allowed_groups);\n\nSELECT id, content\nFROM chunks\nWHERE allowed_groups && $2::text[]   -- the user's groups, from the identity provider\nORDER BY embedding <=> $1\nLIMIT 10;\n```\n\n**My pick:** pgvector if the client already runs Postgres, with the filter fixes (exact path for narrow access, iterative scans on 0.8.0+, partitions by group if needed). Pinecone or Qdrant if there's no Postgres or no one to tune it, and residency allows. Either way I'd prove it with recall@10 for the users with the narrowest access.",
       "checklist": [
         "Memory arithmetic: about 6.1 GB",
         "Permissions, not size, decide it",
-        "FAISS ruled out for serving: no filtering or persistence",
+        "FAISS ruled out for serving: no metadata filtering or persistence",
         "Pinecone: filter in the search, no ops; sync window and residency",
         "pgvector: permissions in place, joins, transactions",
         "pgvector caveat: filter after HNSW scan, with fixes",
@@ -1821,6 +2185,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "When is plain Postgres with pgvector enough, and what would make you move off it?",
+      "say": "If we already run Postgres, have up to a few million vectors, and need joins or permissions, I'd stay with it. That's a rule of thumb though, so I'd test it on our data. I'd think about moving when the index stops fitting in RAM, or when re-embedding jobs start slowing down the app's own queries. Before migrating, I'd try the cheaper things: a separate Postgres just for vectors, smaller vectors, partitions or replicas.",
+      "must": [
+        0,
+        1,
+        3,
+        6
+      ],
       "answer": "**Enough** when we already run PostgreSQL, the corpus is up to a few million vectors, and we need joins, transactions or permissions. That's a judgement, not a hard limit: it depends on dimensions, hardware and load, so I'd test latency and filtered recall on our data.\n\nI size memory first. pgvector's HNSW index keeps its own copy of each vector plus graph links, so 2M × 768-dim vectors are 6.144 GB in the table and about as much again in the index, and the index should fit in RAM.\n\n**Signals to move off a single node:**\n\n- **Memory:** the index no longer fits in RAM and latency rises as pages come from disk.\n- **Write load:** bulk re-embedding and index builds compete with the application's own queries.\n- **Read load:** replicas help, but each holds the full data and index.\n- **Size beyond one machine:** Postgres has no built-in sharding (extensions such as Citus add it, with their own operational work), while Qdrant, Milvus and Weaviate shard and replicate natively and Pinecone does it for you.\n- **Features:** heavy filtered search at scale, quantization with rescoring, built-in hybrid search.\n\nBefore migrating I'd try the cheaper steps: a separate Postgres instance for vectors, `halfvec` or fewer dimensions, partitioning, replicas.",
       "checklist": [
         "Enough: already on Postgres, a few million vectors, joins/transactions",
@@ -1847,6 +2218,13 @@
       "type": "scenario",
       "prompt": "A client wants to move their RAG index from Pinecone to pgvector so the data stays in their own Postgres. What can break, and how do you cut over safely?",
       "context": "If asked: 1.2M records in 30 namespaces (one per tenant), cosine metric, same embedding model kept, metadata includes `allowed_groups` lists; a short read-only window is acceptable.",
+      "say": "First I'd ask if we're keeping the same embedding model. If so, we can copy the vectors, otherwise it's a full re-embed. The big risk is filtering. Pinecone filters inside the search, but pgvector does it after the index scan, so small tenants might get too few results. Namespaces also become a tenant column, so every query has to filter on it. And pgvector returns distances, not similarities, so any score cutoffs need retuning. To switch safely, I'd copy everything over, write new changes to both, and run live queries against both to compare results. I'd test permissions too. Then I'd switch behind a flag and keep Pinecone read-only for a while, so we can roll back.",
+      "must": [
+        0,
+        3,
+        5,
+        7
+      ],
       "answer": "**Clarify.** Same embedding model? How many vectors, how often do they change, and can search go read-only during the switch?\n\n**What can break:**\n\n- **Vectors.** With the same model and version, I export and copy them; otherwise everything is re-embedded. The index metric (cosine, dot product or Euclidean) maps to the matching operator and operator class: `<=>` with `vector_cosine_ops`, `<#>` with `vector_ip_ops`, `<->` with `vector_l2_ops`.\n- **Ids and namespaces.** String ids become a text column or a mapping. Each namespace becomes a `tenant_id` column or partition, so isolation now depends on every query's `WHERE`, or on partition routing.\n- **Filter behaviour.** Pinecone filters inside the search; pgvector filters the HNSW scan's output, so small tenants and narrow permissions can get fewer than k. The filter syntax also has to be translated: `$in` on a list field becomes array overlap `&&`, and missing fields become `NULL`, which behaves differently in SQL.\n- **Scores.** pgvector returns distances, not similarities, so any threshold has to be re-tuned.\n\n**Cut over safely:** backfill, then dual-write new changes to both; shadow-read, sending live queries to both and comparing top-10 overlap, recall@k on the eval set, and per-tenant result counts; run permission tests (each test user sees only allowed chunks); switch behind a flag, keep Pinecone read-only for a rollback window, then delete the data there as the contract requires.",
       "checklist": [
         "Same model: copy vectors; otherwise re-embed",
@@ -1872,6 +2250,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Before choosing a vector store for a client project, what operational questions do you ask?",
+      "say": "I'd start with where the data's allowed to live. An Indian client may have sector rules on that, and US health data needs a signed agreement with every vendor. Then backups: has anyone actually tested a restore? I'd keep the source text anyway, so we can rebuild the index. Next, how do deletes work, especially if someone asks for their data to be erased? And who's going to run it? If nobody on the team can, it's a risk however good it is.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "- **Backups and restore.** What's backed up, how often, and has anyone tested a restore? Postgres backups include the vectors; Qdrant and Weaviate have snapshots; managed services have their own options. Whatever the store, I keep the source text, metadata and embedding model version so the index can be rebuilt by re-embedding.\n- **Updates and deletes.** Stable chunk ids and upserts; how deletes are cleaned up (HNSW indexes often mark-delete, then compact or vacuum); and whether an erasure request reaches the index, caches and copies.\n- **Region and residency.** Indian clients: personal data under the Digital Personal Data Protection Act, 2023, and stricter sector rules, such as the RBI's requirement that payment system data be stored in India. US clients: often a US region, and for health data under HIPAA a Business Associate Agreement with every vendor that handles it. With a managed service I confirm the region is offered before creating anything; moving later means migrating the data.\n- **Embeddings are sensitive.** Text can be partly reconstructed from embeddings, so they get the same classification as the text.\n- **Who operates it:** upgrades, monitoring, on-call. A store nobody on the team can run is a risk however good it is.\n- **Exit plan:** how we'd export data if we had to move.",
       "checklist": [
         "Backups and tested restores; source text kept for rebuilds",
@@ -1893,6 +2278,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "How much memory do one million 768-dimension embeddings need?",
+      "say": "About 3 GB for the raw vectors. Each dimension is 4 bytes, so one vector is roughly 3 kilobytes, and you've got a million of them. If you use HNSW, the graph adds a bit more, around 0.13 GB with typical settings. Then there are ids, metadata and some headroom for rebuilds, so I'd plan for about 4 GB. And every replica needs that again.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Each float32 dimension is 4 bytes, so one vector is 768 × 4 = 3,072 bytes, and a million vectors are 3,072,000,000 bytes, about 3.07 GB of raw vectors.\n\nThat's not the whole answer. An HNSW index adds its graph, roughly 2 × M × 4 bytes per vector, so 128 bytes at M = 16, another 0.128 GB. Then ids, the metadata used for filtering, and headroom for deletes, rebuilds and the process itself. So I'd plan around 4 GB for this index, and replicas multiply that.",
       "checklist": [
         "768 × 4 = 3,072 bytes per vector",
@@ -1946,6 +2338,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What are int8 and binary quantization of embeddings?",
+      "say": "They're two ways to store each number in a vector with fewer bits. With int8, each dimension goes from 4 bytes to 1, so it's four times smaller and usually loses only a little accuracy. Binary is more extreme: you keep just the sign, one bit per dimension, so it's 32 times smaller. But it loses a lot more, so you'd re-check the top results with the full vectors. The loss depends on the model, so I'd measure it.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "Both store vectors with fewer bits to save memory and speed up search.\n\n**int8 (scalar) quantization** maps each float dimension onto 256 integer levels, using a range calibrated on sample data, so each dimension takes 1 byte instead of 4: four times smaller, usually with a small loss of accuracy.\n\n**Binary quantization** keeps only the sign of each dimension, 1 bit, so it's 32 times smaller: a 1,024-dimension vector becomes 128 bytes. Similarity becomes Hamming distance, the count of differing bits, which is very fast. It loses much more information, so it's paired with rescoring using the full vectors.\n\nHow much quality either loses depends on the embedding model, so I'd measure recall before adopting it.",
       "checklist": [
         "int8: 256 levels, 1 byte per dimension, 4× smaller",
@@ -2033,6 +2432,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Some embedding models expect a prefix such as \"query: \" or \"passage: \". What goes wrong if you get it wrong?",
+      "say": "Search quietly gets worse, and nothing tells you. Models like E5 were trained with 'query' in front of questions and 'passage' in front of documents, so that's how they know which one they're looking at. If you leave the prefixes out or mix them up, the vectors land in slightly wrong places. I'd use one shared embedding function for both indexing and searching, and record the prefix rule along with the model version.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "Models like the E5 family were trained with `\"query: \"` in front of queries and `\"passage: \"` in front of documents, so the model knows which side it is embedding. Other models use an instruction on queries only.\n\nIf I leave the prefixes out, mix them up, or index documents with one scheme and query with another, vectors land in slightly different places from where the model expects, and retrieval quality drops, with no error anywhere.\n\nSo I treat the prefix scheme as part of the model version: documented, stored with the index alongside the model name, applied by one shared embedding function for both indexing and querying, and covered by the retrieval eval.",
       "checklist": [
         "E5: \"query: \" and \"passage: \" prefixes",
@@ -2053,6 +2459,13 @@
       "type": "scenario",
       "prompt": "Size the RAM for 100 million chunks at 1,024 dimensions. Then get it under 64 GB.",
       "context": "If asked: an HNSW index with M = 16; the 64 GB is the RAM budget for the vector index on one node; local SSD is available.",
+      "say": "Each vector is about 4 kilobytes, so a hundred million is roughly 410 GB. The HNSW graph adds about 13, so call it 422 before metadata. To get under 64, int8 alone isn't enough, because that's still about 102 GB. So I'd go binary, one bit per dimension. That's about 13 GB of vectors plus 13 for the graph, which leaves plenty of room for ids and metadata. The full vectors stay on SSD, and for each query I'd pull the top hundred candidates and rescore them with those. Then I'd measure recall against exact search on real queries. If binary loses too much, my backup is int8 at 256 dimensions, if the model supports shortening.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "**Sizing.** 1,024 × 4 bytes = 4,096 bytes per float32 vector. 100,000,000 × 4,096 = 409.6 GB. An HNSW graph at M = 16 adds about 2 × 16 × 4 = 128 bytes per vector, 12.8 GB, so 422.4 GB before ids, metadata and headroom.\n\n**Options, per 100M vectors:**\n\n- Matryoshka truncation to 256 dims, if the model supports it: 102.4 GB in float32. Not enough alone.\n- int8, 1 byte per dimension: 102.4 GB. Not enough alone.\n- int8 at 256 dims: 25.6 GB.\n- Binary, 1 bit per dimension: 1,024 / 8 = 128 bytes, 12.8 GB.\n- Product quantization at 64 bytes: 6.4 GB.\n- A disk-based index such as DiskANN.\n\n**My plan:** binary vectors plus the HNSW graph in RAM, 12.8 + 12.8 = 25.6 GB, plus about 0.8 GB of 8-byte ids, leaving room for metadata and headroom. The full float32 vectors, 409.6 GB, stay on SSD. Each query fetches the top 100 candidates from the binary index and rescores them with full vectors: 100 × 4,096 bytes, about 410 KB of reads.\n\n**Prove it:** recall@10 against exact float32 search on real queries, tuning the oversampling until it meets the target, then the end-to-end retrieval eval. If binary loses too much for this model, I'd try int8 at 256 dimensions.",
       "checklist": [
         "4,096 bytes per vector; 409.6 GB raw",
@@ -2079,6 +2492,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How does rescoring with oversampling work for quantized vectors, and why is it needed?",
+      "say": "Compressed vectors give you approximate distances, so the real top ten might come back at rank 15 or 30. You fetch more than you need, say 40 when you want 10, then recalculate those with the full vectors and keep the best 10. That's cheap for 40 vectors. What it can't do is bring back something that never made those 40. So I'd try a few sizes, compare against exact search, and pick the smallest that's good enough.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "**Why:** quantized distances are approximate. Ordering among close candidates gets noisy, so the true top 10 may come back at ranks 15 or 30, and with binary the noise is large.\n\n**How:**\n\n1. Search the quantized index for k × an oversampling factor. For k = 10 with 4× oversampling, fetch 40 candidates.\n2. Load those candidates' full float32 vectors, from RAM or, to save memory, from SSD.\n3. Recompute the exact similarity with the full-precision query, re-sort and return the top 10.\n\nThe cost is small: 40 vectors of 1,024 dimensions is 40 × 4,096 = 163,840 bytes to read, and 40 dot products.\n\n**The limit:** rescoring fixes the order but can't recover a neighbour that didn't make it into the candidate set. The oversampling factor controls that: higher means better recall and more reads.\n\n**Tuning:** I compare recall@10 against exact float32 search for no rescoring, 2×, 4× and 8×, and pick the smallest factor that meets the target at acceptable latency. The right factor depends on the model and the quantization type; binary loses more information, so it usually needs a larger factor than int8.",
       "checklist": [
         "Quantized distances mis-order close candidates",
@@ -2102,6 +2522,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your manager wants binary quantization everywhere to cut memory 32 times. What could go wrong, and how would you decide?",
+      "say": "The main risk is quality. Some models handle binary well, others lose a lot of recall, so 'everywhere' worries me. The saving also won't really be 32 times, because only the vectors shrink, not the graph, ids or metadata. And you still need the full vectors, usually on SSD, to rescore the results. I'd test it on our own queries against int8 and full precision. If binary with rescoring hits our target, great. If not, int8 is probably the safer choice.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "**What can go wrong:**\n\n- **Quality depends on the model.** Some models are trained or tested for binary use; others lose a lot of recall. Lower-dimensional embeddings keep less information after binarisation.\n- **Rescoring is not optional.** Binary candidates must be rescored with full vectors, so the full vectors still need storing, on SSD if not in RAM, and every query pays for those reads.\n- **The saving is smaller than 32×.** Only the vectors shrink. An HNSW graph at M = 16 still costs about 128 bytes per vector, the same as a binary 1,024-dimension vector, plus ids and metadata. So total RAM drops by much less than 32×.\n- **Rescoring can't recover what binary search missed,** especially under selective filters.\n\n**How I'd decide:** measure on our data. For the current model, compare float32 exact search, int8, and binary with 2×–8× oversampling: recall@10 against exact search, then the end-to-end retrieval eval and p99 latency. If binary with rescoring meets the target, use it; if not, int8 (4× smaller, usually a smaller loss) or fewer Matryoshka dimensions may be the better trade. Then re-measure whenever the embedding model changes.",
       "checklist": [
         "Loss depends on model and dimension",
@@ -2125,6 +2552,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Walk me through migrating a production RAG system to a new embedding model without downtime.",
+      "say": "First I'd check the new model is actually better on our test set, because it's a lot of work. Then I'd build a new index next to the old one, never overwrite it, since mixing two models breaks search silently. I'd re-embed everything from the stored text, and write new changes to both while that runs. Once the new one looks good, I'd switch index and query model together, and keep the old one for rollback.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "**1. Evaluate before committing.** Embed a representative sample, or build a trial index, and compare recall@k and MRR with the current model on our golden set. Only a measured gain justifies a full migration.\n\n**2. New, versioned collection,** for example `docs_v2_<model>`. Never overwrite vectors in place, because that mixes two models in one index, which fails silently.\n\n**3. Backfill:** re-embed every chunk from the stored source text in a parallel, resumable batch job, within the API's rate limits or our GPU capacity.\n\n**4. Dual-write:** while it runs, new, changed and deleted documents go to both collections.\n\n**5. Compare** the two on the golden set and on shadow traffic, and re-tune any similarity thresholds, since score distributions differ between models.\n\n**6. Switch atomically** with a collection alias or config flag, changing the query embedding model at the same moment, with the same prefixes and normalisation the documents used.\n\n**7. Keep the old collection** and old query model for rollback for a while, then delete them.\n\nAlong the way: budget double the vector memory during the migration, clear embedding-keyed caches at the switch, and store the model name and version on every vector so a mismatch can be detected.",
       "checklist": [
         "Evaluates on the golden set before migrating",
@@ -2149,6 +2583,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How long will re-embedding 20 million chunks take, and what limits it?",
+      "say": "I'd estimate it from tokens, not chunks. If a chunk averages 300 tokens, that's 6 billion tokens. With an API, the rate limit decides it: at a million tokens a minute, that's about 100 hours. If we host the model, it's down to GPU speed, so I'd benchmark one and work from there. Those are assumptions, so I'd do a small sample run first. The job should resume after a crash, and leave enough quota for live queries.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "I estimate from tokens, not chunks. With an average of 300 tokens per chunk, that's 20,000,000 × 300 = 6 billion tokens.\n\n**Through an API** the limit is the rate limit: tokens per minute and requests per minute. At an assumed 1 million tokens per minute, 6e9 / 1e6 = 6,000 minutes, 100 hours. At 5 million, 20 hours. Batching many chunks per request keeps the request limit from binding first.\n\n**Self-hosted** the limit is GPU throughput: I'd benchmark tokens per second on one GPU, then divide, and scale out with more GPUs.\n\nThe assumptions are what I'd replace with measurements from a sample run.\n\n**Making it safe to run for days:**\n\n- Resumable: record which chunks are done, so a crash restarts from there.\n- Retry 429s and timeouts with backoff, and respect `Retry-After`.\n- Throttle so the backfill doesn't starve live query embedding, which shares the same quota.\n- Dual-write new changes to the new index meanwhile, so it doesn't fall behind.\n\nParsing isn't repeated: I re-embed from stored chunk text.",
       "checklist": [
         "Estimates from total tokens: 6 billion",

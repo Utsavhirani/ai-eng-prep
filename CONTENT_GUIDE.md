@@ -8,7 +8,7 @@ Candidates for **AI Engineer roles at about ₹50k/month (≈ ₹6–7 LPA) in A
 
 ## Levels
 
-| Level | What it tests | Typical round | Answer length |
+| Level | What it tests | Typical round | Full answer (`answer`) length |
 |---|---|---|---|
 | **L1 · Screening** | Definitions, what a thing is and does, basic trade-offs | MCQ test, first technical round | 30–60 seconds spoken (60–130 words) |
 | **L2 · Core** | Why, when, compare, choose, explain how it works | Main technical round | 60–120 seconds (120–250 words) |
@@ -40,13 +40,31 @@ Every item must be answerable from its linked Learning sections plus general eng
 
 - **prompt:** exactly what an interviewer would say. One or two sentences. Incidents are phrased as incidents.
 - **context** (optional): facts the interviewer gives if asked (corpus size, stack, constraints).
-- **answer:** the model answer, **written as a strong candidate would say it**, first person where natural. Structured with bold step labels or short lists for L3. No filler, no "great question".
+- **say** (questions and scenarios): the short spoken answer, shown first. See "Spoken answers" below.
+- **must:** the 2–4 checklist positions (counted from 0) that `say` covers. The rest are bonus.
+- **answer:** the full answer, shown under "If they dig deeper", **written as a strong candidate would say it**, first person where natural. Structured with bold step labels or short lists for L3. No filler, no "great question".
 - **checklist:** 3–8 points, each a distinct, checkable thing a good answer contains. Every checklist point must appear in the answer. Phrase as short noun phrases.
 - **followups:** ids of items an interviewer would naturally ask next. Follow-ups are full items with their own answer and checklist. Chains are good; loops are not allowed.
 - **learn:** the sub-topic ids the answer relies on (1–5).
 - **MCQ:** 4 options, exactly one clearly correct, plausible distractors, a one-line `why` for every option, and an `answer` explaining the correct choice.
 - **Scenario:** an incident or design request with a twist. The answer: clarify → find the broken stage → fix → prove it with a measurement.
 - **Practical:** only for rounds that really happen (Python/DSA coding, SQL, timed RAG/API builds). Match the real round: brief, time limit, allowed tools, sample input and expected output, reference solution, checklist rubric.
+
+## Spoken answers
+
+An interview is a conversation. `say` is what the candidate says out loud first; `answer` holds the detail for follow-ups.
+
+- **Length:** questions 40–80 words, scenarios 80–120. A simple definition can be shorter.
+- **Sound like a person talking:** contractions, short sentences, everyday words, first person where natural. Read it aloud; if you'd stumble or run out of breath, rewrite it.
+- **Answer first,** then the main reason, then at most one example or caveat. Leave the rest for the follow-up.
+- **Plain paragraphs only:** no headings, bullets, bold, code blocks, formulas or symbols such as → and ×. A short name in `code` is fine if people say it aloud.
+- **Numbers** only when they carry the point, in a form people say ("about nine gigabytes").
+- **Scenarios** follow: what I suspect → how I'd check it → what I'd do → how I'd know it worked. Ask a clarifying question only if it changes the answer.
+- **Simplify, never distort.** `say` must be true on its own and agree with `answer`. Keep the "usually" and "it depends" that make it true, and add no new technical claims.
+
+Example, "Why LayerNorm instead of BatchNorm?":
+
+> Mainly because BatchNorm depends on the rest of the batch, and that's awkward for text. Sentences have different lengths, so you'd be averaging over padding, and when you're generating you may only have one sequence. LayerNorm normalises each token on its own, so none of that matters, and it behaves the same in training and inference.
 
 ## Accuracy rules
 

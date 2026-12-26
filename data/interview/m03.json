@@ -40,6 +40,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between supervised and unsupervised learning, and where does LLM pretraining fit?",
+      "say": "It comes down to labels. In supervised learning every example has the right answer attached, so you're predicting a category or a number. In unsupervised learning there are no answers, and the model just looks for structure, like clustering similar queries. LLM pretraining is self-supervised: the model predicts the next token, and the text itself tells it whether it was right. Nobody has to label anything, which is why it scales to web-sized data.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "The difference is whether the training data has labels. In **supervised** learning each example comes with the correct answer and the model learns to predict it: **classification** for categories (which team a ticket goes to) and **regression** for numbers (delivery time). In **unsupervised** learning there are no labels; the model finds structure, for example **clustering** similar queries or reducing dimensions with PCA, and a person has to interpret the result.\n\nLLM pretraining is **self-supervised**: the targets come from the data itself. Every position in a text gives a next-token-prediction example, so no human labelling is needed, which is why it scales to web-sized text. **Semi-supervised** learning sits in between: a small labelled set plus a large unlabelled one, for example with pseudo-labelling.",
       "checklist": [
         "Labels as the difference",
@@ -60,6 +67,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Why do we split data into training, validation and test sets?",
+      "say": "Each one has a different job. The training set is what the model learns from. The validation set is for my decisions, like which model or which hyperparameters. The test set is for one honest score at the very end. I only touch it once, because if I keep making choices based on a score, I'm tuning to that data, and the score starts looking better than it really is.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Each set has a different job. The **training set** fits the model's parameters. The **validation set** is for decisions: comparing models, choosing hyperparameters and thresholds, deciding when to stop training. The **test set** gives one final, unbiased estimate after every decision is made.\n\nThe test set is touched once because every decision based on a score tunes my choices to that data. If I pick the best of 30 models on validation, its validation score is optimistic, partly luck. If I also tweak things after seeing the test score, I no longer have an honest number.\n\nHow I split matters too: stratified by class for classification, by time for time-ordered data, whole groups (such as one customer's rows) on one side, and de-duplicated before splitting.",
       "checklist": [
         "Training set fits the parameters",
@@ -114,6 +128,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "What are bias and variance?",
+      "say": "Bias is error from a model that's too simple, like fitting a straight line to curved data. It's off in the same way whatever sample you give it. Variance is how much the predictions change if you train on a different sample, so a very flexible model picks up the noise in its own data. Making a model more flexible usually lowers bias but raises variance, so I look for the point where validation error is lowest.",
+      "must": [
+        0,
+        1,
+        4
+      ],
       "answer": "Imagine training the same kind of model on many different training sets from the same source. **Bias** is how far its average prediction is from the truth: error from assumptions that are too simple, like a straight line fitted to curved data. **Variance** is how much its predictions change from one training set to another: a very flexible model fits the noise in its particular sample. On top of both sits **irreducible error** from noisy labels or information the features don't contain.\n\nFor squared error, expected test error = bias² + variance + irreducible error. More flexibility usually lowers bias and raises variance, so I aim for the complexity where validation error is lowest.",
       "checklist": [
         "Bias: systematic error from too-simple assumptions",
@@ -168,6 +188,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between overfitting and underfitting, and how do you fix each?",
+      "say": "If the model does great on training data but much worse on validation, it's overfitting: it has learned the noise. If it's poor on both, it's underfitting, so it's too simple for the pattern. For overfitting I'd try more data, a simpler model, regularisation, early stopping, or an ensemble like bagging. For underfitting I'd go the other way: better features, a more flexible model, less regularisation, or longer training.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**Overfitting** means the model learned patterns specific to its training data, noise included: a very good training score and a much worse validation score. **Underfitting** means the model is too simple to capture the real pattern, so it scores poorly on both.\n\nFor overfitting I'd try more training data, a simpler model or fewer features, regularisation (L1/L2, tree depth limits, dropout for networks), early stopping, and bagging-style ensembles. If the validation score looks too good to be true, I'd also check for leaky features or duplicates.\n\nFor underfitting: better features, a more flexible model, less regularisation, training longer, and checking for bugs such as labels misaligned with rows.",
       "checklist": [
         "Overfitting: good on training, poor on validation",
@@ -287,6 +314,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is k-fold cross-validation, and why use it instead of a single validation split?",
+      "say": "You split the training data into, say, five parts. You train on four, score on the fifth, and rotate until each part has been the validation set once. Then you look at the average score and how much it varies. With one split you might just get lucky or unlucky, and this evens that out, which matters most on small datasets. The downside is you're training five times instead of once.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "I split the training data into k folds, usually 5 or 10. For each fold I train on the other k − 1 folds and score on that one, then report the mean and standard deviation of the k scores.\n\nCompared with one validation split, every example is used for validation once, so the estimate depends less on one lucky or unlucky split, and the spread tells me whether a difference between two models is bigger than the noise. That matters most with small datasets. The cost is k training runs.\n\nCross-validation is for choosing models and hyperparameters. Afterwards I refit the chosen configuration on all the training data and still score it once on a separate test set.",
       "checklist": [
         "k folds: train on k − 1, score on the held-out fold",
@@ -341,6 +375,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is data leakage? Give some examples.",
+      "say": "It's when the model sees something in training or evaluation that it won't have when it makes real predictions, so your offline scores look better than reality. A classic one is a cancellation reason column in a churn model, because you only know that after the customer has left. Another is a random split on time-based data, so it trains on the future. For any feature I ask: would I actually know this at prediction time?",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "Data leakage is when the model gets information during training or evaluation that it won't have when making real predictions, so the offline score is better than its real performance. Common forms:\n\n- **Target leakage:** a feature recorded after or because of the outcome, like `cancellation_reason` in a churn model.\n- **Fitting before the split:** a scaler, feature selection or SMOTE oversampling fitted on all the data.\n- **Overlap across splits:** duplicate rows, or the same customer in both train and test.\n- **Time leakage:** a random split of time-ordered data, so the model trains on the future.\n- **Reusing the test set** for decisions.\n\nThe test for any feature: would I know this value at the moment I need the prediction?",
       "checklist": [
         "Information unavailable at prediction time",
@@ -395,6 +436,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "In which of kNN, k-means and Naive Bayes would scaling help, and why?",
+      "say": "kNN and k-means, yes. Naive Bayes, mostly no. The first two work on distances, so something like income in rupees would drown out age just because the numbers are bigger. Gaussian Naive Bayes looks at each feature separately, with its own mean and variance for each class, so rescaling shifts every class equally and the prediction doesn't change. The multinomial version expects counts, so standardising would actually break it.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**kNN: yes.** It classifies by Euclidean distance to neighbours, so a feature with a large range, like income in rupees, dominates the distance and a feature like age is effectively ignored. Standardising lets every feature contribute.\n\n**k-means: yes**, for the same reason. Points are assigned to the nearest centroid by distance, so clusters form mostly along the biggest-range feature.\n\n**Naive Bayes: largely no.** Gaussian Naive Bayes models each feature separately for each class, with its own mean and variance. Rescaling a feature changes every class's likelihood by the same factor, so the predicted class stays the same. Multinomial and Bernoulli Naive Bayes expect counts or 0/1 values, so standardising would actually break them.\n\nWhenever I do scale, I fit the scaler on training data only.",
       "checklist": [
         "kNN distances dominated by large-range features",
@@ -451,6 +499,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between standardisation and min-max scaling, and what data do you fit the scaler on?",
+      "say": "Standardisation gives each feature a mean of zero and a standard deviation of one, and that's my default. Min-max squeezes values between zero and one using the training minimum and maximum. The problem is outliers: one extreme value pushes everything else into a tiny range. Either way, I fit the scaler on the training data only, then apply that same scaler to validation, test and production, otherwise I'm leaking information.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "**Standardisation** subtracts the mean and divides by the standard deviation, giving mean 0 and standard deviation 1. It isn't bounded, and it's my default for most models. **Min-max scaling** maps the training minimum to 0 and the maximum to 1. It's useful when a bounded range is needed, but one outlier squashes everything else into a narrow band, and new values outside the training range map outside [0, 1]. With heavy outliers, robust scaling with the median and interquartile range is an alternative.\n\nI fit the scaler on the **training data only** and apply that same fitted transform to validation, test and production data. In cross-validation it goes inside a `Pipeline`, and I save it with the model so production uses exactly the same numbers.",
       "checklist": [
         "Standardisation: mean 0, standard deviation 1",
@@ -472,6 +527,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "Which algorithms need feature scaling, which don't, and why?",
+      "say": "Ask whether the algorithm cares about the size of the numbers or just their order. kNN, k-means and RBF SVMs use distances, so the feature with the biggest range takes over. Models trained with gradient descent also need it, because they converge slowly when the scales are very different. Trees don't care: a split only asks if a value is above or below a threshold, so only the order matters.",
+      "must": [
+        0,
+        3,
+        4
+      ],
       "answer": "It depends on whether the algorithm compares feature **magnitudes** (distances, penalties, gradient steps) or only the **order** of values within one feature.\n\n**Needs scaling:**\n\n- **kNN and k-means:** they use Euclidean distance, so the feature with the largest range dominates. Income in rupees would drown out age.\n- **SVM, especially with an RBF kernel:** the kernel is built on distances.\n- **PCA:** it finds directions of maximum variance, so a feature with a large variance just from its units takes over the components.\n- **Regularised linear and logistic regression (ridge, lasso):** the penalty compares weights whose size depends on each feature's units, so unscaled features are penalised unequally.\n- **Anything trained by gradient descent, including neural networks:** very different scales stretch the loss surface into a long narrow valley, so one learning rate is too big for some weights and too small for others and training converges slowly.\n\n**Doesn't need it:**\n\n- **Decision trees, random forests, gradient-boosted trees:** each split compares one feature with a threshold, and any order-preserving transform keeps the same possible splits.\n- **Naive Bayes:** Gaussian NB fits a mean and variance per feature per class, so rescaling doesn't change the predicted class. Multinomial and Bernoulli NB expect counts or 0/1 values, so standardising would break them.\n\nWhenever I scale, I fit the scaler on the training data only, inside a `Pipeline` for cross-validation, and save it with the model so production applies the same transform.",
       "checklist": [
         "Distance-based methods (kNN, k-means, RBF SVM) need it because the largest-range feature dominates",
@@ -496,6 +557,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between a parametric and a non-parametric model? Give examples.",
+      "say": "A parametric model has a fixed number of parameters, however much data you give it. Linear regression is the easy example: one weight per feature plus an intercept. A non-parametric model grows with the data. kNN keeps the whole training set, and an unrestricted decision tree keeps adding splits. They're more flexible, but they need more data, overfit more easily, and can be slow at prediction time, kNN especially.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "A **parametric** model has a fixed number of parameters no matter how much data I train it on. Linear and logistic regression have one weight per feature plus an intercept. Training compresses the data into those numbers, so prediction is cheap and I don't need the training data afterwards. The catch is the assumed shape: if the real relationship isn't linear, a linear model has high bias.\n\nA **non-parametric** model grows with the data. kNN keeps the whole training set and predicts from the nearest points; an unrestricted decision tree adds splits as data grows. They assume less about the shape, so they fit complex patterns, but they need more data, overfit more easily and can be slow at prediction time, since plain kNN compares each query with every stored point.\n\n\"Non-parametric\" doesn't mean no parameters, just no fixed number of them.",
       "checklist": [
         "Parametric: fixed number of parameters",
@@ -550,6 +618,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You've looked at test scores many times while tuning. How do you get an honest estimate now, and how would you set things up next time?",
+      "say": "Honestly, that test set is now a validation set, so its score is optimistic and I can't say by how much. The best fix is a fresh holdout, like newly labelled data or recent production data I've never touched. If I can't get that, I'd fall back to nested cross-validation. Next time I'd choose everything with cross-validation on the training data, lock the test set away, and score it once at the end.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "First, I'd be honest that the test set has effectively become a validation set: a score reported from it is optimistic, by an amount I can't measure.\n\n**An honest estimate now:**\n- Best: a **fresh holdout**. Newly labelled data, or the most recent period of production data that was never in my splits, drawn the way production traffic is.\n- If new data is impossible: **nested cross-validation** on everything I have. An inner loop repeats my tuning procedure, an outer loop scores it on folds the inner loop never saw, so it estimates the whole tune-then-train procedure rather than one lucky configuration. It only covers tuning I can automate; choices I made by eye can't be repeated inside the loop.\n\n**Next time:**\n- Select models and hyperparameters with cross-validation on the training data, or a separate validation set.\n- Freeze the test set at the start and score it once, on the final model.\n- Log every experiment, so it's clear which data each decision was made on.\n\nThe same discipline applies to prompts: iterate on a dev set and keep a held-out set that I only run before a release.",
       "checklist": [
         "Test set now acts as validation: its score is optimistic",
@@ -571,6 +646,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you tell from training and validation error whether a model has a bias problem or a variance problem, and what do you do about each?",
+      "say": "First I need a reference, like human performance, so I know what a good error is. If training error is already far above that and validation is close to it, that's bias. I'd try a more flexible model, better features, or less regularisation. If training error is low but validation is much higher, that's variance, so more data, stronger regularisation, a simpler model, or early stopping. Learning curves then tell me whether more data would really help.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "I compare both errors with a reference: the error I can reasonably hope for, such as human performance or a strong existing system.\n\n- **High bias:** training error itself is far above the reference, and validation error is close to it. Say train 15%, validation 16%, against a reference of 5%. Fixes: a more flexible model, better features, less regularisation, training longer. More data alone won't help much.\n- **High variance:** training error near the reference, validation much higher, say 1% and 12%. Fixes: more data, stronger regularisation, a simpler model or fewer features, early stopping, bagging.\n- **Both:** high training error and a big gap on top.\n\nTo decide whether collecting more data is worth it, I plot **learning curves**: training and validation error against training-set size. If both flatten out together at a high error, it's bias and more data won't help; a gap that narrows as data grows means more data will.\n\nOne check before calling a gap variance: does validation come from the **same distribution** as training? A later time period or a different client opens a gap too. A small held-out slice of the training distribution tells the two apart.",
       "checklist": [
         "Compare with a reference error",
@@ -595,6 +677,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain the bias-variance trade-off using a fine-tuned model that memorised its training set.",
+      "say": "Say I fine-tune on 300 support answers for ten epochs. Training loss drops to almost zero, but validation loss starts climbing after a couple of epochs. The model repeats training answers word for word and struggles when a question is paraphrased. That's high variance: it memorised instead of learning the pattern. I'd stop at the best validation loss, add more varied examples, and maybe use a smaller adapter or a lower learning rate.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Say I fine-tune a model with LoRA on 300 support answers for ten epochs. Training loss goes to almost zero, but validation loss bottoms out after a couple of epochs and then rises. In testing, the model repeats training answers word for word and does badly on paraphrased questions.\n\nThat's **high variance**. With few examples and many passes over them, the adapter has enough capacity to memorise those 300 examples, phrasing and noise included, instead of learning the general pattern. A different 300 examples would give a noticeably different model.\n\nThe fixes are the usual variance fixes: **stop earlier**, keeping the checkpoint with the lowest validation loss; **more and more varied examples**; **fewer trainable parameters**, such as a smaller adapter; or a **lower learning rate**.\n\nThe opposite failure is **high bias**: training loss stays high and the model never fits even the training set. Then I'd train for more steps, raise the learning rate or add capacity. Either way, the diagnosis is the same as for a classical model: compare training loss with validation loss on held-out examples.",
       "checklist": [
         "Training loss near zero while validation loss rises",
@@ -617,6 +706,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why does L1 regularisation produce sparse weights while L2 doesn't? Where does elastic net fit in?",
+      "say": "I think about how hard each one pulls a weight towards zero. L2's pull gets weaker as the weight gets smaller, so weights shrink but rarely hit zero. L1 pulls with the same strength all the way down, so weights that aren't helping much end up at exactly zero. The catch with L1 is correlated features: it tends to keep one almost at random. Elastic net mixes both, so you get sparsity but it's more stable.",
+      "must": [
+        2,
+        4,
+        5
+      ],
       "answer": "There are two ways to see it.\n\n**Geometry.** Regularised training is equivalent to minimising the data loss within a budget on the weights. With two weights, the L1 budget |w₁| + |w₂| ≤ t is a diamond with its corners on the axes; the L2 budget w₁² + w₂² ≤ t is a circle. The solution is where the loss contours, ellipses around the unregularised optimum, first touch the region. The diamond's corners stick out, so first contact is often at a corner, where one weight is exactly zero. A circle has no corners, so both weights usually stay non-zero, just smaller.\n\n**Gradient.** L2's pull towards zero is 2λw, which fades as w shrinks, so weights get small but not zero. L1 pulls with constant strength λ however small the weight is, so any weight whose benefit to the loss is smaller than λ is pushed to exactly zero.\n\nSo L1 does feature selection, while L2 shrinks everything and spreads weight across correlated features. L1's weakness is correlated features: it keeps one fairly arbitrarily, and the choice can flip between samples. **Elastic net** adds both penalties: sparse like L1, but it keeps correlated groups together and is more stable. scikit-learn's `ElasticNet` takes `alpha` for strength and `l1_ratio` for the mix.",
       "checklist": [
         "Constraint view: L1 diamond vs L2 circle",
@@ -639,6 +734,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you choose the regularisation strength, and what do you need to do to the features first?",
+      "say": "Cross-validation. I'd try values on a log scale, something like 0.001 up to 100, because the useful range is so wide. Too little and it overfits, too much and it underfits. Before that I'd standardise the features, because the penalty looks at weight size, and that depends on units like rupees versus lakhs. I'd keep the scaler and model in one pipeline so the scaler is refitted inside each fold.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "I choose it by cross-validation, searching a log-spaced grid, say 0.001 to 100 in factors of 10, because the useful range spans orders of magnitude, then refining around the best value. Too small and the model overfits; too large and every weight is pushed towards zero and it underfits.\n\nWatch the **naming** in scikit-learn: `Ridge`, `Lasso` and `ElasticNet` take `alpha`, where bigger is stronger; `LogisticRegression` and the SVMs take `C`, the inverse, so bigger C is weaker.\n\n**Scale the features first.** The penalty treats all weights equally, but a weight's size depends on its feature's units: income in rupees needs a tiny weight, the same income in lakhs a weight 100,000 times bigger, which gets penalised far more. Standardising makes the penalty fair across features.\n\nI put the scaler and the model in one `Pipeline` and tune the whole pipeline with `GridSearchCV`, so the scaler is refitted inside each fold. The best CV score is still slightly optimistic because it was selected, so the final number comes from the untouched test set.",
       "checklist": [
         "Cross-validation over a log-spaced grid",
@@ -661,6 +763,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "You're building an intent classifier from 2,000 labelled messages that come from 300 conversations, and only 4% of messages are 'cancel subscription'. How do you set up validation?",
+      "say": "Two things worry me here. Messages from the same conversation look alike, so if one conversation lands in both training and validation, the scores will look too good. And 4% is only about 80 cancel messages, so a random fold might get very few. So I'd split by conversation and keep the class balance similar in each fold; scikit-learn has StratifiedGroupKFold for exactly that. Before any of it, I'd hold out a test set, also split by conversation. I'd look at precision and recall per intent, especially cancel, because accuracy is 96% even if we never predict it. And with so few cancel messages per fold, I wouldn't trust small differences between models.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Two properties of the data drive the setup.\n\n**Grouping.** Messages from one conversation share wording and context. Split across train and validation, the model can recognise the conversation rather than the intent, and scores look better than they will for new users. So the unit of splitting is the conversation: none appears on both sides.\n\n**Imbalance.** 4% of 2,000 is 80 'cancel' messages. A random fold could get too few to measure recall sensibly, so I want class proportions balanced across folds.\n\nSo I'd first hold out a test set, split by conversation, then use `StratifiedGroupKFold` on the rest with conversation ids as groups, 5 folds, shuffled.\n\nI'd report precision, recall and F1 per class, especially for 'cancel', not accuracy, which would be 96% for a model that never predicts cancel. With only a dozen or so cancel messages per validation fold, the spread across folds will be wide, so small differences between models aren't meaningful.\n\nAny preprocessing that learns from data goes in a `Pipeline` so it's fitted per fold. If the messages span a long period, I'd also check a time-based split, because intents drift.",
       "checklist": [
         "Split by conversation (groups)",
@@ -686,6 +795,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why must preprocessing happen inside cross-validation, and how do you do that in scikit-learn?",
+      "say": "Because anything that learns from the data is really part of the model, even a scaler or a TF-IDF vocabulary. If I fit it on everything first, the validation fold has already influenced it, and the score comes out too good. The worst cases are steps that use the labels, like feature selection. In scikit-learn I put all the steps in a Pipeline and pass that to cross_val_score, so everything gets refitted on each fold's training part.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Any step that learns from data is part of the model: a scaler's mean and standard deviation, an imputer's medians, a TF-IDF vocabulary, feature selection, target encoding, oversampling. If I fit it on the whole dataset before cross-validating, every validation fold has already influenced it, so the scores are optimistic.\n\nHow much it matters depends on the step. A scaler fitted on all data usually leaks little. Steps that use the labels can leak a lot: with 10,000 pure-noise features and random labels, selecting the 20 features most associated with the labels on all rows and then cross-validating gives accuracy far above 50%, on data where nothing can beat chance.\n\nThe fix is a `Pipeline`, so `cross_val_score` refits every step on each fold's training part:\n\n```python\npipe = make_pipeline(StandardScaler(), SelectKBest(f_classif, k=20), LogisticRegression())\nscores = cross_val_score(pipe, X, y, cv=StratifiedKFold(5, shuffle=True, random_state=0))\n```\n\nFor resampling such as SMOTE I use imbalanced-learn's `Pipeline`, which applies samplers only during fitting. The same pipeline object is what I tune with `GridSearchCV` and save for production, so training and serving apply identical preprocessing.",
       "checklist": [
         "Data-fitted steps are part of the model",
@@ -708,6 +824,13 @@
       "type": "scenario",
       "prompt": "Your churn model had 98% validation accuracy. In production it's getting about 60%. How do you investigate?",
       "context": "Monthly customer snapshots from the last two years, split randomly 80/20. About 20 features from the CRM and billing systems. The validation set was used to choose the model; there is no separate test set.",
+      "say": "I'd first ask for the churn rate and how production accuracy is measured, because accuracy can mislead when few people churn. But with a drop this big, I'd suspect leakage. The random split is the obvious problem: these are monthly snapshots, so we trained on later months, and the same customer can be on both sides. I'd re-evaluate by training up to one month and testing on later ones. For each feature I'd ask, would we really know this at prediction time? I'd also check whether any feature is computed differently live, or the data has drifted. After fixing it, I'd score on a later period we never used for selection. If that's close to production, I can trust it.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "**Clarify first.** What's the churn rate, and how is production accuracy measured, including how long after a prediction the label is known? With a low churn rate accuracy is misleading, so I'd also look at precision and recall for churners. But a drop this big points at the offline setup.\n\n**Look for leakage, likeliest first:**\n1. **Time and groups.** A random split of monthly snapshots trains on later months and validates on earlier ones, with the same customer on both sides. I'd re-evaluate with a time-based split: train up to month M, validate on later months.\n2. **Target leakage.** For each feature: is it known at prediction time? 'Days since last login' computed at extract time, or 'retention offer made', can be filled in after the customer decided to leave. One dominant feature importance is a red flag.\n3. **Preprocessing** fitted on all data, or **duplicate rows** across the split.\n\n**Rule out non-leakage causes:** train-serving skew (a feature computed differently live) and drift, by comparing feature distributions in validation and production.\n\n**Fix and prove it:** drop leaky features, rebuild with point-in-time-correct features in one `Pipeline`, and evaluate on a time-based holdout never used for selection. If that score is close to production's, the offline setup now reflects reality.",
       "checklist": [
         "Clarify base rate and how production is measured",
@@ -734,6 +857,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Your spam classifier scores 0.98 F1 in cross-validation. Looking at the data, you notice many emails are forwarded copies, or the same template with a different name filled in. Why does that matter, and what do you do?",
+      "say": "It matters because the same email, more or less, can be in both training and validation. So the model may just be remembering it, and 0.98 doesn't tell me how it'll do on a new spam campaign. I'd measure the overlap first: clean up the text and hash it to catch exact copies, then use MinHash or embedding similarity for the near-copies. I'd remove exact duplicates before splitting, and keep each template or forwarded thread together as one group, so it's only ever on one side. Then I'd rerun cross-validation. If the score drops clearly, the duplicates were inflating it, and the grouped score is the one I'd report.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "**Why it matters.** If copies or near-copies of an email land in both the training and validation folds, the model is graded on messages it has effectively already seen. A flexible model can memorise them, so the 0.98 partly measures recall of training examples, not how well it handles a new spam campaign.\n\n**Measure the overlap.** Normalise the text (case, whitespace, signatures, the filled-in names), hash it to find exact duplicates, and use MinHash or embedding similarity for near-duplicates. Then count how many validation emails have a match in the training part.\n\n**Fix the split.**\n- Remove exact duplicates before splitting.\n- Treat each cluster of near-duplicates (one template, one forwarded thread) as a group and use `StratifiedGroupKFold`, so a cluster never sits on both sides. Grouping keeps the examples for training instead of deleting them.\n- Make the test set look like production. If the same templates really do recur in live traffic, part of the advantage is real, but the number I care most about is performance on campaigns the model hasn't seen.\n\n**Prove it.** Re-run cross-validation with the grouped split and compare. A clear drop confirms the duplicates were inflating the score, and the grouped number is the one I'd report.",
       "checklist": [
         "Near-copies on both sides of the split inflate the score",
@@ -757,6 +887,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Your new prompt for an LLM ticket classifier scores 96% on your 200-example eval set, but support agents say it's no better than the old prompt. You find its few-shot examples were taken from the eval set. What do you do?",
+      "say": "That 96% can't be trusted, because the model has some of the answers sitting in its prompt. The old prompt didn't have that help, so the comparison isn't fair either. I'd check how bad the overlap is, using hashes for exact matches and embedding similarity for near-duplicates. I'd keep three separate sets: few-shot examples, a dev set for tuning the prompt, and a held-out set we don't touch. I'd label some recent tickets for that last one, since we've probably overfitted to these 200 as well. Then I'd run both prompts on it and look at the confidence intervals, because small differences may just be noise. If the new one still isn't better, the agents were right.",
+      "must": [
+        0,
+        3,
+        4,
+        6
+      ],
       "answer": "**Why the score is wrong.** An eval example that is also a few-shot example has its answer in the prompt, so the model only has to copy it. Paraphrases and near-duplicates of the few-shot examples help the same way. The 96% partly measures copying, and the old prompt didn't get that advantage, so the comparison is unfair too.\n\n**Measure the overlap.** Exact matches by hashing normalised text; near-duplicates by MinHash or embedding similarity. Any fine-tuning data gets the same check.\n\n**Fix the process.**\n- Separate pools: few-shot examples, a dev set for iterating on the prompt, and a frozen held-out set.\n- Version the eval set and check overlap automatically before every run.\n- We've iterated on these 200 examples many times, so the prompt may be overfitted to them as well. The held-out set should be fresh: newly labelled recent tickets.\n\n**Prove it.** Run both prompts on the clean held-out set with per-class metrics and confidence intervals. With 200 examples a 95% interval is several points wide (about ±5 points at 85% accuracy), so small differences aren't significant. If the new prompt still isn't better, that matches what the agents see.",
       "checklist": [
         "Few-shot examples in the eval set let the model copy answers",
@@ -783,6 +920,13 @@
       "type": "scenario",
       "prompt": "Your logistic regression intent classifier on bag-of-words features gets 72% accuracy on training data and 71% on validation. Support staff labelling the same messages agree with each other about 95% of the time. What's going on, and what do you do?",
       "context": "About 8,000 labelled messages, 10 intents; the largest intent is 30% of messages. Default `LogisticRegression` settings.",
+      "say": "Training and validation are almost the same, so it isn't overfitting. But both are far below the 95% that staff agree on, so the model is underfitting: it can't even fit its own training data. Before changing the model, I'd trace a few rows through the pipeline, in case labels got misaligned or text is being cut off. If that's clean, I'd try sentence embeddings instead of word counts, since they handle paraphrases much better. I'd also try weaker regularisation, which means a larger C. I wouldn't start by collecting more data, because this model can't use what it already has. I'd know it's working if the training score climbs in cross-validation and validation climbs with it.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "**Diagnosis.** Training and validation scores are almost the same, so this isn't overfitting. Both are far below the roughly 95% that agreement between staff suggests is reachable, so it's **high bias**: the model can't even fit the data it was trained on. It has learned something, since always predicting the largest intent would score about 30%, but not enough.\n\n**Check for bugs first.** Underfitting this clear can be a pipeline problem: labels misaligned with rows after a join or shuffle, the text column dropped or truncated, a vocabulary so small that most words are ignored. I'd trace a few rows end to end and look at the per-class confusion matrix.\n\n**Then add capacity:**\n- **Better representations:** sentence embeddings instead of word counts capture paraphrases that bag-of-words misses; a linear model on embeddings is often much stronger.\n- **Less regularisation:** `LogisticRegression` applies L2 with C = 1.0 by default, so I'd try larger C values, chosen by cross-validation.\n- **A more flexible model** if a linear boundary is the limit.\n\n**What not to do first:** collect more data. A learning curve here would show both curves flat and close together, and more data doesn't rescue a model that can't fit its training set.\n\n**Prove it.** After each change, track training and validation scores with cross-validation: training should rise towards the reference without opening a large gap. Then score the final model once on the test set.",
       "checklist": [
         "Small gap with both scores low: high bias",
@@ -1043,6 +1187,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a decision tree, and how does it decide where to split?",
+      "say": "It's a series of yes or no questions, each about one feature, like is income under 40,000. You follow the answers down to a leaf, and that gives you the majority class, or the average if you're predicting a number. To pick a split, it tries every feature and threshold and keeps the one that gives the purest groups, usually measured with Gini or entropy. Left alone it'll overfit, so I'd limit the depth or leaf size.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "A decision tree predicts by asking a sequence of yes/no questions about single features, such as \"income ≤ 40,000?\", and returning the majority class (or, for regression, the mean value) of the leaf it lands in.\n\nTraining is **greedy**: at each node it tries every feature and threshold and keeps the split that makes the children purest. Purity is measured by **Gini impurity**, 1 − Σ pk², or **entropy**, −Σ pk log2 pk; the reduction in entropy is called **information gain**. For regression trees it is the reduction in variance. It then repeats on each child until a node is pure, too small, or at a depth limit.\n\nLeft unlimited it overfits, so I cap the depth or the leaf size, or prune.",
       "checklist": [
         "Sequence of single-feature threshold questions",
@@ -1066,6 +1217,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "How does kNN make a prediction, and how does the choice of k matter?",
+      "say": "There's no real training, it just stores the labelled data. For a new point, it measures the distance to all the stored points, takes the k closest, and goes with the majority label, or the average for regression. A small k follows the noise, so high variance. A big k smooths too much, so high bias. I'd pick k with cross-validation, and I'd scale the features first because it all runs on distance.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "kNN is supervised and **lazy**: training just stores the labelled data. To predict a new point, it computes the distance to every training point, takes the k closest, and returns their majority label for classification or their average value for regression, optionally weighting closer neighbours more.\n\n**k controls bias and variance.** k = 1 follows individual points, noise included: low bias, high variance, and training accuracy is near 100% because each point is its own neighbour. A large k smooths the boundary but averages away local structure: higher bias. I pick k by cross-validation, using an odd k for binary problems to avoid ties.\n\nBecause it runs on distances, I standardise features first.",
       "checklist": [
         "Supervised, lazy: training stores data",
@@ -1186,6 +1344,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain linear regression, including the maths.",
+      "say": "It predicts a number as a weighted sum of the features plus a bias. We pick the weights that give the smallest mean squared error, and since that loss is convex, there's one global minimum. You can solve it directly with the normal equation, which breaks if features are perfectly correlated, or use gradient descent when there are lots of features. Watch out for outliers, because squaring magnifies big errors. If I need regularisation, I'd use ridge or lasso.",
+      "must": [
+        0,
+        1,
+        6
+      ],
       "answer": "Linear regression predicts a number as a weighted sum of features plus a bias: ŷ = Xw, with a column of ones in X for the bias. Each weight is the change in prediction per unit of that feature, holding the others fixed.\n\n**Objective.** Ordinary least squares minimises the mean squared error, J(w) = (1/n)·‖y − Xw‖². It is convex, so there is a single global minimum.\n\n**Solving it.** Two ways:\n- **Normal equation:** set the gradient to zero, giving w = (XᵀX)⁻¹Xᵀy. It needs XᵀX to be invertible, which fails with perfectly correlated features, and solving costs about O(d³), so it suits up to a few thousand features. In code I'd use a least-squares solver, not an explicit inverse.\n- **Gradient descent:** the gradient is (2/n)·Xᵀ(Xw − y); step against it. Useful with many features or streaming data, and it converges much faster on scaled features.\n\n**Caveats.** Squared error makes it sensitive to outliers. Correlated features make individual weights unstable. Interpreting coefficients and confidence intervals assumes a linear relationship and independent errors with constant variance. Ridge and Lasso add L2 or L1 penalties when I need regularisation.",
       "checklist": [
         "Prediction as weighted sum plus bias",
@@ -1211,6 +1375,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain logistic regression. Why is it trained with log loss rather than MSE?",
+      "say": "Despite the name, it's a classifier. It takes a weighted sum of the features and puts it through a sigmoid, which gives a probability. We use log loss for two reasons. With MSE on top of a sigmoid, the loss isn't convex, so training can get stuck. And when the model is confidently wrong, the MSE gradient almost vanishes, so it barely learns from its worst mistakes. Log loss punishes exactly those mistakes hard.",
+      "must": [
+        0,
+        4,
+        5
+      ],
       "answer": "Logistic regression is a **classifier**. It computes a linear score z = wᵀx + b and passes it through the sigmoid, p = 1 / (1 + e^(−z)), giving P(y = 1 | x). Rearranged, the log-odds log(p / (1 − p)) is linear in the features, so the decision boundary at p = 0.5 is a hyperplane. A threshold turns p into a label, and I tune that threshold for the precision-recall trade-off I need.\n\nIt is trained by minimising **log loss**: −(1/n)·Σ[y·log p + (1 − y)·log(1 − p)]. That is the negative log-likelihood, so training is maximum likelihood estimation. There's no closed form, so it is solved iteratively, with gradient (1/n)·Xᵀ(p − y).\n\n**Why not MSE:**\n1. MSE on sigmoid outputs is **non-convex** in w, so optimisation can stall; log loss is convex.\n2. MSE's gradient with respect to z is 2(p − y)·p(1 − p), which **vanishes when the model is confidently wrong**: at p = 0.01 for a true positive it is about −0.02. Log loss gives p − y = −0.99, and the loss itself, −log 0.01 ≈ 4.6, punishes the confident mistake heavily.",
       "checklist": [
         "A classifier that outputs a probability",
@@ -1235,6 +1405,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "One coefficient in your logistic regression is 0.7. What does it tell you?",
+      "say": "It means that if that feature goes up by one unit and everything else stays the same, the odds roughly double, because e to the 0.7 is about two. That's odds, not probability. From 50% you'd go to about 67%, but from 1% you'd only go to about 2%. I'd also check what one unit means, since on standardised features it's one standard deviation. And I wouldn't read it as cause and effect.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "Logistic regression is linear in the **log-odds**, so a one-unit increase in that feature, with every other feature held fixed, adds 0.7 to the log-odds of the positive class. Exponentiating, it **multiplies the odds by e^0.7 ≈ 2.0**: the odds roughly double.\n\nThree things I'd say before anyone acts on it:\n\n- **It is about odds, not probability.** Doubling the odds moves p from 0.5 to about 0.67, but from 0.01 to about 0.02. The change in probability depends on where you start.\n- **\"One unit\" depends on scaling.** If features were standardised, one unit is one standard deviation, not one rupee or one year. Comparing coefficient sizes only makes sense when features are on comparable scales.\n- **It is not causal, and it can be unstable.** With correlated features the weight is split between them and can change a lot between fits, and regularisation (on by default in sklearn's `LogisticRegression`) shrinks it towards zero.",
       "checklist": [
         "Linear in log-odds; adds 0.7 per unit",
@@ -1256,6 +1433,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Your decision tree gets 99% accuracy on the training set and 74% on the test set. What is going on, and what would you do?",
+      "say": "That gap looks like overfitting. If you don't limit a tree, it keeps splitting until every leaf is pure, so it ends up memorising noise. I'd quickly check the split first, in case there are duplicate rows or the test data comes from somewhere different. Then I'd limit the depth or set a minimum number of samples per leaf, or grow the full tree and prune it back. If nobody needs to read a single tree, I'd just move to a random forest, which averages lots of trees and is much more stable. I'd tune those settings with cross-validation, looking for the best validation score and a smaller gap, and only then check the test set once.",
+      "must": [
+        0,
+        1,
+        3,
+        6
+      ],
       "answer": "**Diagnosis.** A large train-test gap is classic overfitting. An unconstrained tree keeps splitting until every leaf is pure, so it memorises noise; single trees are also high-variance, so a slightly different sample gives a very different tree. First I'd rule out a broken split: check that train and test come from the same distribution and that no duplicated rows sit across the split.\n\n**Fixes, in order:**\n1. **Pre-pruning:** limit `max_depth`, or raise `min_samples_leaf` / `min_samples_split`, so leaves must hold enough data.\n2. **Post-pruning:** grow the full tree and prune with cost-complexity pruning, which penalises the number of leaves with a strength α (`ccp_alpha` in sklearn).\n3. If I don't need one readable tree, switch to a **random forest**, which averages many decorrelated trees to cut variance, or gradient boosting.\n\n**Proof.** Tune depth, leaf size or α with cross-validation and plot train and validation accuracy against the setting: I want the validation score at its peak and the gap shrinking. I'd confirm on the untouched test set once, at the end.",
       "checklist": [
         "Identifies overfitting / high variance",
@@ -1282,7 +1466,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Random forest vs gradient boosting: how do they differ, and when would you pick each?",
-      "answer": "Both are ensembles of decision trees, built in opposite ways.\n\n**Random forest** trains many **deep, independent** trees, each on a bootstrap sample and considering a random subset of features at each split, then averages them. Deep trees have low bias and high variance; averaging decorrelated trees **reduces variance**. Trees train in parallel, more trees never hurt accuracy, and defaults usually work well. Out-of-bag rows give a free validation estimate.\n\n**Gradient boosting** trains **shallow trees sequentially**, each fitting the residuals (more generally, the negative gradient of the loss) of the ensemble so far, scaled by a learning rate. Each tree is a weak, high-bias learner; boosting **reduces bias** step by step. It overfits if you keep adding trees, so I use early stopping on a validation set, and it is more sensitive to tuning: learning rate, depth, number of trees.\n\n**Choosing:** on tabular data, a tuned gradient-boosted model is usually my strongest option, so it is my default when I have time to tune and a clean validation set. A random forest is a robust, low-effort baseline, and better when labels are noisy or I need something reliable quickly. Neither needs feature scaling.",
+      "say": "Both use lots of trees, built differently. A random forest grows deep trees independently, each on a random sample of rows with random features at each split, and averages them, which cuts variance. Boosting builds small trees one after another, each fixing what's still wrong, which cuts bias. Boosting usually wins on tabular data if I have time to tune it, with early stopping so it doesn't overfit. For a quick, solid baseline, or noisy labels, I'd pick the forest.",
+      "must": [
+        0,
+        4,
+        6
+      ],
+      "answer": "Both are ensembles of decision trees, built in opposite ways.\n\n**Random forest** trains many **deep, independent** trees, each on a bootstrap sample and considering a random subset of features at each split, then averages them. Deep trees have low bias and high variance; averaging decorrelated trees **reduces variance**. Trees train in parallel, adding trees doesn't cause overfitting (the gains just level off), and defaults usually work well. Out-of-bag rows give a free validation estimate.\n\n**Gradient boosting** trains **shallow trees sequentially**, each fitting the residuals (more generally, the negative gradient of the loss) of the ensemble so far, scaled by a learning rate. Each tree is a weak, high-bias learner; boosting **reduces bias** step by step. It overfits if you keep adding trees, so I use early stopping on a validation set, and it is more sensitive to tuning: learning rate, depth, number of trees.\n\n**Choosing:** on tabular data, a tuned gradient-boosted model is usually my strongest option, so it is my default when I have time to tune and a clean validation set. A random forest is a robust, low-effort baseline, and better when labels are noisy or I need something reliable quickly. Neither needs feature scaling.",
       "checklist": [
         "RF: deep independent trees, bagging plus feature subsampling",
         "RF reduces variance; parallel",
@@ -1307,6 +1497,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How does gradient boosting work, and what does XGBoost add?",
+      "say": "You start with a simple guess, like the average, then add small trees one at a time. With squared error, each tree learns the residuals, meaning what the model still gets wrong. You only add a fraction of each tree, that's the learning rate, and you use early stopping to decide how many. XGBoost adds regularisation on the number of leaves and their values, uses second-order gradients, subsamples rows and columns, and handles missing values by itself.",
+      "must": [
+        1,
+        2,
+        4,
+        6
+      ],
       "answer": "Gradient boosting builds an additive model: start with a constant (the mean for regression), then add trees one at a time, Fm(x) = Fm−1(x) + η·hm(x). Each tree hm is fitted to the **negative gradient of the loss** at the current predictions. For squared error that is exactly the residual y − F(x), so each tree fits what the ensemble still gets wrong. It is gradient descent in function space.\n\nExample: targets 3, 5, 10 start at the mean, 6, so the residuals are −3, −1, 4. If the first tree fits them and η = 0.1, the predictions move to 5.7, 5.9, 6.4.\n\nThe **learning rate** η shrinks each step: smaller η needs more trees but usually generalises better, and I choose the number of trees by early stopping.\n\n**XGBoost adds:**\n- a **regularised objective**: loss plus γ·T + ½·λ·Σw² per tree, penalising the number of leaves T and large leaf values w;\n- **second-order** steps using gradients and Hessians, giving the optimal leaf value −G / (H + λ);\n- **row and column subsampling**;\n- a learned default direction for **missing values**.",
       "checklist": [
         "Additive model starting from a constant",
@@ -1329,6 +1526,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your random forest's feature importances say `customer_id` is the most important feature. What's going on?",
+      "say": "Probably memorisation. The default importance is calculated on the training data, and it favours features with lots of unique values. An ID is different for every customer, so deep trees can use it to pick out individual rows. It could also be leakage, say if newer customers have higher IDs and churn more. I'd check permutation importance on held-out data, then drop the ID and compare validation scores. An ID shouldn't be a feature anyway.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "Two explanations, and I'd check both.\n\n**1. A biased importance measure.** The default `feature_importances_` is impurity-based (mean decrease in impurity). It is computed on the **training** data and is biased towards features with many distinct values: an ID offers a split point between almost every pair of rows, so deep trees use it to carve out individual training rows. That is memorisation, and it shows up as \"importance\".\n\n**2. Real leakage.** If IDs were assigned in a way that correlates with the label (for example, newer customers have higher IDs and churn more, or IDs were issued after the outcome), the model may genuinely be exploiting it, and that will not hold in production.\n\n**What I'd do:**\n- Compute **permutation importance** on held-out data: shuffle one column and measure the drop in score. If shuffling `customer_id` doesn't hurt validation accuracy, it was only memorisation.\n- Drop the ID and compare validation scores; identifiers should not be features.\n- Remember that correlated features share importance, so neither impurity nor permutation importance should be read as a causal ranking.",
       "checklist": [
         "Impurity-based importance computed on training data",
@@ -1350,6 +1554,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain how an SVM works: margin, support vectors, C and the kernel trick.",
+      "say": "It looks for the boundary with the widest gap between two classes. The points on or inside that gap, or on the wrong side, are the support vectors, and only they decide where the boundary goes. C controls how strict it is: a large C fits the training data tightly and can overfit, a small C allows more mistakes. The kernel trick gives you curved boundaries by working as if the data were in a higher-dimensional space, without computing that space.",
+      "must": [
+        0,
+        3,
+        4
+      ],
       "answer": "An SVM separates two classes (labels −1 and +1) with the hyperplane wᵀx + b = 0 that has the **widest margin**, the gap to the nearest points of either class.\n\n**Maths.** The margin width is 2/‖w‖, so maximising it means minimising ½‖w‖² subject to yi(wᵀxi + b) ≥ 1. Real data overlaps, so the **soft-margin** version adds slack: minimise ½‖w‖² + C·Σξi, which is equivalent to adding the hinge loss max(0, 1 − y·f(x)).\n\n**Support vectors** are the points on or inside the margin or misclassified. Only they define the boundary; other points can be removed without changing it.\n\n**C** trades margin width against violations: a large C fits training data tightly (narrow margin, risk of overfitting), a small C regularises more. I tune it by cross-validation.\n\n**Kernel trick.** The optimisation and predictions use the data only through dot products, so I can replace xᵀx′ with a kernel K(x, x′) that equals a dot product in a higher-dimensional feature space, without computing that space. The RBF kernel, exp(−γ‖x − x′‖²), gives flexible non-linear boundaries; a large γ overfits.\n\nPractically: scale features first, expect kernel SVM training to scale at least quadratically with rows, and note that it outputs scores, not probabilities, unless calibrated.",
       "checklist": [
         "Maximum-margin hyperplane",
@@ -1371,6 +1581,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Naive Bayes assumes features are independent, which is clearly false for text. Why does it still work, and where does it fall short?",
+      "say": "It works because we only need the right class to score highest; the probabilities themselves don't have to be right. Correlated words like New and Delhi get counted twice, but that often doesn't change which class wins. It's also really fast, copes with thousands of word features, and doesn't need much labelled data. Where it falls short is confidence: the probabilities get pushed towards zero or one. And with more data, logistic regression usually matches or beats it.",
+      "must": [
+        1,
+        2,
+        4,
+        5
+      ],
       "answer": "Naive Bayes classifies with P(y | x) ∝ P(y)·Π P(xj | y), assuming words are **conditionally independent given the class**. Real words are correlated (\"New\" and \"Delhi\"), so the assumption is wrong.\n\n**Why it still works:** classification only needs the **right class to get the highest score**, not correct probabilities. Double-counting correlated words distorts how big the scores are, but often not which class comes out on top, so the predicted label is frequently still right. On top of that it is very fast (training is counting, prediction is a sum of log probabilities), works with little labelled data, and copes well with tens of thousands of sparse word features. That makes it a strong, cheap baseline for spam or topic tagging. I add Laplace smoothing so unseen words don't zero out a class.\n\n**Where it falls short:**\n- **Probabilities are poorly calibrated:** correlated evidence is double-counted, so outputs are pushed towards 0 or 1. I wouldn't threshold them as if they were real probabilities without calibrating.\n- With more labelled data, discriminative models such as logistic regression or a linear SVM usually match or beat it, because they learn weights for correlated features jointly instead of assuming independence.",
       "checklist": [
         "Conditional independence given the class",
@@ -1395,6 +1612,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Walk me through k-means: the objective, the algorithm, and why two runs can give different clusters.",
+      "say": "It groups unlabelled points into k clusters so the total squared distance from each point to its own centre, called inertia, is as small as possible. You pick k starting centres, assign every point to the nearest one, move each centre to the average of its points, and repeat until nothing changes. It always settles, but where depends on the starting centres, so two runs can differ. I'd use k-means++ for better starts, run it a few times, and keep the lowest inertia.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "k-means is **unsupervised**: it splits unlabelled points into k clusters, each represented by a centroid, to minimise the **inertia**, the sum of squared distances from each point to its own centroid.\n\n**Lloyd's algorithm:**\n1. Initialise k centroids.\n2. **Assign** each point to its nearest centroid.\n3. **Update** each centroid to the mean of its points.\n4. Repeat until no assignment changes or a maximum number of iterations is reached.\n\nThe assignment step can't increase inertia (each point moves to a closer centroid), and neither can the update step (the mean minimises the sum of squared distances to a set of points). There are finitely many ways to partition the points, so it **always converges**. Each iteration costs O(n·k·d).\n\n**Why runs differ:** it converges to a **local** minimum that depends on the starting centroids. Two starting centroids in the same natural group can leave two other groups merged. The fixes are **k-means++** initialisation, which picks each new starting centroid with probability proportional to its squared distance from the centroids chosen so far, and running from several seeds and keeping the result with the lowest inertia.\n\nExample: points (1,1), (1,2), (2,1), (8,8), (8,9), (9,8) with k = 2 give centroids (4/3, 4/3) and (25/3, 25/3), and inertia 4/3 per cluster, 8/3 in total.\n\nBecause it is distance-based I scale features first, and I fix the seed for reproducibility.",
       "checklist": [
         "Unsupervised; minimises inertia (within-cluster squared distances)",
@@ -1421,13 +1645,19 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you choose k for k-means, and when is k-means the wrong tool?",
-      "answer": "**Choosing k.** I can't just pick the k with the lowest inertia: the best achievable inertia only falls as k grows, reaching 0 when every point is its own cluster. Instead:\n\n- **Elbow method:** plot inertia against k and look for the point where extra clusters stop helping much. Often there is no clear elbow.\n- **Silhouette score:** for each point, a = mean distance to its own cluster, b = mean distance to the nearest other cluster, s = (b − a) / max(a, b), between −1 and 1. Pick the k with the highest average.\n- **Stability:** good clusters reappear across seeds and data subsamples.\n- **The use case:** often k is set by what the clusters are for, such as how many customer segments a team can act on.\n\n**When k-means is the wrong tool.** It assumes compact, roughly spherical clusters of similar size, measured by Euclidean distance to a mean. So it struggles with:\n\n- **Elongated, curved or nested shapes**, or clusters of very different density: a density-based method such as DBSCAN, which finds arbitrary shapes and needs no k (it needs a radius and a minimum neighbour count instead), fits better.\n- **Outliers:** a mean is pulled by extreme points. Remove them or use k-medoids, whose centres are real data points.\n- **Data with noise points:** k-means assigns every point to a cluster; DBSCAN can label points as noise.\n- **Categorical features:** a mean of categories is meaningless.\n- **Unscaled features:** the widest-range feature decides the clusters, so I standardise first.\n\nFor text embeddings, I normalise the vectors first: then Euclidean distance ranks neighbours the same way as cosine similarity.",
+      "say": "I can't just take the lowest inertia, because it keeps falling as you add clusters. I'd look at an elbow plot, though the elbow often isn't clear, and at the silhouette score, which checks whether points are closer to their own cluster than the next one. Often the business decides, like how many segments a team can handle. It's the wrong tool for long or curved shapes, where I'd try DBSCAN, and it struggles with very uneven densities too.",
+      "must": [
+        0,
+        1,
+        4
+      ],
+      "answer": "**Choosing k.** I can't just pick the k with the lowest inertia: the best achievable inertia only falls as k grows, reaching 0 when every point is its own cluster. Instead:\n\n- **Elbow method:** plot inertia against k and look for the point where extra clusters stop helping much. Often there is no clear elbow.\n- **Silhouette score:** for each point, a = mean distance to its own cluster, b = mean distance to the nearest other cluster, s = (b − a) / max(a, b), between −1 and 1. Pick the k with the highest average.\n- **Stability:** good clusters reappear across seeds and data subsamples.\n- **The use case:** often k is set by what the clusters are for, such as how many customer segments a team can act on.\n\n**When k-means is the wrong tool.** It assumes compact, roughly spherical clusters of similar size, measured by Euclidean distance to a mean. So it struggles with:\n\n- **Elongated, curved or nested shapes:** a density-based method such as DBSCAN, which finds arbitrary shapes and needs no k (it needs a radius and a minimum neighbour count instead), fits better.\n- **Clusters of very different density:** plain DBSCAN struggles here too, because it uses one radius everywhere. HDBSCAN is the usual choice.\n- **Outliers:** a mean is pulled by extreme points. Remove them or use k-medoids, whose centres are real data points.\n- **Data with noise points:** k-means assigns every point to a cluster; DBSCAN can label points as noise.\n- **Categorical features:** a mean of categories is meaningless.\n- **Unscaled features:** the widest-range feature decides the clusters, so I standardise first.\n\nFor text embeddings, I normalise the vectors first: then Euclidean distance ranks neighbours the same way as cosine similarity.",
       "checklist": [
         "Lowest inertia can't choose k: it falls as k grows",
         "Elbow method, often ambiguous",
         "Silhouette: definition and pick highest average",
         "Stability across seeds or the business use case",
-        "Fails on non-spherical, varying-density clusters: DBSCAN",
+        "Fails on non-spherical shapes (DBSCAN) and varying density (HDBSCAN)",
         "Outliers: k-medoids; every point gets assigned",
         "Scale features; normalise embeddings"
       ],
@@ -1444,6 +1674,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain PCA. How would you decide how many components to keep?",
+      "say": "PCA squeezes many features into fewer by finding the directions where the data varies the most and keeping the top ones. I'd centre the data, and standardise it if the units differ, or salary would drown out age. To choose how many, I'd start with enough to keep around 90 to 95% of the variance. If it feeds a model, I'd rather let cross-validation decide. One catch is that it ignores the label, so it can throw away something useful.",
+      "must": [
+        0,
+        1,
+        5
+      ],
       "answer": "PCA is **unsupervised, linear dimensionality reduction**. It finds new orthogonal axes, the principal components, ordered by how much of the data's variance lies along them, and projects the data onto the top k.\n\n**Computing it:**\n1. **Centre** each feature (subtract its mean).\n2. **Standardise** if features are in different units, because variance depends on units: salary in rupees would otherwise dominate age in years.\n3. Take the covariance matrix of the centred data. Its **eigenvectors** are the components and each **eigenvalue** is the variance along its component. Sort by eigenvalue.\n4. Project onto the top k eigenvectors.\n\nLibraries use the SVD of the centred data instead, which is numerically more stable and gives the same components.\n\n**How many components.** Each component's explained variance ratio is its eigenvalue over the sum of all eigenvalues. With eigenvalues 4, 2.5, 1 and 0.5 (total 8), the ratios are 50%, 31.25%, 12.5% and 6.25%, so two components keep 81.25% and three keep 93.75%. I'd:\n- look at the cumulative curve and start around 90–95%, a convention rather than a rule;\n- better, if PCA feeds a model, treat k as a hyperparameter and pick it by cross-validated score;\n- for plots, just take 2 or 3.\n\n**Caveats.** It is linear, so curved structure is missed. It ignores the label, so a low-variance direction that predicts the target can be discarded. Components mix all features, which hurts interpretability. And I fit the scaler and PCA on training data only, inside a pipeline, to avoid leakage.",
       "checklist": [
         "Unsupervised linear projection onto directions of maximum variance",
@@ -1469,6 +1705,13 @@
       "type": "scenario",
       "prompt": "Your app sends every support message to an LLM just to choose one of six queues. It is slow and costs money on every message. You have 5,000 past messages labelled with their queue. What would you build?",
       "context": "Messages are short English text. The six queues are fixed for now. The current LLM routing is accurate enough; the problem is latency and cost.",
+      "say": "I'd put a small classifier in front and keep the LLM for the messages it isn't sure about. For the model, I'd compare TF-IDF with logistic regression against sentence embeddings with logistic regression. The first is really cheap, the second usually handles paraphrases better. I'd keep the split balanced across the six queues and remove near-duplicates, so the score is honest. Then I'd check precision and recall for each queue, and run the current LLM on the same test set, because that's the bar to meet. If the classifier's confidence is below a threshold, the message goes to the LLM. I'd pick that threshold on validation data. I'd also log those fallback cases, spot-check them, and use them for retraining.",
+      "must": [
+        0,
+        1,
+        4,
+        6
+      ],
       "answer": "**Plan:** replace the routing call with a small classifier, and keep the LLM only as a fallback for messages the classifier is unsure about.\n\n**Model.** Two cheap candidates, compared on the same split:\n- **TF-IDF features with logistic regression** (and Naive Bayes as an even quicker baseline). Trains in seconds, no external calls.\n- **Sentence embeddings with multinomial logistic regression.** Usually stronger on paraphrases and short messages, at the cost of one embedding call per message.\n\nLogistic regression gives a probability per queue (softmax), which I need for the fallback. I tune its regularisation strength by cross-validation.\n\n**Data and evaluation.** A stratified split so rare queues appear in every set; remove near-duplicate messages across the split, or the test score is inflated by leakage; if the queues or products change over time, split by date instead. I report **per-queue precision and recall and the confusion matrix**, not just accuracy, and score the current LLM router on the same test set as the bar to meet.\n\n**Confidence fallback.** If the top probability is below a threshold, send the message to the LLM. I choose the threshold on validation data to trade coverage (share handled by the classifier) against accuracy, and check on held-out data that the probabilities are reasonably calibrated.\n\n**Running it.** Log the classifier's confidence and the LLM's answers on fallback cases; those become new labelled data (spot-checked by a person) for retraining. If a seventh queue appears, the LLM handles it via the prompt until there are enough examples to retrain.",
       "checklist": [
         "Small classifier with LLM fallback (hybrid)",
@@ -1494,6 +1737,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "A node has 10 samples, 5 positive and 5 negative. Split A gives children (4+, 1−) and (1+, 4−). Split B gives (5+, 3−) and (0+, 2−). Which split does the tree choose with Gini, and with entropy?",
+      "say": "It picks A both times. The tree compares how much impurity drops, weighting each child by its size. With Gini, the parent is 0.5. A brings it down by 0.18, and B only by 0.125. With entropy, A gains about 0.28 and B about 0.24. B looks tempting because one child is completely pure, but that's only 2 samples out of 10, and the other 8 are still quite mixed.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "The tree picks the split with the largest drop in **size-weighted** child impurity. The parent has Gini 1 − (0.5² + 0.5²) = 0.5 and entropy 1 bit.\n\n**Gini (1 − Σ p²):**\n- A: each child is 1 − (0.8² + 0.2²) = 0.32, so the weighted Gini is 0.32 and the decrease is **0.18**.\n- B: the 8-sample child is 1 − ((5/8)² + (3/8)²) = 30/64 ≈ 0.469; the 2-sample child is pure, 0. Weighted: 0.8 × 0.469 = 0.375, a decrease of **0.125**.\n\n**Entropy (−Σ p log2 p):**\n- A: each child is H(0.8) ≈ 0.722, so the information gain is 1 − 0.722 ≈ **0.278**.\n- B: H(5/8) ≈ 0.954, weighted 0.8 × 0.954 ≈ 0.764, a gain of ≈ **0.236**.\n\n**Both choose A.** B's pure child is tempting, but it holds only 2 of 10 samples and leaves a big, mixed child behind; weighting by size is what catches that.\n\n**Gini vs entropy in general:** both are 0 for a pure node and largest for an even mix, and they usually pick the same or similar splits. Gini is slightly cheaper (no logarithm) and is sklearn's default. The choice rarely matters as much as depth and leaf-size limits.\n\nOne more point: the choice is **greedy**. The best split now isn't guaranteed to lead to the best tree overall.",
       "checklist": [
         "Weighted child impurity, compared with the parent",
@@ -1514,6 +1764,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why does kNN struggle with many features, and why does nearest-neighbour search over 1,000-dimensional text embeddings still work in RAG?",
+      "say": "kNN assumes that close points are similar. With lots of features, random points all end up almost equally far away, so the nearest one doesn't mean much, and irrelevant features add more noise. Embeddings are different because they're trained to put similar meanings close together, and real text doesn't spread evenly over all 1,000 dimensions. So distance still tells you something. The remaining problem is cost, which is why vector databases use approximate search.",
+      "must": [
+        0,
+        2,
+        5,
+        6
+      ],
       "answer": "**The curse of dimensionality.** kNN relies on the nearest points being genuinely close and similar. In many dimensions that breaks down:\n\n- **Neighbourhoods stop being local.** For points spread uniformly in a unit hypercube, a sub-cube holding 10% of the data needs an edge of 0.1^(1/d): about 0.79 of each feature's range when d = 10. The \"nearest\" points are far away along most features.\n- **Distances concentrate.** For random points, the farthest and nearest distances from a query get relatively closer as d grows. In a quick simulation with 500 uniform random points, the farthest point was typically dozens of times farther than the nearest in 2 dimensions, but only about 1.1 times farther in 1,000, so \"nearest\" barely means anything.\n- **Irrelevant features add noise** to every distance, and the data needed to cover the space grows exponentially with d.\n\nFor tabular kNN I'd standardise, drop irrelevant features, reduce dimensions (for example PCA), or use a different model.\n\n**Why embeddings still work.** The curse is worst for data that fills the space evenly, with many irrelevant features. Learned text embeddings are different: they are trained so that texts with similar meaning end up close together, and real text occupies a much lower-dimensional structure within the 1,000 dimensions. So distances still separate related from unrelated texts. What remains a problem is **cost**: exact search compares the query with every vector, which is why vector databases use approximate indexes.",
       "checklist": [
         "kNN assumes nearby points are similar",
@@ -1538,6 +1795,11 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a confusion matrix, and what do TP, FP, FN and TN mean?",
+      "say": "It's a table of what the model predicted against what was actually true. Take spam as the positive class. A true positive is spam we caught, and a false negative is spam we missed. A false positive is a good email we flagged by mistake, and a true negative is a good email we left alone. I like it because it shows which kind of mistake the model makes, and precision, recall and accuracy all come from those four numbers.",
+      "must": [
+        1,
+        3
+      ],
       "answer": "A confusion matrix counts a classifier's predictions against the true labels at one threshold. For a binary problem it has four cells, where \"positive\" is the class I'm trying to detect:\n\n- **True positive:** a real positive the model flagged.\n- **False negative:** a real positive it missed (a type II error).\n- **False positive:** a negative it wrongly flagged, a false alarm (a type I error).\n- **True negative:** a negative correctly left alone.\n\nEvery classification metric is a ratio of these cells: recall is TP over the actual-positive row, precision is TP over the predicted-positive column, accuracy is the diagonal over the total. The matrix is more informative than any single number because it shows *which* error the model makes. For multi-class it is k × k, and the off-diagonal cells show which classes get confused with which. One caution: libraries differ on layout; scikit-learn puts true labels in rows, so for 0/1 labels the positive class is bottom-right.",
       "checklist": [
         "Counts predictions vs true labels at one threshold",
@@ -1560,6 +1822,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "A fraud model is tested on 10,000 transactions, 200 of them fraud. It flags 250, of which 150 are really fraud. Compute accuracy, precision, recall, F1 and specificity.",
+      "say": "I'd fill in the matrix first. We caught 150 of the 200 frauds, so 50 were missed. We flagged 250, so 100 were false alarms, and the other 9,700 are true negatives. Accuracy is 98.5%, precision is 150 out of 250, so 60%, and recall is 150 out of 200, so 75%. F1 is about 0.67, and specificity is about 99%. The accuracy isn't impressive though, because flagging nothing already gets you 98%.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "First the confusion matrix. 200 fraud, 150 caught, so **TP = 150, FN = 50**. 250 flagged, 150 real, so **FP = 100**. The rest are true negatives: 10,000 − 150 − 50 − 100 = **TN = 9,700**.\n\n- **Accuracy** = (150 + 9,700) / 10,000 = **0.985**\n- **Precision** = 150 / (150 + 100) = 150 / 250 = **0.60**\n- **Recall** = 150 / (150 + 50) = 150 / 200 = **0.75**\n- **F1** = 2 × 0.6 × 0.75 / (0.6 + 0.75) = 0.9 / 1.35 ≈ **0.667** (check: 2TP / (2TP + FP + FN) = 300 / 450)\n- **Specificity** = 9,700 / (9,700 + 100) = 9,700 / 9,800 ≈ **0.990**\n\nThe 98.5% accuracy looks great but tells me little: flagging nothing would score 98%. The useful reading is that 40% of alerts are false and a quarter of fraud gets through.",
       "checklist": [
         "Builds the matrix first: TP 150, FN 50, FP 100, TN 9,700",
@@ -1584,6 +1853,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "The fraud model is 99% accurate, and fraud is 1% of transactions. Is that good?",
+      "say": "Not by itself. If fraud is 1%, a model that says not fraud every single time is also 99% accurate, and it catches nothing. So I'd ask for recall, meaning how much of the fraud we catch, and precision, meaning how many of our alerts are real, since that's the review team's workload. If recall is close to zero, that 99% is just the class balance.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Not on its own: it may be worthless. A model that answers \"not fraud\" for every transaction is also 99% accurate, and it catches zero fraud. That is the **accuracy paradox**: with a rare class, accuracy is dominated by the majority class, so it can't distinguish a useful model from a trivial one.\n\nTo judge it I'd ask for:\n\n- the **all-negative baseline** (99% here), so I know the model has added nothing yet;\n- **recall** on fraud: what fraction of fraud it catches;\n- **precision**: what fraction of its alerts are real, which decides the review team's workload;\n- a threshold-free view for rare positives: **PR-AUC**, compared with its baseline of 0.01.\n\nIf the confusion matrix shows, say, 70% recall at 50% precision, that's a real model. If recall is near zero, the 99% is just the class balance.",
       "checklist": [
         "Accuracy paradox named or explained",
@@ -1733,6 +2009,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You've built a small classifier that flags harmful user messages before they reach your LLM app. Would you tune it for precision or for recall?",
+      "say": "Depends what happens when we flag something. If it goes to a person for review, I'd lean towards recall, because a false alarm costs a few seconds but a miss lets harmful content through. The limit is how many the team can read. If we block automatically, I'd go for precision, because we'd be refusing innocent users. In practice I'd use two thresholds: block when it's very sure, and send the unclear middle to review.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "It depends on what happens to a flagged message, because that decides which error costs more.\n\n- **If a flag only sends the message to human review** (or to a stricter check), a false positive costs a reviewer a few seconds, while a false negative lets harmful content through. I'd favour **recall**, subject to the review team's capacity: precision decides how many flags they have to read per day.\n- **If a flag blocks the message automatically**, a false positive is an innocent user refused service, which hurts trust and generates tickets. I'd favour **precision**: block only when the model is very sure.\n\nIn practice I'd usually do both with **two thresholds**: above a high, high-precision threshold, block automatically; between that and a lower threshold, queue for review; below it, allow. Both thresholds are picked on validation data, for example \"precision ≥ 0.95 for auto-block\" and \"recall ≥ 0.9 overall\".\n\nThe same logic applies to an LLM router: if mislabelling a hard query as \"easy\" sends it to a weak model and gives a bad answer, I care most about the precision of the \"easy\" label.\n\nI'd summarise with F-beta if I need one number: F2 for the review queue (recall matters more), F0.5 for auto-block.",
       "checklist": [
         "Depends on the action taken on a flag",
@@ -1757,6 +2040,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "When would you use PR-AUC instead of ROC-AUC?",
+      "say": "When positives are rare and false alarms matter, like fraud. ROC uses the false positive rate, which divides by all the negatives, so with lots of negatives it stays tiny and the curve looks great. Precision shows the false alarms directly. For example, with 100 positives and 10,000 negatives, catching 80 with 100 false alarms is only a 1% false positive rate, but more than half your alerts are wrong. Also, a random model's PR-AUC is the positive rate, not 0.5.",
+      "must": [
+        1,
+        2,
+        3
+      ],
       "answer": "When positives are rare and false alarms matter: fraud, moderation, alerting.\n\n**ROC** plots true positive rate (recall) against **false positive rate**, FP divided by all negatives. **PR** plots precision against recall. The difference is the denominator. With 10,000 negatives and 100 positives, a threshold that catches 80 positives with 100 false alarms has FPR = 100 / 10,000 = 0.01 and TPR 0.8, which looks superb on a ROC plot. But precision is 80 / 180 ≈ 0.44: more than half the alerts are false. When negatives are many, FPR stays small however many false alarms you raise, so ROC-AUC looks great; precision shows the false alarms directly.\n\nThe baselines differ too: random scores give ROC-AUC **0.5**, but random PR-AUC equals the **prevalence**, 0.01 here. So I'd always quote PR-AUC with its baseline, and only compare PR-AUC values on data with the same positive rate, because it changes when prevalence changes while ROC-AUC doesn't.\n\nROC-AUC is still fine for balanced data, or when I care about ranking quality across both classes. For a deployment decision I'd look past both to precision and recall at the threshold I'll actually use.",
       "checklist": [
         "ROC: TPR vs FPR; PR: precision vs recall",
@@ -1780,6 +2069,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your intent classifier has 12 intents and one of them, 'cancel subscription', is 2% of traffic. Should you report macro, micro or weighted F1?",
+      "say": "I'd report macro F1, because it treats every intent equally, so if cancel is failing you'll see it. Weighted F1 is dominated by the big intents, and micro F1 is the same as accuracy when each message has one label. Both can look healthy while we miss most cancellations. I'd also show the score for each intent and the confusion matrix, so we can see where the cancel messages are going.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "I'd report **macro F1**, plus the per-class table, because the rare intent is probably the one the business cares most about.\n\n- **Macro** averages per-class F1 with every class equal, so a failing rare class drags it down.\n- **Weighted** averages by class support, so it is dominated by the big classes.\n- **Micro** pools TP, FP and FN across classes. For single-label classification every error is one FP and one FN, so micro-F1 equals **accuracy**.\n\nA concrete case with three intents (800 billing, 180 tech, 20 cancel): per-class F1 of 0.97, 0.85 and 0.29 gives micro 0.935, weighted 0.933 and macro 0.700. Micro and weighted look healthy; only macro shows that cancellation is barely detected, only 5 of 20 caught.\n\nI'd still report micro or weighted alongside, because they describe what a typical user experiences. And I'd look at the confusion matrix to see *where* cancel messages go (probably billing) before deciding on a fix: more labelled examples, class weights, or clearer intent definitions.",
       "checklist": [
         "Macro: every class counts equally",
@@ -1800,6 +2096,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What is F-beta, and when would you use F2 rather than F1?",
+      "say": "F-beta is F1 with a dial for what you care about more. Beta above one leans towards recall, below one leans towards precision. I'd use F2 when missing something is clearly worse than a false alarm, like fraud alerts that a person reviews anyway. If we were blocking payments automatically, I'd go with F0.5, because false positives hurt more there. If I knew the real costs, I'd skip F-beta and pick the threshold with the lowest expected cost.",
+      "must": [
+        1,
+        2,
+        3,
+        5
+      ],
       "answer": "F-beta generalises F1 to weight recall and precision unequally:\n\n`F_β = (1 + β²) × P × R / (β² × P + R)`\n\nβ = 1 gives F1. **β > 1 weights recall more**; F2 treats recall as more important than precision. **β < 1 weights precision more**; F0.5 is the usual choice.\n\nI'd use **F2** when missing a positive is clearly worse than a false alarm and a human or a second check filters the alarms: a moderation review queue, fraud alerts, screening. I'd use **F0.5** when false positives are the costly error: automatically blocking a payment or deleting a post.\n\nExample with precision 0.6 and recall 0.75: F1 ≈ 0.667, F2 = 5 × 0.45 / (2.4 + 0.75) ≈ 0.714, F0.5 = 1.25 × 0.45 / (0.15 + 0.75) = 0.625. The same model scores higher under F2 because its strength is recall.\n\nThe choice of β is a business judgement about relative error costs. If I know the actual costs, I'd rather choose the threshold that minimises expected cost directly.",
       "checklist": [
         "Formula with β",
@@ -1821,6 +2124,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You're predicting how long support tickets take to resolve. Most take hours, a few take weeks. Which regression metric would you report, MAE, MSE or RMSE?",
+      "say": "I'd report MAE and RMSE together. MAE is easy to explain, on average we're off by so many hours, and the few week-long tickets don't dominate it. RMSE is also in hours, but it punishes big misses much more, which matters if promising four hours and taking three weeks is what really upsets customers. A big gap between them tells me a few large errors are driving it. MSE is in hours squared, so I'd keep that for training.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "It depends on whether big misses are disproportionately bad, so I'd report two and explain the gap.\n\n- **MAE** is in hours, treats every hour of error the same, and isn't dominated by the few multi-week tickets. It is the easiest to explain: \"on average we're off by X hours\".\n- **RMSE** is also in hours but squares errors first, so the long tickets dominate it. If promising \"4 hours\" for a ticket that takes 3 weeks is what really hurts customers, RMSE captures that.\n- **MSE** I'd use as a training loss, not a reported number: its units are hours squared.\n\nRMSE is always at least MAE, and a big gap tells me a few large errors dominate. With errors 1, 2, 1, 1 and 6 hours, MAE is 2.2 but RMSE is about 2.93, and the single 6 contributes 36 of the 43 in the MSE.\n\nThere's also a training consequence: an MSE loss pulls predictions towards the mean, and the mean is inflated by the long tail, while MAE corresponds to the median. With a heavy tail I might train on log-duration or report MAE per segment.\n\nI'd add R² for \"how much variance we explain\", remembering it can be negative on test data if the model is worse than predicting the mean.",
       "checklist": [
         "MAE: same units, robust to the long tail",
@@ -1841,6 +2151,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "The fraud model has a ROC-AUC of 0.96 on the test set, but after launch the review team says almost every alert is a false alarm. What's going on?",
+      "say": "The model may be ranking fine; ROC-AUC just hides false alarms when fraud is rare. I'd ask for the daily volume, the fraud rate and the threshold we're running. Say it's 100,000 transactions with 200 frauds, and we wrongly flag 3% of the good ones. That sounds small, but it's about 3,000 false alarms against maybe 180 real catches, so only around 6% of alerts are real. I'd switch to a precision-recall curve and set the threshold by how many alerts the team can review. I'd also check whether fraud is rarer live than in our test set. Then I'd track alert volume, precision and recall. If precision is still too low, the model itself needs work.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "**Clarify.** I'd ask for the volumes and the operating point. Say 100,000 transactions a day, 0.2% fraud (200 cases), and the threshold gives TPR 0.9 at FPR 0.03.\n\n**Find the problem.** The ROC-AUC isn't wrong; it's the wrong metric for this question. FPR 0.03 sounds small, but it's 3% of 99,800 legitimate transactions, about **2,994 false alarms** against **180 caught frauds**. Precision is 180 / 3,174 ≈ **5.7%**: roughly 17 of every 18 alerts are false. ROC-AUC hides this because FPR divides by the huge number of negatives; precision divides by what we flagged.\n\n**Fix.**\n\n1. Evaluate with a **PR curve** and PR-AUC (baseline 0.002 here), and report precision at the deployed threshold.\n2. **Re-pick the threshold** on validation data against the team's capacity: if they can review 500 alerts a day, choose the threshold that yields about 500 and accept the recall it gives, or use a cost-based threshold.\n3. Check that prevalence in production matches the test set; if fraud is rarer live, precision falls further even with an unchanged model.\n4. If precision at usable recall is still too low, the model needs improving (features, more fraud labels), not just a new threshold.\n\n**Prove it.** Track daily alert volume, precision (confirmed fraud ÷ alerts) and recall from chargebacks, against the targets agreed with the team.",
       "checklist": [
         "Asks for volumes, prevalence and operating point",
@@ -1898,6 +2215,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Your training data has 1% positives. How do you handle the imbalance?",
+      "say": "First I'd stop looking at accuracy, because always saying no gets you 99%. I'd use precision, recall and PR-AUC instead. Then I'd try class weights, so mistakes on the rare class cost more, and it doesn't change the data at all. If I resample, it's only on the training set, after the split. I'd also pick the threshold on validation data rather than leaving it at 0.5. With only a handful of positives, getting more labels helps the most.",
+      "must": [
+        0,
+        3,
+        4,
+        5
+      ],
       "answer": "I'd work through four things, cheapest first.\n\n1. **Measure properly.** Accuracy is useless here, since always predicting negative scores 99%. I'd use precision and recall on the positive class and PR-AUC, on validation and test sets that keep the real 1% ratio, split with stratification.\n2. **Class weights.** The first technique I'd reach for: weight the loss so errors on positives cost more, for example `class_weight=\"balanced\"` in scikit-learn, which weights each class by n_samples / (n_classes × n_c). No data is changed, so there's no leakage risk.\n3. **Resampling** as an alternative: undersample negatives, oversample positives, or SMOTE, applied **only to the training data after the split**.\n4. **Tune the threshold.** 0.5 is arbitrary. I'd choose the threshold on validation data from the PR curve, to meet a precision or recall target, or by error costs.\n\nAnd if there are very few positives in absolute terms, getting more labelled positives beats all of these.",
       "checklist": [
         "Right metrics: precision, recall, PR-AUC; not accuracy",
@@ -1925,6 +2249,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "With 10,000 training examples, 200 of them positive, what weights does class_weight='balanced' give each class?",
+      "say": "The formula is total samples divided by the number of classes times that class's count. So for the positives it's 10,000 over 400, which is 25. For the negatives it's 10,000 over 19,600, so about 0.51. That makes one positive count 49 times as much as one negative, which is just the class ratio. I'd treat it as a starting point and tune it, because a milder weight often works better.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "scikit-learn's balanced weight is `n_samples / (n_classes × n_c)`.\n\n- Negatives: 10,000 / (2 × 9,800) ≈ **0.51**\n- Positives: 10,000 / (2 × 200) = **25**\n\nSo a positive counts 49 times as much as a negative in the loss, which is just the class ratio 9,800 / 200. The effect is that each class contributes the same total weight, about 5,000 each (9,800 × 0.51 and 200 × 25), as if the data were balanced.\n\nI'd treat this as a starting point. The weight ratio is a hyperparameter; a milder ratio often gives a better precision-recall trade-off, so I'd tune it on validation data with PR-AUC or F-beta.",
       "checklist": [
         "Formula n_samples / (n_classes × n_c)",
@@ -2044,6 +2375,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "After you trained with balanced class weights, the model's predicted probabilities look far too high for the rare class. Why, and does it matter?",
+      "say": "Expected. If positives count 49 times as much, the model behaves as if they were 49 times more common, so a true 2% can come out as roughly 50%. If I'm only ranking, or I picked the threshold on validation data, it doesn't matter much. It does if someone reads the score as a real probability, or uses it to work out costs. Then I'd recalibrate on held-out data at the real class ratio, using Platt scaling or isotonic regression.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "It's expected. Weighting positives r times as heavily as negatives makes the model act as if positives were r times as common. The probability that minimises the weighted loss has odds **r times the true odds**. With r = 49 and a 2% base rate, an example whose true probability is 2% (odds about 0.0204) gets odds of about 1, so the model says roughly 0.5.\n\nWhether it matters depends on how the scores are used:\n\n- **Ranking, or a threshold chosen on validation data** by precision, recall or capacity: not much. The threshold absorbs the shift, and if the distortion is monotone the ranking, and so ROC-AUC and PR-AUC, are unaffected.\n- **Cost-based thresholds, probabilities shown to users, or combining scores across models**: yes, those need calibrated probabilities.\n\nTo fix it I'd recalibrate on held-out data with the real class ratio, using Platt scaling or isotonic regression (scikit-learn's `CalibratedClassifierCV`), and check with a reliability diagram or the Brier score. For a well-fitted model I could also divide the odds by r, but recalibrating on data is the more robust fix. Resampling has the same effect: undersampling negatives at rate β inflates the odds by 1/β.",
       "checklist": [
         "Weighting acts like positives being r times as common",
@@ -2067,6 +2405,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "A teammate wants to fix class imbalance in a ticket-escalation classifier by running SMOTE on its features: TF-IDF vectors of the ticket text plus one-hot plan type and country. What concerns would you raise?",
+      "say": "My main worry is that the fake points won't mean anything. SMOTE blends two rows, so with one-hot countries you could get 0.3 India and 0.7 UAE, which isn't a country. With TF-IDF you'd get a mix of two tickets that looks like no real ticket. It also adds nothing new, since it's all built from the same few positives. I'd start with class weights and a tuned threshold, and compare SMOTE against that using PR-AUC.",
+      "must": [
+        0,
+        3,
+        5
+      ],
       "answer": "Several, mostly about whether the synthetic points mean anything, before even asking whether SMOTE helps.\n\n- **Categorical columns.** SMOTE creates x + λ(x_nn − x). Between two one-hot rows for different countries that can give something like 0.3 India and 0.7 UAE, which is no real category. imbalanced-learn's `SMOTENC` handles mixed numeric and categorical features by taking the most frequent category among the neighbours instead of interpolating; `SMOTEN` handles purely categorical data.\n- **Sparse, high-dimensional text.** In a TF-IDF space with tens of thousands of dimensions, nearest neighbours are less meaningful, and a synthetic point is a blend of two tickets' word weights that matches no real ticket. Nobody can read it or check that it looks like an escalation.\n- **No new information.** Every synthetic point is built from the same few real positives, so it can't teach the model about kinds of escalation it hasn't seen.\n- **Leakage.** If we do use it, only on the training split, and inside imbalanced-learn's `Pipeline` during cross-validation so each fold resamples only its training part.\n\nWhat I'd propose as the baseline to beat: class weights on a linear model (TF-IDF, or sentence embeddings), with the threshold tuned on validation data at the real escalation rate. Then compare SMOTE against it on the same folds with PR-AUC. SMOTE is not reliably better than class weights, so it has to earn its place. If there are very few escalations, labelling more of them will help more than either.",
       "checklist": [
         "Interpolating one-hot columns gives invalid fractional categories",
@@ -2089,7 +2433,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "A manual fraud review costs ₹50 and a missed fraud costs ₹5,000 on average. How would you set the decision threshold?",
-      "answer": "If the model's probabilities are calibrated, I flag a transaction when the expected cost of letting it through is higher than the cost of reviewing it:\n\n`p × C_FN > (1 − p) × C_FP`, which gives `p > C_FP / (C_FP + C_FN)`\n\nHere that's 50 / (50 + 5,000) = 50 / 5,050 ≈ **0.0099**: review anything with fraud probability above about 1%. The default 0.5 would only be right if both errors cost the same.\n\nThree caveats I'd check:\n\n1. **Calibration.** The formula uses p literally. If the model was trained with class weights or resampling, its probabilities are inflated, so I'd recalibrate on validation data with the real fraud rate first.\n2. **Capacity.** At a threshold of 1% the review team may get more alerts than it can handle. If so, the real constraint is capacity, and I'd set the threshold to the number of alerts they can review and report the cost of that.\n3. **Validate on data.** I'd confirm the choice by computing total cost (₹50 × flags + ₹5,000 × missed frauds) across thresholds on the validation set and picking the minimum, then reporting it once on the test set.",
+      "say": "I'd flag a transaction when the expected loss from missing it is higher than the cost of a wasted review. With 50 rupees against 5,000, that works out to a threshold of about 1%, far below the default 0.5. That needs calibrated probabilities, so I'd check that first. And 1% might create more alerts than the team can handle, in which case their capacity sets the threshold. I'd confirm it by comparing total cost on validation data.",
+      "must": [
+        0,
+        3,
+        4,
+        5
+      ],
+      "answer": "If the model's probabilities are calibrated, I flag a transaction when the expected cost of letting it through is higher than the expected cost of a wasted review:\n\n`p × C_FN > (1 − p) × C_FP`, which gives `p > C_FP / (C_FP + C_FN)`\n\nHere that's 50 / (50 + 5,000) = 50 / 5,050 ≈ **0.0099**: review anything with fraud probability above about 1%. The default 0.5 would only be right if both errors cost the same. (This counts the ₹50 only for false alarms. If I charge it for every review, the threshold is 50 / 5,000 = 0.01, which is still about 1%.)\n\nThree caveats I'd check:\n\n1. **Calibration.** The formula uses p literally. If the model was trained with class weights or resampling, its probabilities are inflated, so I'd recalibrate on validation data with the real fraud rate first.\n2. **Capacity.** At a threshold of 1% the review team may get more alerts than it can handle. If so, the real constraint is capacity, and I'd set the threshold to the number of alerts they can review and report the cost of that.\n3. **Validate on data.** I'd confirm the choice by computing total cost (₹50 × flags + ₹5,000 × missed frauds) across thresholds on the validation set and picking the minimum, then reporting it once on the test set.",
       "checklist": [
         "Expected-cost rule p × C_FN > (1 − p) × C_FP",
         "Threshold C_FP / (C_FP + C_FN) ≈ 0.0099",
@@ -2109,6 +2460,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "You're building a filter for harmful messages in a chat product; about 0.5% of messages are harmful. Walk me through how you'd train, evaluate and set it up.",
+      "say": "I'd start by asking what happens to a flagged message, and how many the reviewers can handle. At 0.5%, 20,000 random messages only give us about 100 harmful ones, so I'd label extra likely cases from user reports. But validation and test have to stay at the real rate. For the model, I'd start simple, with embeddings and logistic regression plus class weights. I wouldn't use accuracy, since allowing everything scores 99.5%. I'd use PR-AUC, where the baseline is just 0.005. Then I'd set two thresholds on validation data: block when it's very sure, and send the middle to review. Once it's live, I'd track the flag rate and precision, and audit a sample of allowed messages for what we missed.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "**Clarify.** What happens to a flagged message (blocked, or queued for human review)? How many messages a day, and how many can reviewers handle? Say 200,000 a day, so about 1,000 harmful ones.\n\n**Data and split.** Label enough positives: at 0.5%, 20,000 random messages contain only about 100. I'd sample extra likely positives for labelling (user reports, keyword hits), but keep validation and test sets **randomly sampled at the real 0.5% rate**, or results won't reflect production. I'd split by time or by user to avoid near-duplicate leakage.\n\n**Training.** A simple baseline first (embeddings plus logistic regression), with **class weights**. If I try resampling, only on the training split.\n\n**Evaluation.** Not accuracy (99.5% for \"allow everything\"). I'd use PR-AUC against its 0.005 baseline, plus precision and recall at candidate thresholds, and per-category recall (hate, self-harm, spam).\n\n**Thresholds on validation.** Two of them: auto-block above a high-precision threshold (say precision ≥ 0.95), send a middle band to review sized to reviewer capacity, allow the rest. Weights distort probabilities, so I'd set thresholds from validation precision and recall, or recalibrate first.\n\n**Prove it and monitor.** Report test precision and recall once. In production, track flag rate, reviewer-confirmed precision, and recall from user reports and audits of a random sample of allowed messages. If the harmful rate shifts, precision moves, so I'd re-check thresholds.",
       "checklist": [
         "Clarifies action on flag and reviewer capacity",
@@ -2133,6 +2491,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "To speed up training you kept all positives and 10% of the negatives. The model now scores a transaction at 0.3. What's its real fraud probability?",
+      "say": "About 4%. Keeping only 10% of the negatives makes fraud look ten times more common, so the odds come out ten times too high. A score of 0.3 is odds of about 0.43. Divide that by ten and you get 0.043, which is a probability of roughly 4%. I'd still check it against validation data with the real fraud rate. If I'm only ranking transactions, though, it doesn't change anything.",
+      "must": [
+        0,
+        1,
+        2
+      ],
       "answer": "Undersampling negatives to a fraction β = 0.1 makes positives look ten times more common, so the model's odds are inflated by 1/β. To correct, multiply the odds by β:\n\n- Model odds: 0.3 / 0.7 ≈ 0.4286\n- Corrected odds: 0.4286 × 0.1 ≈ 0.04286\n- Probability: 0.04286 / 1.04286 ≈ **0.041**\n\nEquivalently `p = β·p_s / (β·p_s − p_s + 1)` = 0.03 / 0.73 ≈ 0.041. So a score of 0.3 means about a 4% fraud probability.\n\nThis correction assumes the model is well fitted, so I'd verify it: fit a calibrator (Platt scaling or isotonic regression) on a validation set with the real class ratio, and check the reliability diagram. If I only use the score to rank or to pick a threshold on validation data, the correction doesn't change any decision; it matters when the number is read as a probability, for example in a cost-based threshold.",
       "checklist": [
         "Undersampling inflates odds by 1/β",
@@ -2184,6 +2548,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Explain gradient descent.",
+      "say": "It's how we minimise a loss, one small step at a time. The gradient tells you which direction makes the loss go up fastest, so you step the other way, and the learning rate decides how big that step is. Too big and you overshoot, or the loss blows up. Too small and it takes forever. You keep going until the loss stops improving or you run out of steps.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "Gradient descent minimises a loss function step by step. The gradient of the loss with respect to the parameters points in the direction where the loss increases fastest, so I move the parameters a small step the other way:\n\n`θ ← θ − η × ∇L(θ)`\n\nη is the **learning rate**. Too large and the steps overshoot: the loss oscillates or blows up. Too small and training is very slow. I repeat until the loss stops improving or I hit a step budget.\n\nFor linear regression with MSE, the gradient for the weights is (2/n) × Xᵀ(ŷ − y), so each step costs one pass over the data. That loss is convex, so gradient descent reaches the global minimum; for neural networks it isn't, and the result depends on initialisation and the optimiser.",
       "checklist": [
         "Update rule: subtract learning rate × gradient",
@@ -2239,6 +2610,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between batch, stochastic and mini-batch gradient descent?",
+      "say": "The difference is how much data you use for each step. Batch uses the whole dataset, so the gradient is exact, but every step is slow. Stochastic uses one example, so it's cheap but noisy. Mini-batch sits in between, usually 32 to 256 examples, and it's what people use in practice because it's less noisy and runs well on a GPU. When someone says SGD in deep learning, they usually mean mini-batch.",
+      "must": [
+        0,
+        1,
+        2
+      ],
       "answer": "They differ in how many examples are used to compute each gradient step.\n\n- **Batch** gradient descent uses the whole training set for every step. The gradient is exact and the descent is smooth, but one step needs a full pass over the data, which is slow for large datasets.\n- **Stochastic** gradient descent (SGD) uses a single example per step. Steps are very cheap but noisy, so the loss jumps around; the noise can help escape poor regions.\n- **Mini-batch** uses a small batch, commonly 32 to 256 examples. It's the practical default: less noise than single examples, and it vectorises well on CPUs and GPUs.\n\nAn epoch is one full pass over the data, so batch gradient descent takes one step per epoch while mini-batch takes n / batch-size steps. In deep learning \"SGD\" usually means mini-batch.",
       "checklist": [
         "Batch: whole dataset per step, exact but slow",
@@ -2257,6 +2634,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "A disease affects 1% of people. A test catches 90% of cases and gives a false positive for 5% of healthy people. Someone tests positive. What's the chance they have the disease?",
+      "say": "Only about 15%. I find it easier with real numbers. Take 10,000 people: 100 have the disease, and the test catches 90 of them. The other 9,900 are healthy, but 5% still test positive, so that's 495 false alarms. So 90 real cases out of 585 positives, roughly 15%. It feels low because we forget how rare the disease is. Precision drops the same way when a classifier is looking for a rare class.",
+      "must": [
+        2,
+        3,
+        4
+      ],
       "answer": "About **15%**. By Bayes' theorem:\n\n`P(D | +) = P(+ | D) × P(D) / P(+)`\n\n- Numerator: 0.90 × 0.01 = 0.009\n- P(+) = true positives + false positives = 0.009 + 0.05 × 0.99 = 0.009 + 0.0495 = 0.0585\n- P(D | +) = 0.009 / 0.0585 ≈ **0.154**\n\nWith counts it's easier to see: in 10,000 people, 100 have the disease and 90 test positive. Of the 9,900 healthy, 495 test positive. So 90 of 585 positives are real: about 15.4%.\n\nThe low prior dominates: false positives from the large healthy group outnumber the true positives. Ignoring that is the base-rate fallacy. It's the same effect as a classifier's precision collapsing on a rare class even when its recall and false-positive rate look good.",
       "checklist": [
         "Applies Bayes' theorem",
@@ -2310,6 +2693,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "What's the difference between MLE and MAP?",
+      "say": "MLE picks the parameters that make your data most likely. MAP does the same but also takes into account what you believed beforehand, the prior. Say you flip a coin and get three heads in a row. MLE says it always lands heads. MAP, with a prior that coins are roughly fair, gives something less extreme. With lots of data they end up about the same. In ML that prior is basically regularisation: a Gaussian prior gives you L2.",
+      "must": [
+        0,
+        2,
+        4
+      ],
       "answer": "Both estimate parameters from data.\n\n**MLE** (maximum likelihood) picks the parameters that make the observed data most probable: argmax P(data | θ). For a coin with 7 heads in 10 flips, that's p = 7/10 = 0.7. Most training losses are MLE in disguise: MSE is the negative log-likelihood under Gaussian noise, and cross-entropy is the negative log-likelihood of the labels.\n\n**MAP** (maximum a posteriori) also includes a **prior** belief about the parameters: argmax P(data | θ) × P(θ). In log terms it's the MLE objective plus the log prior. With a Beta(2, 2) prior on the coin, which says \"probably roughly fair\", the estimate becomes (7 + 1) / (10 + 2) ≈ 0.667.\n\nThe prior matters most with little data: 3 heads in 3 flips gives an MLE of 1.0 but a MAP of 0.8. As data grows, the likelihood dominates and MAP converges to MLE. In ML, the prior is regularisation: a Gaussian prior on the weights gives L2, a Laplace prior gives L1.",
       "checklist": [
         "MLE maximises P(data | θ)",
@@ -2364,6 +2753,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Compute the dot product and the cosine similarity of a = (3, 4) and b = (6, 8). What does each number tell you, and what happens if one vector is all zeros?",
+      "say": "The dot product is 18 plus 32, so 50. For cosine you divide by the lengths, which are 5 and 10, so you get exactly 1. That makes sense because b is just a doubled, so they point the same way. Cosine only looks at direction, while the dot product also grows with length. If one vector is all zeros, its length is zero, so you're dividing by zero and cosine is undefined. I'd check for that in code.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "**Dot product:** 3 × 6 + 4 × 8 = 18 + 32 = **50**.\n\n**Cosine similarity:** divide by both lengths. ‖a‖ = √(9 + 16) = 5 and ‖b‖ = √(36 + 64) = 10, so cos = 50 / (5 × 10) = **1.0**.\n\nb is exactly 2a, so the two vectors point in the same direction and cosine says so: it measures only the angle. The dot product mixes the angle with the lengths: doubling b again would double the dot product to 100, while cosine stays at 1.\n\nCosine runs from −1 to 1: **1** means the same direction, **0** orthogonal (no shared direction), **−1** opposite directions. Cosine distance is 1 − cosine, so 0 here.\n\nIf one vector is all zeros its length is 0, and cosine is undefined: a division by zero that gives NaN in NumPy. In code I'd check for it, or add a small epsilon to the denominator, and treat a zero embedding as a data problem to investigate. Which of these measures to use for embedding search is a vector-search question (7.2).",
       "checklist": [
         "Dot product = 50",

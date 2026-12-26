@@ -406,10 +406,15 @@ function checklistBlock(it, s) {
   const list = it.checklist || [];
   if (!list.length) return '';
   const ticked = s.checks[it.id] || [];
+  // Items with a spoken answer mark which points it must cover; the rest are bonus. Ticks keep their original index.
+  const must = it.must || [];
+  const box = (c, i) => `<label class="check ${ticked.includes(i) ? 'done' : ''}"><input type="checkbox" data-check="${esc(it.id)}" data-i="${i}" ${ticked.includes(i) ? 'checked' : ''}><span>${inline(c)}</span></label>`;
+  const group = (keep) => `<div class="checks">${list.map((c, i) => (keep(i) ? box(c, i) : '')).join('')}</div>`;
+  const bonus = list.length > must.length;
   return `<section class="section">
     <div class="row between"><span class="label" id="chk-count">Checklist · ${ticked.length} of ${list.length} covered</span>
     <button type="button" class="btn ghost" data-act="clear-checks" data-id="${esc(it.id)}">Clear ticks</button></div>
-    <div class="checks">${list.map((c, i) => `<label class="check ${ticked.includes(i) ? 'done' : ''}"><input type="checkbox" data-check="${esc(it.id)}" data-i="${i}" ${ticked.includes(i) ? 'checked' : ''}><span>${inline(c)}</span></label>`).join('')}</div>
+    ${must.length ? `<span class="sub">Must say</span>${group((i) => must.includes(i))}${bonus ? `<span class="sub">Bonus, if they dig deeper</span>${group((i) => !must.includes(i))}` : ''}` : group(() => true)}
   </section>`;
 }
 
@@ -419,6 +424,13 @@ function gate(it, text, label) {
 
 function answerBody(it, s) {
   if (!ui.revealed[it.id]) return gate(it, 'Answer and checklist are hidden. Ask the question first.', 'Show answer');
+  if (it.say) {
+    return `<section class="section">
+      <div class="row between"><span class="label">Say this</span><button type="button" class="btn ghost" data-act="hide" data-id="${esc(it.id)}">Hide answer</button></div>
+      <div class="prose">${md(it.say, 3)}</div>
+    </section>
+    <details class="deeper"><summary>If they dig deeper</summary><div class="prose">${md(it.answer, 3)}</div></details>${checklistBlock(it, s)}`;
+  }
   return `<section class="section">
       <div class="row between"><span class="label">Model answer</span><button type="button" class="btn ghost" data-act="hide" data-id="${esc(it.id)}">Hide answer</button></div>
       <div class="prose">${md(it.answer, 3)}</div>
@@ -675,7 +687,7 @@ function searchAll(q) {
       }
     }
     for (const it of idx.item.values()) {
-      if (has(hayOf(it, () => [it.prompt, it.context, it.answer, it.brief, ...(it.checklist || []), ...(it.options || []).map((o) => o.text)].join(' ')))) {
+      if (has(hayOf(it, () => [it.prompt, it.context, it.say, it.answer, it.brief, ...(it.checklist || []), ...(it.options || []).map((o) => o.text)].join(' ')))) {
         items.push(it);
         const mid = moduleOfItem(it.id) || (it.topic || '').split('.')[0];
         if (mid) bump(mid).items++;

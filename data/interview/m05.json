@@ -40,6 +40,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a token, and why do LLMs use subword tokens instead of whole words or single characters?",
+      "say": "A token is one entry in the model's vocabulary, and it has a number. It might be a whole word, part of a word, or a single character. Whole words don't work well because you can't list every name, typo and new term. Single characters cover everything, but the text gets several times longer, and you pay for every token. Subwords sit in between: common words stay whole, and rare ones get built from pieces.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "A token is one entry in the model's fixed vocabulary, with an integer id. The tokenizer turns text into ids before the model sees it and turns generated ids back into text. A token can be a whole word, part of a word, a character or a raw byte.\n\nSubwords are the compromise. A whole-word vocabulary can't cover names, typos or new terms, so they become unknown tokens, and the vocabulary gets huge. Characters cover everything, but sequences get several times longer, and every token costs compute, money and context room. With subwords, common words are one token and rare words are built from a few pieces. For English, a rough rule is about 4 characters per token.",
       "checklist": [
         "Token = vocabulary entry with an integer id",
@@ -161,6 +168,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "In a chat API call from a RAG chatbot, what counts as input tokens?",
+      "say": "Basically everything we send, not just the user's question. That's the system prompt, any examples, the retrieved chunks, the tool definitions and the chat history. People often forget the history. Most chat APIs don't remember anything between calls, so the app resends the earlier turns every time. That's why the tenth message in a chat costs more than the first, even if the question is just as short.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "Everything I send in the request:\n\n- the system prompt and any few-shot examples;\n- the conversation history, because most chat APIs are stateless and the app resends earlier turns every time;\n- the retrieved chunks and the user's question;\n- tool or function definitions, which become prompt text;\n- a few formatting tokens per message, and images if any.\n\nOutput tokens are what the model generates, plus hidden reasoning tokens for reasoning models. Because history is resent, each turn of a long chat costs more than the one before.",
       "checklist": [
         "System prompt and few-shot examples",
@@ -246,6 +260,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Explain how BPE builds its vocabulary and then tokenizes a word it has never seen. Walk me through a small example.",
+      "say": "You start with single characters or bytes, count which two neighbours appear together most often, and merge that pair into one symbol. Then you repeat until the vocabulary is as big as you want. Say the training text has low, lower, newest and widest. It soon learns \"low\" and \"est\" as pieces. Now give it \"lowest\", which it's never seen. It replays the merges in the order it learned them and ends up with two tokens, \"low\" and \"est\".",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "**Training.** Start with base symbols: characters, or the 256 byte values for byte-level BPE. Count every adjacent pair in the corpus, merge the most frequent pair into a new symbol, record the merge, and repeat until the vocabulary is the target size.\n\n**Example.** Corpus: `low` ×5, `lower` ×2, `newest` ×6, `widest` ×3. `e`+`s` appears 9 times (newest plus widest), so it merges first into `es`. Then `es`+`t` (9) gives `est`, `l`+`o` (7) gives `lo`, and `lo`+`w` (7) gives `low`.\n\n**Encoding.** Apply the merges to the new text in the order they were learned. `lowest` goes `l o w e s t` → `l o w es t` → `l o w est` → `lo w est` → `[low, est]`, although \"lowest\" was never in the corpus. A word whose pairs were never merged, like `newer` here, stays as single characters.\n\nReal tokenizers learn tens of thousands of merges and first pre-split text into words, numbers and punctuation, with the leading space attached to the word, so merges don't cross word boundaries. That is why ` hello` and `hello` are different tokens.",
       "checklist": [
         "Starts from characters or bytes",
@@ -268,6 +289,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why do LLMs get questions like \"how many r's are in strawberry?\" or long-number arithmetic wrong, and how do you work around it in a product?",
+      "say": "Mostly because the model doesn't see letters. \"Strawberry\" reaches it as a few token IDs, so it only knows the spelling indirectly. Long numbers can get chopped into chunks too, which makes carrying digits hard. And it's predicting likely text, not running a calculation. So in a product I wouldn't ask it to do the maths. I'd do counting and arithmetic in code, through a tool call, and let the model explain the result.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "Largely because of tokenization. The model never sees letters: `strawberry` arrives as a few token ids. It only knows each token's spelling indirectly, from training, so counting letters, reversing strings and similar character-level tasks are error-prone.\n\nNumbers have the same problem. Depending on the tokenizer, digits are grouped into irregular learned chunks (GPT-2), chunks of up to three digits in some newer tokenizers, or single digits (the original LLaMA tokenizer). With chunks, digits aren't lined up by place value, so carrying across chunk boundaries is hard. And beyond tokenization, a language model predicts likely text; it doesn't execute an algorithm, so long calculations can drift even when the reasoning looks right.\n\n**In a product** I don't rely on the model for this:\n- Do arithmetic, counting and string operations in code, through tool calling or by computing values before the prompt, and let the model explain the result.\n- If the model must do character-level work, have it spell the word out letter by letter first.\n- Validate numbers in the output, such as totals on an invoice, against the source.",
       "checklist": [
         "Model sees token ids, not letters",
@@ -291,6 +319,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Our tokenizer splits product codes and domain terms like \"XQ-4471-B\" into lots of junk pieces. Is that a problem, and what would you do about it?",
+      "say": "Usually it's less of a problem than it looks. The model can still read the pieces and copy the code; it just costs a few extra tokens. Where it tends to hurt is search, because embeddings are often poor at matching codes. So first I'd test some queries with codes in them and see what actually fails. If it's retrieval, I'd add keyword search or an exact-match filter. I'd also check any code in the answer against our catalogue.",
+      "must": [
+        0,
+        2,
+        4,
+        6
+      ],
       "answer": "Less of a problem than it looks. The model reads the pieces fine and can usually copy the code; the direct cost is a few extra tokens. What the split does mean is that the model has no built-in knowledge of what the term means, and the real failures usually show up elsewhere:\n\n- **Retrieval.** Dense embeddings often match codes and rare terms poorly. I'd add BM25 in a hybrid search, or an exact-match metadata filter when the query contains a code.\n- **Meaning.** Put a glossary or the retrieved definition of the term in the prompt, so the model doesn't guess.\n- **Copying errors.** For long codes, validate every code in the output against the catalogue with a regex and a lookup, and flag or fix mismatches.\n\nWhat I wouldn't do: I can't change a hosted model's tokenizer or add tokens to it. On an open-weight model, adding tokens creates new, untrained embedding rows that need fine-tuning, and fine-tuning is a weak way to teach facts compared with retrieval. It's rarely worth it.\n\nI'd confirm the actual failure first: measure retrieval and answer accuracy on queries containing codes before changing anything.",
       "checklist": [
         "Model still reads and copies the pieces; small token cost",
@@ -313,6 +348,13 @@
       "type": "question",
       "prompt": "Estimate the monthly LLM cost of our RAG support bot. Show me how you'd calculate it.",
       "context": "If asked: 8,000 questions a day; system prompt about 600 tokens; 5 retrieved chunks of about 400 tokens; question plus recent history about 400 tokens; answers about 250 tokens. Use placeholder prices: 1 unit per million input tokens, 4 units per million output tokens.",
+      "say": "I'd work out one request, then multiply. Say the system prompt is 600 tokens, five chunks are 2,000, and the question plus history is 400. That's 3,000 in, and about 250 out. At one unit per million input and four per million output, a request costs 0.004 units. With 8,000 questions a day, that's roughly 960 units a month. Three quarters of that is input, so I'd look at the retrieved chunks first. For real, I'd use measured token counts.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "**Formula:** cost per request = input tokens × input price + output tokens × output price; monthly cost = requests per month × cost per request.\n\n**Tokens per request:** input = 600 + 5 × 400 + 400 = 3,000; output = 250.\n\n**Per request:** 3,000 × 1/1,000,000 = 0.003 units for input, plus 250 × 4/1,000,000 = 0.001 for output, so 0.004 units.\n\n**Per month:** 8,000 × 30 = 240,000 requests × 0.004 = **960 units**: 720 input, 240 output. Input is 75% of the bill despite the lower rate, which is typical for RAG. So the first lever is the retrieved context: 3 chunks instead of 5 saves 192 units a month.\n\n**To make it real:**\n- Measure median and p95 token counts on real requests with the model's tokenizer, not guesses.\n- Count every LLM call per question: query rewriting, reranking, retries.\n- Account for long chats, where history grows every turn, and for the language mix, since Gujarati or Hindi text takes more tokens.\n- Use the current price sheet, and check discounts such as prompt caching.\n- Reconcile against the logged `usage` counts after launch.",
       "checklist": [
         "Formula with separate input and output prices",
@@ -337,6 +379,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "The token bill for our LLM feature is too high. How would you find where the tokens go and cut it without hurting quality?",
+      "say": "First I'd log token usage per request and split it up: system prompt, history, retrieved chunks, tools and output. Then I'd go after the biggest piece. In a RAG app that could be the chunks, so I'd rerank and send fewer, better ones. For long chats, I'd keep the last few turns and summarise the rest. After each change I'd rerun our evaluation set, because a saving that makes the answers worse isn't really a saving.",
+      "must": [
+        0,
+        1,
+        2,
+        7
+      ],
       "answer": "**Measure first.** I'd log the `usage` counts per request and break input down by component: system prompt, few-shot examples, history, retrieved chunks, tool definitions, plus output. Then cost per feature and per user flow. The largest component gets attention first.\n\n**Levers, by component:**\n- **Retrieved context:** fewer, better chunks through reranking; smaller chunks; drop near-duplicates.\n- **History:** keep the last few turns and a short summary of older ones instead of resending everything.\n- **Fixed prefix:** trim the system prompt and examples; use prompt caching where the provider discounts repeated prefixes.\n- **Tools:** send only the tool definitions relevant to the request.\n- **Output:** ask for a concise format, avoid verbose JSON, set a sensible `max_tokens`.\n- **Calls and models:** route easy requests to a smaller model, cache answers to repeated questions, use batch processing for offline jobs.\n\n**Prove it.** Run the evaluation set before and after each change and compare quality alongside tokens per request. A saving that lowers answer quality isn't a saving.",
       "checklist": [
         "Logs usage and breaks input down by component",
@@ -359,6 +408,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Gujarati prompts cost far more tokens than English ones. Why, and what do you do about it?",
+      "say": "It's the tokenizer, not the language. It learned its merges mostly from English, so common English words are one token, while Gujarati gets broken into much smaller pieces. How much worse depends on the model, so I'd measure it on our real messages. Then I'd compare a few models, since newer tokenizers often handle Indian scripts much better. I'd also keep the system prompt in English and raise the output limit for Gujarati, so answers don't get cut off.",
+      "must": [
+        0,
+        2,
+        4,
+        6
+      ],
       "answer": "**Why.** It's the tokenizer, not the language. BPE learns merges from its training text, which is mostly English, so English words became single tokens while Gujarati got far fewer merges. In UTF-8, each Gujarati code point is 3 bytes, against 1 for an English letter, and a byte-level tokenizer falls back to bytes where no merge exists. One visible syllable is often several code points too. The same sentence can take several times more tokens, but how many more depends on the tokenizer, so I wouldn't quote one number.\n\n**What it affects:** cost (Gujarati answers too, at the dearer output rate), latency, context room, and `max_tokens` limits tuned on English that cut Gujarati answers short.\n\n**What I do:**\n1. **Measure** tokens and cost per message by language on real user text, with the model's own tokenizer.\n2. **Compare models** on that sample. Newer tokenizers with larger vocabularies encode Indic scripts much more efficiently.\n3. **Keep fixed parts in English:** system prompt, examples and tool definitions, with an instruction to reply in Gujarati.\n4. **Budget per language:** higher `max_tokens`, chunk sizes measured in tokens.\n5. **Consider translate-then-process** where quality holds on the eval set.\n\nThen I evaluate quality per language, because models are often weaker in Gujarati too.",
       "checklist": [
         "Merges learned mostly from English text",
@@ -384,6 +440,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "To save tokens, should we translate Gujarati questions to English, answer in English, and translate the answer back?",
+      "say": "Maybe, but I wouldn't assume it saves much. The main call gets cheaper, but you've added two translation calls, and the final answer still comes out as Gujarati tokens. The bigger worry is mistakes in names, numbers or policy wording. I'd compare both approaches on a Gujarati test set for quality, speed and cost. Often a middle option works best: translate only the question for search, then let a model that's good at Gujarati answer directly.",
+      "must": [
+        2,
+        3,
+        4,
+        5
+      ],
       "answer": "It can work, but it isn't free, so I'd decide by measurement.\n\n**What it gains:** the main call, often the one with a long RAG context, runs in English, so it's cheaper and leaves more context room. If the documents are in English, an English query also retrieves better than a Gujarati one with an English-only embedding model.\n\n**What it costs:**\n- Two extra translation calls, adding latency and their own tokens. The final translation still produces Gujarati output tokens, so output cost doesn't disappear.\n- Translation errors in names, numbers, dates and legal or policy wording, which become confident wrong answers.\n- Lost nuance and tone, and trouble with mixed text such as Hinglish.\n\n**How I'd decide:** build a Gujarati evaluation set, then compare the direct approach (English instructions, Gujarati in and out) with translate-then-process on answer quality, latency and cost per question. Often a middle option wins: translate only the query for retrieval, keep the original query too, and let a model that writes Gujarati well answer directly from the English documents.",
       "checklist": [
         "Gain: cheaper main call, more context room",
@@ -437,6 +500,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is self-attention, in plain words, and why did it replace recurrent networks for language?",
+      "say": "It's how each word looks at the other words to work out what it means here. Take \"bank\": it pulls in information from \"river\" or \"loan\" nearby. Each token has a query, a key and a value: what it's looking for, what it offers, and what it passes on. Recurrent networks passed information along one word at a time, so distant links were hard. Attention connects any two words directly, and training runs in parallel, which made huge datasets practical.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Self-attention lets every token update its representation using the other tokens in the sequence. Each token produces a query (what it's looking for), a key (what it offers) and a value (what it passes on). Its query is scored against the other tokens' keys, and it takes a weighted mix of their values. That's how \"bank\" picks up meaning from \"river\" or \"loan\".\n\nCompared with a recurrent network, any two positions connect in one step instead of passing information along token by token, so long-range links are easier to learn. And all positions are processed in parallel during training, which is what made training on huge datasets practical.",
       "checklist": [
         "Each token mixes information from other tokens",
@@ -521,6 +591,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is multi-head attention, and why use several heads instead of one?",
+      "say": "Instead of doing attention once, the layer does it several times side by side, and each head has its own learned projections. One head gives each token just one view of the context. With several, one might track the previous word while another links a pronoun to its noun, though many aren't that clear. The results are joined back together. Since each head works on a smaller slice, it costs about the same as one big head.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "Instead of one attention operation, the layer runs several heads side by side. Each head has its own query, key and value projections, to a smaller size: `d_model` divided by the number of heads. The heads' outputs are concatenated and passed through an output projection.\n\nOne softmax gives each token one weighted average, one view of the context. Several heads let a layer mix information in several independent ways at once, for example one head tracking the previous word and another linking a pronoun to its noun, though many heads have no clear interpretable role. Because the dimension is split, it costs about the same as one full-width head.",
       "checklist": [
         "Several attention operations in parallel",
@@ -641,6 +718,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What happens when a chat conversation grows beyond the model's context window, and how should the app handle it?",
+      "say": "Either the API rejects the request, or some frameworks quietly cut the oldest messages, which is worse because nobody notices. They can even drop the system prompt. So I'd have the app manage it: count tokens before each call and leave room for the answer. I'd always keep the system prompt and the last few turns as they are, and squeeze older turns into a short summary. Important facts can be stored separately and fetched when needed.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "The full history no longer fits. Hosted APIs usually reject the request with an error; some frameworks or servers silently truncate, often dropping the oldest messages or even the system prompt, so behaviour changes without any error.\n\nThe app should own the budget: count tokens with the model's tokenizer before each call and reserve room for the answer. Then:\n- always keep the system prompt;\n- keep the last few turns verbatim;\n- replace older turns with a short running summary;\n- store important facts separately and retrieve them when relevant.",
       "checklist": [
         "API error or silent truncation",
@@ -660,6 +744,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Walk me through scaled dot-product attention. Why do we divide by √d_k?",
+      "say": "Each token gets a query, a key and a value from learned projections. You compare every query with every key by dot product, which gives a grid of scores. Softmax turns each row into weights that add up to one, and you use those to average the values. We scale because the more dimensions you have, the more those scores spread out, roughly by the square root of d_k. Without it, softmax puts nearly everything on one token, gradients become tiny, and training stalls.",
+      "must": [
+        0,
+        3,
+        5,
+        6
+      ],
       "answer": "The formula is `softmax(Q·Kᵀ / √d_k) · V`.\n\n1. Each token's vector is projected by learned matrices into a query, a key and a value.\n2. `Q·Kᵀ` gives an `n × n` score matrix: how well each token's query matches each token's key.\n3. Divide by `√d_k`, the square root of the key dimension.\n4. In a decoder, mask future positions to −∞.\n5. Softmax each row into weights that sum to 1.\n6. Multiply by `V`: each output is a weighted average of value vectors.\n\n**Why √d_k:** if query and key components have mean 0 and variance 1, their dot product over `d_k` dimensions has variance `d_k`, so a standard deviation of `√d_k`. With `d_k = 64`, the scores have a standard deviation of about 8, and softmax over scores that far apart is almost one-hot: one weight near 1, the rest near 0. There the gradients through softmax are tiny and training stalls. Dividing by `√d_k` brings the variance back to about 1, so the weights stay soft and trainable.",
       "checklist": [
         "Q, K, V from learned projections",
@@ -684,6 +775,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "People say attention is quadratic. Quadratic in what, what does that mean for long prompts, and does FlashAttention fix it?",
+      "say": "It's quadratic in the length of the sequence. Every token is compared with every other token, so if you double the prompt, that part is four times the work. For long prompts, you see it as a slower first token and more GPU memory. FlashAttention only fixes half of that. It gives exactly the same result without ever storing the full grid of scores, so memory grows linearly and it runs much faster. But the computation is still quadratic.",
+      "must": [
+        0,
+        3,
+        4,
+        5
+      ],
       "answer": "Quadratic in **sequence length**. Every token's query is scored against every token's key, so each head in each layer builds an `n × n` score matrix. Compute for that part is proportional to `n²·d`, and a naive implementation also stores the full matrix: double the prompt and it's four times bigger. At 32,768 tokens that's about 1.07 billion scores per head per layer, 2 GiB at 2 bytes each.\n\nThe rest of the model, the projections and feed-forward layers, grows linearly with `n`, so at short lengths it dominates, and attention's share grows with length. For long prompts this shows up as slower prefill, so a longer time to first token, and more GPU memory per request.\n\n**FlashAttention** computes the exact same attention, but in tiles held in the GPU's fast on-chip memory, never writing the full `n × n` matrix to main memory. That makes attention's memory linear in `n` and the computation much faster, because memory traffic was the bottleneck. But the arithmetic is still `O(n²)`. It fixes memory, not the order of compute. Reducing the compute order needs methods that skip token pairs on purpose, such as sparse or sliding-window attention.",
       "checklist": [
         "Quadratic in sequence length: n × n scores",
@@ -709,6 +807,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Compare multi-head, multi-query and grouped-query attention. Why have many recent LLMs settled on grouped-query attention?",
+      "say": "The difference is how many key and value heads you keep, because those fill the KV cache. In multi-head, every query head has its own: best quality, biggest cache. Multi-query shares just one set, which is tiny but costs some quality. Grouped-query is the middle: small groups of query heads share a set. You get most of the memory saving at close to full quality. That matters because the cache often limits how many users fit on a GPU.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "They differ in how many key/value heads the query heads share, and that sets the size of the **KV cache**: the keys and values of every earlier token, stored in every layer during generation so they aren't recomputed.\n\n- **Multi-head (MHA):** every query head has its own keys and values. The quality baseline, and the largest cache.\n- **Multi-query (MQA):** all query heads share one key head and one value head. The cache shrinks by the number of heads, with some loss of quality.\n- **Grouped-query (GQA):** query heads are split into groups, and each group shares one KV head, for example 32 query heads over 8 KV heads. The cache is several times smaller than MHA, with quality close to it.\n\nGQA is the middle ground: most of MQA's memory saving at close to MHA quality. That matters because with long contexts and many concurrent users, the cache, not the weights, often limits what fits on a GPU, and reading it at every decode step slows generation.\n\nThe rule: **KV cache size scales with the number of KV heads**, not query heads. It's fixed when the model is trained, not a serving setting. For me as an application engineer it means more concurrent requests or longer contexts per GPU, which is one reason two models of similar size can differ a lot in serving cost.",
       "checklist": [
         "KV cache: keys and values of earlier tokens",
@@ -732,6 +837,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Compare sinusoidal, learned and rotary (RoPE) positional encodings. Why have most recent LLMs moved to RoPE?",
+      "say": "Sinusoidal adds a fixed pattern to each embedding. Learned positions add a trained vector, but there's a hard maximum, and past that you've got nothing. RoPE adds nothing to the embedding. It rotates the queries and keys by an angle based on position, so when you compare two tokens, position only counts through how far apart they are, which is mostly what language needs. It has no extra parameters, and you can rescale the angles later to stretch the context window.",
+      "must": [
+        1,
+        2,
+        3,
+        5
+      ],
       "answer": "**Sinusoidal** (original Transformer): a fixed vector of sines and cosines at different frequencies is added to each token embedding. No parameters, defined for any position, but models still don't generalise well past the lengths they trained on.\n\n**Learned absolute** (BERT, GPT-2): a trained vector per position, up to a maximum such as 512 or 1,024, added to the embedding. Simple, but positions past the maximum have no vector at all.\n\n**RoPE** (Llama, Mistral, Qwen and most recent open models): nothing is added to the embedding. In every attention layer, the query and key vectors are split into pairs of dimensions, and each pair is rotated by an angle proportional to position, at a different frequency per pair. Values aren't rotated. When a rotated query at position `m` meets a rotated key at position `n`, their dot product depends only on `m − n`. So attention scores reflect **relative distance**, and a learned pattern like \"look at the previous word\" works anywhere in the sequence.\n\nWhy it won: relative position is what language mostly needs, it adds no parameters, and because position is a rotation angle, the context window can be stretched later by rescaling the angles, with some long-context fine-tuning.",
       "checklist": [
         "Sinusoidal: fixed, added, no parameters",
@@ -754,6 +866,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "A model was trained with an 8K context and a later version supports 32K. Conceptually, how is a context window extended, and what are the catches?",
+      "say": "With RoPE, position is a rotation angle, and a model trained on 8K has never seen the angles past that. So you squeeze the positions back into the range it knows. For four times the length, position 4,000 gets treated like position 1,000. It works best with some fine-tuning on long text. The catch is that it may not read all of it well, and long prompts are still slow and costly. I'd test it on our own task.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "With RoPE, position is a rotation angle. A model trained to 8K has never seen the angles of positions beyond 8K, so feeding it longer input puts it out of distribution and quality usually collapses. Extension methods map long sequences back into angles the model knows:\n\n- **Position interpolation:** scale positions down. For 4 times the length, position 4,000 is treated like position 1,000, so everything falls inside the trained range at a finer spacing.\n- **Frequency-aware scaling** (NTK-aware scaling, YaRN): stretch the slow-rotating dimension pairs that carry long-range position, and leave the fast ones that carry local word order nearly untouched.\n- **A larger RoPE base** during long-context training.\n\nAll of these work best with some fine-tuning on long sequences.\n\n**The catches:**\n- A bigger window isn't a better reader: quality on long inputs can fall well short of the advertised length, and information in the middle is used worst.\n- Attention compute and the KV cache still grow with length, so long prompts stay slow and costly.\n- Changing the scaling setting on an open-weight model that wasn't trained for it is an experiment to evaluate on your task, not a free upgrade.",
       "checklist": [
         "Unseen positions are out of distribution",
@@ -778,6 +897,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Our model advertises a 128K-token context window. Can we rely on all of it, or should we just put the whole knowledge base in the prompt?",
+      "say": "I wouldn't. It'll accept 128K tokens, but that doesn't mean it uses them all well. Models tend to miss things in the middle, and tasks that combine several facts often get worse well before the limit. You also pay for every token on every question, and the first token comes back slower. So I'd retrieve and send only the relevant parts, best first. Long context makes sense when you need all of one smaller document, like summarising a contract.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "It will accept 128K tokens, but that doesn't mean it reads them all equally well, and it isn't free.\n\n**Effective versus advertised:** needle-in-a-haystack tests, finding one planted sentence, are easy, and many models pass them at full length. Harder tasks, such as combining several facts spread through the text or following an instruction buried deep in it, often degrade at much shorter lengths; benchmarks such as RULER were built to show this gap. Models also use the start and end of a long context better than the middle (\"lost in the middle\"), and irrelevant text acts as a distractor.\n\n**Cost and latency:**\n- Every input token is billed on every call, so a 100K-token prompt costs 100K input tokens per question.\n- Prefill time grows with input length, so time to first token rises.\n- The KV cache grows with length, so fewer requests fit on a GPU.\n- Most knowledge bases don't fit anyway, and one changed document means rebuilding the prompt.\n\n**What I'd do:** retrieve and rank, and send only what's relevant, best material first. Long context is the right tool when a task needs all of a small, specific document, such as summarising one contract. Either way, I'd measure accuracy on our task with the answer placed at different positions and lengths.",
       "checklist": [
         "Accepting tokens ≠ using them well",
@@ -802,6 +928,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What are the prefill and decode phases of LLM inference?",
+      "say": "Prefill is the model reading your prompt, and decode is it writing the answer. In prefill, the whole prompt goes through in one parallel pass, and it saves the keys and values in a cache. That mostly decides how long you wait for the first token. Decode then produces one token at a time, each depending on the ones before. So a 2,000-token prompt is one pass, but a 2,000-token answer is about 2,000 steps.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "An LLM is autoregressive: it generates one token at a time, and each new token is fed back in to predict the next.\n\n- **Prefill** processes the whole prompt in one forward pass, all positions in parallel. It fills the KV cache with every prompt token's keys and values and gives the first output token. It is usually compute-bound and drives time to first token.\n- **Decode** then generates one token per step. Each step processes only the newest token but reads all the weights and the KV cache, so it is memory-bandwidth-bound and sets the time per output token.\n\nSo a 2,000-token prompt is one parallel pass; a 2,000-token answer is 2,000 sequential steps.",
       "checklist": [
         "Autoregressive: one token at a time",
@@ -949,6 +1082,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is prompt caching, and how would you structure prompts to benefit from it?",
+      "say": "If many requests start with the same text, like a long system prompt, the provider can reuse the work it did on that part. You get a faster first token, and those cached tokens are usually cheaper. To benefit, I'd put the fixed stuff first and the changing stuff, like retrieved chunks and the question, last. The start has to match exactly, so even a timestamp at the top breaks it. It doesn't speed up writing the answer.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Prompt caching reuses the prefill work for a **prefix** many requests share, like a long system prompt or tool definitions. Those tokens' keys and values depend only on earlier tokens, so the provider keeps their KV cache and skips that part of prefill. That lowers time to first token and compute; cached input tokens are usually billed lower.\n\nTo benefit:\n\n- **Static content first, variable last:** system prompt and tools at the top; retrieved chunks and the question at the end.\n- **Keep the prefix byte-identical.** A timestamp near the top breaks the match for everything after it.\n- **Check the provider's rules:** automatic or explicit, minimum length, expiry.\n\nIt only saves prefill; output tokens take as long as before.",
       "checklist": [
         "Reuses KV cache / prefill for a shared prefix",
@@ -970,6 +1110,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why is prefill compute-bound and decode memory-bandwidth-bound? What does that mean for batching?",
+      "say": "It's about how much maths the GPU does for each byte it reads. In prefill, you load a weight once and use it for thousands of prompt tokens, so compute is the limit. In decode, you read all the weights just to produce one token per request, so you're mostly waiting for memory. That's why batching helps decode so much: one read of the weights serves everyone in the batch. It works until the KV caches fill the memory.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "It comes down to how much arithmetic the GPU does for each byte it reads.\n\n**Prefill:** the whole prompt is processed in one pass, so each weight read from memory is used for every prompt token. With thousands of tokens, that is a lot of arithmetic per byte, so the GPU's compute units are the bottleneck. A rough rule is 2 FLOPs per parameter per token, so an 8B model on a 4,000-token prompt needs about 64 trillion FLOPs, plus attention, which grows with the square of the prompt length.\n\n**Decode:** each step handles one new token per sequence, but still reads all the weights, about 16 GB for an 8B model in BF16, plus the KV cache. That is roughly one FLOP per byte, and GPUs compute far faster than memory delivers bytes. So decode speed is set by memory bandwidth: at 2 TB/s, reading 16 GB takes 8 ms, so a single sequence can't go faster than about 125 tokens per second.\n\n**Batching:** in decode the weights are read once per step regardless of batch size, so 32 sequences together give nearly 32 times the throughput for a small increase in step time. The limits are KV-cache memory, since each sequence's cache must fit and be read each step, and eventually compute. Prefill gains little from batching because it's already compute-bound. Serving engines use continuous batching, adding and removing requests at each decode step to keep the batch full.",
       "checklist": [
         "Arithmetic per byte read as the deciding factor",
@@ -994,6 +1141,13 @@
       "type": "scenario",
       "prompt": "Our RAG assistant takes about 4 seconds before the first token on long prompts, but once tokens start they stream fast. Why, and what would you do?",
       "context": "If asked: hosted API, prompts of 12,000–20,000 tokens (system prompt, tool definitions, 20 retrieved chunks, chat history), answers of about 200 tokens. Short prompts get a first token in well under a second.",
+      "say": "Fast streaming tells me decode is fine, so I'd suspect prefill: the model has to read the whole prompt before it writes anything. I'd plot time to first token against prompt length, and time retrieval separately, because users feel that wait too. If it's the prompt, 20 chunks is a lot. I'd rerank and keep about five, and trim the chat history. Then I'd put the system prompt and tools first, so prompt caching can reuse them. To check it worked, I'd compare median and p95 first-token times before and after. I'd also rerun our quality tests, in case we dropped a chunk that held the answer.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "**Diagnosis.** Fast streaming means decode is healthy. A slow first token that grows with prompt length points at **prefill**: every prompt token is processed before the first output token, so 15,000 tokens of context means a long prefill. I'd confirm by logging TTFT against input tokens per request, and by timing retrieval and any query-rewriting call separately, because to the user those count as waiting for the first token too. I'd also check whether TTFT is worse at peak hours, which would add **queueing** on top.\n\n**Fixes, biggest first:**\n\n- **Send less.** 20 chunks is a lot: rerank and keep the best 5, trim chat history to a summary plus the last few turns, and drop unused tool definitions. That cuts prefill directly and usually helps quality too.\n- **Prompt caching.** Put the system prompt and tool definitions first, identical on every request, with retrieved chunks, history and question after, so the provider can reuse the prefix's prefill.\n- **A smaller or faster model** for routes that don't need the big one.\n- **Overlap the pipeline:** run independent steps in parallel, and show a status message while retrieval runs.\n\n**Prove it.** Compare p50 and p95 TTFT and input tokens per request before and after, and re-run the answer-quality evaluation, because removing context can drop the chunk that held the answer.",
       "checklist": [
         "Fast streaming = decode fine; slow first token = prefill",
@@ -1020,6 +1174,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "A product manager wants responses faster and suggests cutting the prompt in half. Why might cutting output tokens help more? Show it with numbers.",
+      "say": "Because the prompt is read in one parallel pass, but the answer is written one token at a time. Say the first token takes half a second, each token after that takes 25 milliseconds, and answers are 400 tokens. That's about ten and a half seconds. Halving the prompt only saves part of that first half second. Halving the answer brings it down to about five and a half. A really long prompt could change that, so I'd measure first.",
+      "must": [
+        0,
+        2,
+        5
+      ],
       "answer": "Input and output tokens cost time differently. The prompt is processed in one parallel prefill pass, which mostly affects time to first token. Every output token needs its own sequential decode step.\n\nEnd-to-end ≈ TTFT + TPOT × (output tokens − 1).\n\nSay TTFT is 0.5 s and TPOT is 25 ms, with 400-token answers:\n\n- Now: 0.5 + 0.025 × 399 ≈ **10.5 s**.\n- Halve the prompt: at best it removes part of the 0.5 s TTFT, so still about **10 s**.\n- Halve the answer to 200 tokens: 0.5 + 0.025 × 199 ≈ **5.5 s**.\n\nSo I'd cut output first: instruct the model to be concise, ask for compact structured output instead of prose where a program reads it, and set a maximum output length as a guard. Streaming improves how fast it *feels* without changing total time.\n\nCutting the prompt is still worth doing when the prompt is very long, because then TTFT is a big share, and it also cuts input cost. The answer depends on the ratio, so I'd measure TTFT and TPOT first, then decide.",
       "checklist": [
         "Prefill parallel, decode sequential per token",
@@ -1041,6 +1201,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you calculate KV-cache memory? Work it out for Llama-3.1-8B at 8k tokens.",
+      "say": "For every token, each layer stores a key and a value for each KV head. So you multiply two, for key and value, by the layers, the KV heads, the head size and the bytes per number. Here that's 32 layers, 8 KV heads, size 128 and 2 bytes, which comes to 128 kilobytes per token. At 8,000 tokens, that's about a gigabyte per request. The common mistake is using the 32 query heads. Then multiply by the number of requests.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Per token, each layer stores one key and one value vector for each KV head:\n\n**bytes per token = 2 (K and V) × layers × KV heads × head dimension × bytes per element**\n\nLlama-3.1-8B has 32 layers, 32 query heads but only 8 KV heads (grouped-query attention), and a head dimension of 128 (4,096 hidden / 32 heads). In BF16, 2 bytes per element:\n\n2 × 32 × 8 × 128 × 2 = **131,072 bytes = 128 KiB per token**.\n\nFor 8,192 tokens: 128 KiB × 8,192 = **1 GiB**, about 1.07 GB, for one sequence. Total memory then multiplies by the number of concurrent sequences.\n\nWhy it exists: each new token attends to the keys and values of all earlier tokens, and those never change, so caching them avoids recomputing the whole sequence at every step. The price is this memory, which grows linearly with tokens and with concurrent requests.",
       "checklist": [
         "Formula with factor 2 for K and V",
@@ -1065,6 +1232,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "Llama-3.1-70B has almost nine times the parameters of Llama-3.1-8B. How much larger is its KV cache per token, and why not nine times?",
+      "say": "Only two and a half times larger. The cache depends on the number of layers, the KV heads and the head size, not on the total parameters. The 70B has 80 layers against 32, and that's exactly the two and a half. Most of its extra parameters come from being wider, but both models keep 8 KV heads of the same size, so width adds nothing to the cache. That's grouped-query attention helping. Without it, the cache would be eight times bigger.",
+      "must": [
+        2,
+        3,
+        4
+      ],
       "answer": "Per token the cache is 2 (K and V) × layers × KV heads × head dimension × bytes per element, so it depends on those four numbers, not on the parameter count.\n\n- **8B:** 32 layers, 8 KV heads, head dimension 128, BF16: 2 × 32 × 8 × 128 × 2 = **128 KiB per token**, 1 GiB at 8k tokens.\n- **70B:** 80 layers, 8 KV heads, head dimension 128: 2 × 80 × 8 × 128 × 2 = **320 KiB per token**, 2.5 GiB at 8k tokens.\n\nSo the 70B's cache per token is **2.5 times** the 8B's, exactly the ratio of layers, 80 / 32. Most of the extra parameters sit in wider layers: the hidden size doubles from 4,096 to 8,192 and the query heads double from 32 to 64, but both models keep 8 KV heads of size 128, so the width adds nothing to the cache.\n\nThat is grouped-query attention at work. The 70B shares each KV head across 8 query heads. With a KV head per query head it would need 64 KV heads: 2,560 KiB per token, 20 GiB at 8k tokens, eight times as much.\n\nIn practice the 70B's weights alone are about 140 GB in BF16, so it needs several GPUs, and each 8k-token request adds another 2.5 GiB. The cache arithmetic, not the parameter count, tells me how many requests fit.",
       "checklist": [
         "Formula: 2 × layers × KV heads × head dim × bytes",
@@ -1086,6 +1259,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Estimate how many concurrent 8k-token requests one 80 GB GPU can serve with Llama-3.1-8B, and explain why concurrency, not compute, runs out first.",
+      "say": "I'd say around 55. The weights take about 16 gigabytes, and after some headroom for the runtime, roughly 60 is left for the KV cache. Each 8K request needs about one gigabyte, so that's 55 or so. Memory runs out first because each step reads the weights once for the whole batch, so an extra request adds very little compute, but it still needs its own cache. Once that's full, new requests queue. I'd confirm with a load test.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "**Memory budget:**\n\n1. Weights: about 8 billion parameters × 2 bytes (BF16) ≈ **16 GB**.\n2. Headroom: activations, the CUDA and framework runtime, and fragmentation take several GB, so say about **60 GB** is left for the KV cache.\n3. KV cache per sequence: 2 × 32 layers × 8 KV heads × 128 × 2 bytes = 128 KiB per token, × 8,192 tokens = 1 GiB ≈ **1.07 GB**.\n4. Concurrent full-length sequences: 60 / 1.07 ≈ **55**. At 2k tokens each it would be about 220.\n\n**Why memory runs out first:** decode is memory-bandwidth-bound. Each step reads the weights once for the whole batch, and every extra sequence adds only a little arithmetic. With 55 sequences decoding, the GPU's compute is still far from saturated, but the memory is full. Every extra sequence needs its own slice of cache, linear in its length. When the cache is full, new requests queue, which users see as rising time to first token.\n\n**Levers:** shorter contexts or capped output length, an FP8 KV cache (half the size), paged KV memory to avoid fragmentation, or more GPUs.\n\nThese are estimates; the real number depends on the serving engine's memory settings, so I'd confirm with a load test.",
       "checklist": [
         "Weights ≈ 16 GB (8B × 2 bytes)",
@@ -1111,10 +1291,17 @@
       "type": "scenario",
       "prompt": "Our self-hosted model streams at 60 tokens per second with 5 users, but at 50 users streaming slows to 25 tokens per second and some users wait several seconds for the first token. What is going on?",
       "context": "If asked: one 48 GB GPU, an open-weight 8B model like Llama-3.1-8B in BF16 on a serving engine with continuous batching, prompts of 3,000–6,000 tokens, answers up to 1,000 tokens.",
-      "answer": "This is the throughput-versus-latency trade-off, plus a memory limit.\n\n**Slower streaming (higher TPOT).** With continuous batching all active requests decode together. Each step reads the weights once for the whole batch, so total throughput rises with users, but each step also reads every sequence's KV cache and does more work, so each user's step takes longer. 50 users at 25 tokens/s is 1,250 tokens/s in total, far more than 5 × 60 = 300, but each user sees a slower stream.\n\n**Slow first tokens (higher TTFT).** Two causes:\n\n- **KV-cache memory is full.** Each request holds prompt plus output in cache, up to 7,000 tokens, which at 128 KiB per token for Llama-3.1-8B is about 0.85 GiB. 50 such requests need over 40 GiB, but after about 16 GB of weights and some headroom, a 48 GB GPU has room for only about 30 of them. The rest queue until others finish.\n- **Prefill competes with decode.** New long prompts' prefill shares the GPU with ongoing decode steps.\n\n**What I'd do:**\n\n1. Measure p95 TTFT, p95 TPOT, queue time and KV-cache usage at increasing load, and agree targets with the product.\n2. Cap concurrency at the load that meets both targets and add GPUs or replicas for more users.\n3. Reduce per-request memory: shorter prompts, a sensible output cap, an FP8 KV cache if quality holds.\n4. Use the engine's options for mixing prefill and decode, such as chunked prefill where supported.",
+      "say": "I think there are two things here. The slower streaming is normal: requests are batched together, so the GPU produces more in total, but each user's share is slower. The slow first token is probably memory. Each request can need close to a gigabyte of KV cache, and on a 48 gigabyte card with an 8B model, there's only room for about 30 full-length ones. The rest wait in a queue. I'd check cache usage and queue time under load to confirm. Then I'd shorten prompts and cap output, limit concurrency to what meets our targets, and add GPUs for the rest. A load test on p95 first-token time and streaming speed tells me if it worked.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
+      "answer": "This is the throughput-versus-latency trade-off, plus a memory limit.\n\n**Slower streaming (higher TPOT).** With continuous batching all active requests decode together. Each step reads the weights once for the whole batch, so total throughput rises with users, but each step also reads every sequence's KV cache and does more work, so each user's step takes longer. If all 50 streamed at once at 25 tokens/s, that would be 1,250 tokens/s in total. Even with about 30 streaming at a time (see below) it's about 750, far more than 5 × 60 = 300, but each user sees a slower stream.\n\n**Slow first tokens (higher TTFT).** Two causes:\n\n- **KV-cache memory is full.** Each request holds prompt plus output in cache, up to 7,000 tokens, which at 128 KiB per token for Llama-3.1-8B is about 0.85 GiB. 50 such requests need over 40 GiB, but after about 16 GB of weights and some headroom, a 48 GB GPU has room for only about 30 of them. The rest queue until others finish.\n- **Prefill competes with decode.** New long prompts' prefill shares the GPU with ongoing decode steps.\n\n**What I'd do:**\n\n1. Measure p95 TTFT, p95 TPOT, queue time and KV-cache usage at increasing load, and agree targets with the product.\n2. Cap concurrency at the load that meets both targets and add GPUs or replicas for more users.\n3. Reduce per-request memory: shorter prompts, a sensible output cap, an FP8 KV cache if quality holds.\n4. Use the engine's options for mixing prefill and decode, such as chunked prefill where supported.",
       "checklist": [
         "Batching raises total throughput but slows each user",
-        "Total throughput arithmetic: 1,250 vs 300 tokens/s",
+        "Total throughput arithmetic: about 750 (30 streaming) to 1,250 (all 50) vs 300 tokens/s",
         "KV cache full → queueing → high TTFT",
         "Per-request KV estimate (~0.85 GiB at 7k tokens) vs memory left after weights",
         "Prefill competing with decode",
@@ -1200,7 +1387,14 @@
       "level": "L1",
       "type": "question",
       "prompt": "What temperature would you use for invoice field extraction, and what for generating marketing taglines? Why?",
-      "answer": "**Extraction: low, around 0 to 0.2.** There is one right answer per field, and I want the model's most likely reading every time. Higher temperature only adds chances of picking a wrong digit, an invented field or broken JSON. The same goes for classification, SQL generation and factual RAG answers.\n\n**Taglines: higher, around 0.8 or more.** Here variety is the point: I want several different candidates, and the most likely phrasing is usually the most generic one.\n\nThese are starting points; I'd confirm them on a small evaluation set, since ranges and defaults differ between providers. Low temperature also doesn't guarantee correctness: if the model's top answer is wrong it gives that wrong answer consistently, so extraction still needs schema validation.",
+      "say": "For invoices I'd go low, around 0 to 0.2. There's one right answer for each field, and more randomness just gives it more chances to get a digit wrong. For taglines I'd go higher, maybe 0.8 or above, because I want variety and the most likely phrase is usually the dullest one. Those are starting points, so I'd test them. And low temperature doesn't make it correct, so I'd still validate the invoice fields.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
+      "answer": "**Extraction: low, around 0 to 0.2.** There is one right answer per field, and I want the model's most likely reading every time. Higher temperature only adds chances of picking a wrong digit, an invented field or broken JSON. The same goes for classification, SQL generation and factual RAG answers.\n\n**Taglines: higher, around 0.8 or more.** Here variety is the point: I want several different candidates, and the most likely phrasing is usually the most generic one.\n\nThese are starting points; I'd confirm them on a small evaluation set, since ranges and defaults differ between providers. Some newer models, reasoning models especially, reject a temperature setting altogether; there I leave it out and rely on clear instructions and a schema. Low temperature also doesn't guarantee correctness: if the model's top answer is wrong it gives that wrong answer consistently, so extraction still needs schema validation.",
       "checklist": [
         "Low temperature (0–0.2) for extraction",
         "One right answer; sampling only adds errors",
@@ -1286,6 +1480,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Walk me through how a model picks the next token once it has computed the logits.",
+      "say": "The model gives every token in the vocabulary a score. You divide those by the temperature, and softmax turns them into probabilities. Then you can filter: top-k keeps a fixed number of the best tokens, and top-p keeps just enough to reach a set total probability. You draw one from what's left, or at temperature zero just take the top one. It gets added to the text, and the whole thing repeats. The exact order varies by implementation.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "1. **Logits.** The last layer gives one score per vocabulary token, often over 100,000 of them.\n2. **Temperature.** Every logit is divided by T. Below 1 sharpens, above 1 flattens.\n3. **Softmax** turns the scaled logits into probabilities.\n4. **Filters, then renormalise.** Top-k keeps the k most likely tokens; top-p keeps the smallest set whose cumulative probability reaches p; some engines also offer min-p, which keeps tokens with at least a fraction of the top token's probability. The survivors are rescaled to sum to 1.\n5. **Pick.** Draw one token at random by those probabilities, or with greedy decoding (temperature 0) take the top one, in which case the filters make no difference.\n6. **Append and repeat.** The token is added to the sequence, and the next decode step starts.\n\nTwo caveats I'd mention. The exact order of temperature and the filters is implementation-dependent, and it matters: top-p applied after a high temperature keeps more tokens. And not every API exposes every parameter. A common piece of advice is to tune temperature or top-p, not both at once.",
       "checklist": [
         "Logits → temperature → filters → renormalise → sample",
@@ -1310,6 +1511,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Show mathematically what temperature does, with a small example. Why does temperature 0 mean greedy decoding?",
+      "say": "You divide each score by the temperature before softmax. Say three tokens score 2, 1 and 0. At temperature 1, the top one gets about 67 percent. Drop it to 0.5 and the gaps double, so it gets about 87. Raise it to 2 and it falls to about 51, so it's flatter. Close to zero, nearly all the probability lands on the top token, which is greedy decoding. You can't really divide by zero, so APIs just pick the top token.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Temperature divides the logits before softmax: p_i = exp(z_i / T) / Σ_j exp(z_j / T).\n\nTake three tokens with logits 2, 1 and 0.\n\n- **T = 1:** exp gives 7.389, 2.718 and 1, summing to 11.107, so the probabilities are about **0.665, 0.245, 0.090**.\n- **T = 0.5:** the logits become 4, 2, 0, giving about **0.867, 0.117, 0.016**. The gaps between logits doubled, so the top token dominates.\n- **T = 2:** the logits become 1, 0.5, 0, giving about **0.506, 0.307, 0.186**. Flatter, so the third token is picked about twice as often as at T = 1.\n\nAs T shrinks, the gaps grow without limit: at T = 0.1 the top token already has 0.99995. In the limit all probability sits on the highest logit, which is greedy decoding. Dividing by exactly zero is undefined, so APIs that accept temperature 0 implement it as taking the argmax.\n\nTwo things temperature never does: it never changes the ranking, since every logit is divided by the same positive number, and it never adds knowledge. If the top token is wrong, low temperature picks it more reliably.",
       "checklist": [
         "Formula: logits divided by T inside softmax",
@@ -1330,6 +1538,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Compare top-k and top-p sampling. When does each go wrong, and which would you use?",
+      "say": "Top-k keeps a fixed number of tokens, and top-p keeps the smallest group that adds up to a set probability. The problem with top-k is that it ignores how sure the model is. If one word is 97 percent likely, it still lets in lots of bad ones. Top-p adapts to that, but it can let in junk when the model's unsure about everything. In practice I'd mostly adjust temperature and leave top-p at its default, not tune both.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "**Top-k** keeps a fixed number of the most likely tokens; **top-p** keeps the smallest set whose cumulative probability reaches p. Both renormalise and sample from what's left, to stop the long tail of unlikely tokens from ever being picked.\n\n**Where top-k goes wrong:** it ignores the model's confidence. If one token has 0.97 probability, top-k = 50 still allows 49 poor alternatives. If 200 words are all reasonable, top-k = 5 throws most of them away.\n\n**Why top-p adapts:** it follows the shape of the distribution. With a token at 0.97, top-p = 0.9 keeps only that token; with a flat distribution it keeps many. Its weak spot is a flat distribution full of mediocre options, where it can let in a lot of tail. Min-p, available in some open-source engines, handles that by keeping only tokens with at least a fraction of the top token's probability.\n\n**What I'd use:** with hosted APIs I mostly control temperature and leave top-p at its default, following the common advice not to tune both at once; not every API even exposes top-k. If I do use filters, top-p is the usual choice. I'd remember that the order of temperature and filters depends on the implementation, and compare settings on an eval set, one change at a time.",
       "checklist": [
         "Definitions of top-k and top-p; both cut the tail",
@@ -1351,6 +1566,13 @@
       "type": "scenario",
       "prompt": "Our summariser, running a small open-weight model at temperature 0, sometimes repeats the same sentence over and over until it hits the length limit. Why, and how do you fix it?",
       "context": "If asked: a 3B-parameter model, long meeting transcripts, summaries of up to 800 tokens, about 2% of outputs affected.",
+      "say": "At temperature zero, the model always picks its top token. Once a sentence is there, repeating it can become the most likely thing to say next, and there's no randomness to break out. Small models and long outputs make it worse. I'd look at the failing cases first, to see if they're very long or repetitive transcripts. Then I'd try one fix at a time: a mild repetition penalty, or a temperature around 0.2 or 0.3. If it's the long ones, I'd summarise in sections. I'd also add a check that spots repeated text and retries. To prove it, I'd measure how often it loops on the same transcripts, and make sure the summaries are still good.",
+      "must": [
+        0,
+        3,
+        4,
+        7
+      ],
       "answer": "**Why.** Temperature 0 is greedy decoding: the model always takes its top token. Once a sentence is in the context, repeating it often becomes the most likely continuation, and greedy decoding has no randomness to escape the loop. This degeneration is well known, it's worse with small models and long outputs, and it's what nucleus sampling was proposed to address.\n\n**Confirm.** Collect the affected cases and look for a pattern: very long transcripts, transcripts near the context limit, or repetitive input such as many similar lines.\n\n**Fixes, one at a time:**\n\n- A **repetition penalty** (called repetition, frequency or presence penalty depending on the engine), which lowers the scores of tokens already generated. Keep it mild; a strong one damages names and terms that genuinely repeat.\n- A **small non-zero temperature**, such as 0.2–0.3, perhaps with top-p, so the model can leave a loop.\n- **Shorter inputs:** summarise long transcripts in sections, then combine the section summaries.\n- A **stronger model**, if the budget allows.\n- **Detection as a guard:** check outputs for repeated n-grams and regenerate with different settings.\n\n**Prove it.** Measure the share of looping outputs on a fixed set of transcripts, including the 2% that failed, and check summary quality hasn't dropped.",
       "checklist": [
         "Greedy decoding has no randomness to escape loops",
@@ -1375,6 +1597,13 @@
       "type": "scenario",
       "prompt": "We set temperature to 0, but the same prompt still gives different outputs between runs. Is something broken?",
       "context": "If asked: a hosted LLM API, a classification-and-explanation prompt; the label differs in about 1 run in 20 and the wording differs more often.",
+      "say": "Probably not. Temperature zero means it takes the top token, but hosted APIs don't promise identical output. I'd check our side first: is the prompt exactly the same, with no timestamp in it, and is the model version pinned? If so, the likely cause is tiny rounding differences on the GPU, which change with whatever else is in the batch. When two tokens are nearly tied, that can flip the winner, and the rest of the answer follows. So I wouldn't test for exact text, and I'd cache answers that must stay the same. A label flipping 1 time in 20 suggests borderline inputs, so I'd tighten the label definitions and measure the pass rate over repeated runs.",
+      "must": [
+        0,
+        1,
+        4,
+        7
+      ],
       "answer": "Probably not broken. Temperature 0 means greedy decoding, but hosted APIs don't guarantee identical outputs.\n\n**Check our side first:** that the prompt really is byte-identical (no timestamp, request id or reordered context), the parameters are the same, and the model name is a pinned version rather than an alias that can be updated.\n\n**Why outputs still differ:**\n\n- **Floating-point addition isn't associative**, so the order of the GPU's parallel sums changes the last digits of the logits.\n- **That order depends on the batch.** The provider batches my request with other users' requests, and batch size and shape change how kernels split the work. So the same prompt gets slightly different logits depending on load.\n- **Near-ties flip.** Usually nothing changes, but when two tokens are almost tied, the winner can flip. Every later token then conditions on different text, so the answer diverges. Mixture-of-experts routing can also depend on the batch in some implementations, and replicas may run on different hardware.\n\n**What I'd do:**\n\n- Stop relying on exact output: no string-equality tests against live calls.\n- Validate the label against the allowed set and the output against a schema.\n- Cache the answer per input when the same question must always get the same answer.\n- Treat the 1-in-20 label flips as a signal that those inputs are borderline: improve the prompt or the label definitions, and measure a pass rate over repeated runs.",
       "checklist": [
         "Hosted APIs don't guarantee identical output at T = 0",
@@ -1399,6 +1628,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Since outputs aren't exactly repeatable, how do you write tests and evaluations for an LLM feature?",
+      "say": "I'd split it in two. For our own code, I'd mock the model with fixed responses, so parsing and retries are tested the normal way. For the model itself, I'd check properties on a test set, not exact wording: is the JSON valid, is the label allowed, are the key facts there? I'd run each case about five times and track the pass rate, because one run can hide a flaky case. Then I'd compare pass rates before and after a change.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "I separate code tests from model evaluation.\n\n**Code tests** (CI on every commit): mock the LLM call with fixed responses, so parsing, validation, retries and fallbacks are tested deterministically. No live model calls in unit tests.\n\n**Model evaluation** (a golden set, run on prompt or model changes):\n\n- **Check properties, not strings:** valid JSON against the schema, label in the allowed set, required facts present, citations pointing to real sources, or an LLM-as-judge score with a clear rubric.\n- **Run each case several times**, say 5, and report a **pass rate per case** and overall. A case that passes 3 out of 5 is borderline and worth fixing; a single run would hide it.\n- **Pin the model version** and log the parameters and full prompt with each result, so a run can be compared with an earlier one.\n- Compare the pass rate before and after a change, not one run against one run.\n\n**Where repeatability is a product requirement** (the same customer question must always get the same answer, or audit), I **cache the answer** keyed on the exact input and model version. A `seed` parameter, where offered, helps at non-zero temperature, but providers describe it as best-effort, not a guarantee, so I wouldn't rely on it.",
       "checklist": [
         "Mock the LLM in code tests",
@@ -1453,6 +1689,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "When would you choose a self-hosted open-weight model over a closed API model like a GPT-4o-class model?",
+      "say": "My default would be the closed API, because it's quicker to build with and the quality is usually best. I'd self-host if the data can't leave the client's environment, say for a bank or a hospital. Other good reasons are deep fine-tuning, or traffic that's high and steady enough for GPUs to be cheaper than paying per token. But then we own the servers, scaling, monitoring and upgrades, so I'd count that engineering time too.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "I'd default to a closed API for prototypes and most products: it's the fastest to build, needs no GPUs, and usually has the best quality.\n\nI'd choose open-weight when:\n\n- **Data can't leave the client's environment**, by contract or regulation (banks, hospitals, government).\n- **I need deep fine-tuning** or a model version that never changes under me.\n- **Traffic is high and steady**, so paying for GPUs beats paying per token.\n\nThe price is operations: I own GPUs, serving, scaling, monitoring and upgrades, and quality is often a step behind the best closed models. So I compare both on our own evaluation set, and count engineering time, not just token prices.",
       "checklist": [
         "Default: closed API for speed and quality",
@@ -1506,6 +1749,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Is the biggest model always the best choice for a production feature?",
+      "say": "No. A bigger model is usually better on hard tasks, but it's slower and costs more. Plenty of everyday work, like sorting tickets or pulling fields into JSON, runs fine on a smaller one. I'd build a test set from real inputs, use a strong model to see what good looks like, then try smaller ones and pick the smallest that clears the bar comfortably. If the traffic's mixed, I'd send only the hard requests to the big model.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "No. Within a model family, bigger usually means better answers on hard tasks, but also slower responses and higher cost per token, or more GPU memory if we host it. And size isn't everything: a newer small model can beat an older large one.\n\nMany production tasks, like ticket classification, routing or extracting fields into JSON, work well on a small or mid-sized model. So I build an evaluation set from real inputs, start with a strong model to see what good looks like, then try smaller ones and pick the smallest that meets the quality bar with margin. For mixed traffic I route: easy requests to a cheap model, hard ones to a bigger one.",
       "checklist": [
         "Bigger usually better quality but slower and dearer",
@@ -1558,6 +1808,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "How do you choose an LLM for a new client project?",
+      "say": "I'd begin with the constraints, not the model names. Can the data go to an outside API? That decides closed or self-hosted. How fast does it need to be, and what's the budget per request? Then what the task needs, like languages, images or tool calling. That usually leaves a few candidates. I'd test those on real examples from the client, compare quality, speed and cost, and take the smallest one that does the job comfortably.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "I start from constraints, not from model names:\n\n- **Data rules:** can data go to an external API, and in which region? That decides closed versus self-hosted open-weight.\n- **Latency and budget:** for example first token under a second and a cost ceiling per request.\n- **Task needs:** context length, languages, images, structured output, tool calling.\n\nThen I shortlist a few models that fit and test them on an evaluation set built from real client inputs, measuring quality, latency and cost per request. I pick the smallest model that meets the bar with margin, and re-run the same evaluation when new model versions come out.",
       "checklist": [
         "Constraints first: data, latency, budget",
@@ -1579,6 +1836,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a reasoning model, and how is it different from a normal chat model?",
+      "say": "It's a model trained to think before it answers. It writes out intermediate steps, checks itself, and then gives the final answer. A normal chat model answers straight away unless you ask it to go step by step. That helps with multi-step maths, planning or hard coding problems. The downside is that it's slower, and you typically pay for the thinking as output tokens even if you can't see them. For FAQs or simple extraction, it's usually not worth it.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "A reasoning model is trained to generate intermediate \"thinking\" tokens before its final answer: it works the problem step by step, checks itself, then answers. OpenAI's o-series and DeepSeek-R1 are examples.\n\nA normal model answers straight away unless you prompt it to think step by step. Reasoning models do this by default, at much greater length, because they're trained for it.\n\nThe thinking is generated like any output, so it adds latency and is typically billed as output tokens, even when hidden. It pays off on multi-step maths, logic, planning and hard code; for FAQ answers, classification or extraction it's usually slower and dearer for no gain.",
       "checklist": [
         "Generates thinking tokens before the answer",
@@ -1633,6 +1897,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Switching our FAQ bot to a reasoning model tripled latency and cost. Was it worth it?",
+      "say": "Probably not. FAQ answers are mostly repeating what's in the documents, so there isn't much to reason about. And the extra time and cost come from thinking tokens the model generates before it answers. But I'd check before switching back: run both models on the same FAQ test set and compare correctness, response time and cost. If the reasoning model only wins on a few hard questions, I'd send just those to it.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "Probably not, but I'd decide with numbers. FAQ answers mostly restate retrieved text, which needs little multi-step reasoning, and the thinking tokens are billed as output and generated before the answer, which explains the 3x.\n\nI'd run our FAQ evaluation set on both models and compare answer correctness, faithfulness, p95 latency and cost per request. If quality is about the same, I'd switch back. If the reasoning model clearly wins on a small set of hard questions, I'd route only those to it and keep the normal model for the rest, or try a lower reasoning-effort setting if the API offers one.",
       "checklist": [
         "FAQ work needs little multi-step reasoning",
@@ -1653,6 +1924,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a mixture-of-experts model?",
+      "say": "Instead of one feed-forward block in each layer, there are several, called experts, and a small router picks a few of them for each token. So the model is big in total, but only part of it runs at a time. Mixtral 8x7B, for example, has about 47 billion parameters but uses around 13 billion per token. You get a big model's capacity at a smaller model's compute. The catch is memory, because every expert still has to be loaded.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "In a mixture-of-experts (MoE) model, the feed-forward block in each transformer layer is replaced by several parallel feed-forward networks called experts, plus a small router. For each token the router picks the top-k experts, a small number such as 2, and only those run.\n\nSo there are two parameter counts. **Total** parameters are everything stored; **active** parameters are what one token uses. Mixtral 8x7B has 8 experts, uses 2 per token, and has about 47B total but about 13B active parameters.\n\nThe benefit is big-model capacity at roughly the compute per token of a smaller model. The catch is memory: all experts must be loaded, because any token can pick any expert.",
       "checklist": [
         "Experts replace the FFN block; router per token",
@@ -1706,6 +1984,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "How does a multimodal LLM read an image, and what should you watch out for?",
+      "say": "An image encoder cuts the picture into small patches and turns each one into a vector. In a common design, those get projected into the same space as the text tokens, so the model reads both together. Two things to watch. Images cost tokens, and higher resolution costs more, so I'd resize to what the task needs. And models struggle with tiny text, counting and exact positions. For invoices, I'd check the totals and send doubtful ones to a person.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "An image encoder, often a vision transformer, splits the image into small patches and turns each into a vector. In a common design, a projection layer maps those vectors into the language model's embedding space, and the model processes them together with the text tokens.\n\nTwo practical consequences. Images cost input tokens, and the count grows with resolution, so I resize to what the task needs. And there are well-known weak spots: tiny or dense text, counting many objects, precise positions, and sometimes describing things that aren't there.\n\nSo for invoices or ID documents I validate the output (formats, totals that must add up) and send doubtful cases to a human.",
       "checklist": [
         "Encoder splits image into patches, turns them into vectors",
@@ -1725,6 +2010,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a hallucination in an LLM, and why does it happen?",
+      "say": "It's when the model says something that sounds confident but is false, or isn't supported by the source you gave it, like inventing a refund policy. It happens because the model is trained to predict likely text, not to check facts. Rare facts are stored weakly, and training tends to reward giving an answer over saying \"I don't know\". RAG helps, but if search misses the right document, the model can still fill the gap from memory.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "A hallucination is output that sounds fluent and confident but is false, or isn't supported by the source the model was given, like an invented policy, API parameter or citation.\n\nIt happens because the model is trained to predict likely next tokens, so it learns what text usually looks like, not what is true, and nothing in it looks facts up. Rare facts are stored weakly, its knowledge stops at a cutoff date, and training rewards answering over saying \"I don't know\". In RAG it also happens when retrieval misses the right document and the model fills the gap from memory.",
       "checklist": [
         "Fluent, confident but false or unsupported",
@@ -1849,6 +2141,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the \"lost in the middle\" problem?",
+      "say": "Models tend to use the start and end of a long prompt better than the middle. A 2023 paper by Liu and others showed it by moving the document with the answer around: accuracy was best at the two ends and worst in the middle. Annoyingly, the model doesn't tell you it missed something. It just answers from another passage or from memory. Newer models often show it less, so I'd test it on our own system.",
+      "must": [
+        1,
+        3,
+        4
+      ],
       "answer": "Liu et al. (2023), in \"Lost in the Middle: How Language Models Use Long Contexts\", moved the document holding the answer through a long multi-document prompt. Accuracy against its position formed a U shape: best when the relevant text was at the start or end, worst in the middle, and more documents generally made it worse.\n\nIt matters for hallucination because the model doesn't say it missed the passage. It answers from a distractor or from memory, so a trace showing the right chunk in the prompt doesn't prove the model used it. The strength varies by model, and newer long-context models often show it less, so I measure it on my own system rather than assume.",
       "checklist": [
         "Liu et al., 2023",
@@ -1870,6 +2168,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why don't LLMs just say \"I don't know\" when they don't know?",
+      "say": "Mostly because they're trained to produce likely text, and a confident answer is a more likely reply to a question than \"I don't know\". Scoring makes it worse. If a wrong answer and \"I don't know\" both get zero, guessing wins, like an exam with no negative marking. The model also can't reliably tell which facts it knows well. So I'd design that into the prompt and code, and test it on questions our documents can't answer.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Three reasons stack up.\n\n**The objective.** Pre-training teaches the model to predict likely next tokens. A fluent, confident answer is a very likely continuation of a question; \"I don't know\" rarely is. Nothing in the model checks a fact against reality.\n\n**Rewarded guessing.** When training signals or benchmarks score answers just right or wrong, \"I don't know\" scores zero, the same as a wrong answer, so guessing is the winning strategy, like an exam with no negative marking. Kalai and colleagues at OpenAI made this argument in their 2025 paper \"Why Language Models Hallucinate\".\n\n**Helpfulness tuning.** Chat models are tuned to answer. A false-premise question (\"what's your 15-day refund policy?\") invites the model to go along with it.\n\nThe model also has no reliable sense of which facts it stored well: rare facts come out with the same confidence as common ones.\n\nSo in a product I don't expect the model to abstain on its own: abstaining has to be designed into the prompt, the output schema and the code, and measured on test questions the documents can't answer.",
       "checklist": [
         "Next-token objective favours confident continuations",
@@ -1893,6 +2198,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why do LLMs invent citations, case names or URLs, and how do you stop it?",
+      "say": "Citations have a very regular pattern, so the model can write one that looks perfect. But it isn't looking anything up, and an exact reference is just the kind of rare detail it remembers badly. So I'd never ask for sources from memory. I'd retrieve real documents, give each one an ID, and let the model cite only those IDs. Our code turns them into links and checks each one was sent. Then I'd check the source really supports the sentence.",
+      "must": [
+        0,
+        1,
+        2
+      ],
       "answer": "A citation has a very regular shape: author names, a year, a journal, a case name with \"v.\", a URL with a sensible path. The model has seen millions of them, so it can produce one that looks perfect. But it isn't looking anything up; it's generating a plausible string. A citation for a specific claim is exactly the kind of rare, precise fact models recall poorly.\n\nTo stop it:\n\n- **Never ask the model to produce references from memory.** Retrieve real sources first and give each one an id like [S1].\n- **The model cites ids only;** my code maps ids to titles, links and page numbers.\n- **Check in code:** every cited id was actually sent, and any quoted text is an exact substring of that source.\n- **Verify support:** an NLI model or LLM judge checks that the cited source really backs the sentence.\n- For legal or medical use, a **human reviews** before anything is relied on.\n\nThen I measure citation precision on a test set, the share of citations that exist and support their sentence.",
       "checklist": [
         "Citations are pattern-shaped and easy to imitate",
@@ -1917,6 +2228,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Does RAG solve hallucination? What hallucinations remain?",
+      "say": "It helps a lot, but it doesn't solve it. If retrieval misses the right chunk, the model can still fill in from memory. If the document is outdated, it'll faithfully repeat something wrong. And even with the right text, it can misread it or add things that aren't there. So for each failure, I'd ask whether the right chunk came back. If not, I'd fix retrieval. If it did, I'd fix generation, maybe with fewer chunks or a stricter prompt.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "RAG reduces hallucination a lot, because the model answers from current, specific text instead of memory, and citations make answers checkable. But it doesn't solve it. What remains:\n\n- **Retrieval misses:** the right chunk isn't retrieved and the model fills the gap from memory.\n- **Bad sources:** an outdated or wrong document is retrieved and faithfully repeated. That's grounded but wrong.\n- **Conflicting chunks:** two versions disagree and the model picks one or blends them.\n- **Ignoring the context:** the model prefers what it learned in training, or answers beyond what the context says (an extrinsic addition).\n- **Misreading the context:** it uses a distractor, misses a passage in the middle of a long prompt, or gets a calculation that combines two chunks wrong.\n- **Answering anyway** when nothing relevant was retrieved.\n\nSo I split every failure by stage: was the right chunk retrieved? If not, it's a retrieval fix; if yes, a generation fix (fewer chunks, strict prompt, verification). And I measure faithfulness and abstention, not just whether answers look good.",
       "checklist": [
         "Reduces but doesn't eliminate",
@@ -1942,6 +2260,12 @@
       "level": "L2",
       "type": "question",
       "prompt": "Can you use token logprobs to detect hallucinations?",
+      "say": "Only as a weak signal. A logprob tells you how likely the model thought a token was, not whether the statement is true. A common myth can score very high. It's also per token, while a claim is spread over many. Where I would use it is classification or extraction: if the label has low probability, send it to a person, with the threshold tuned on labelled data. For free text, I'd check the claims against the source instead.",
+      "must": [
+        2,
+        3,
+        5
+      ],
       "answer": "Only weakly, and it depends on the task.\n\nA logprob is the log of the probability the model gave to the token it produced; probability = e^logprob, so -0.105 means about 0.90. Some APIs return them; not all do.\n\n**Where they help:** classification and extraction. If the label token or a field value has low probability, I can route that case to review. Thresholds are tuned on labelled data, not assumed.\n\n**Where they mislead:** factual truth in free text.\n\n- They are **token-level**, while a claim spans many tokens, and most tokens in a sentence are easy, predictable words.\n- They measure how likely the text is, **not whether it's true**. A fluent, common-sounding falsehood can have high probability.\n- They are **not calibrated** for factual correctness: 0.9 doesn't mean right 90% of the time, especially after instruction tuning.\n\nSo for free-text answers I rely on grounding and a claim-level verification against the source, and treat logprobs as one extra signal at most.",
       "checklist": [
         "Logprob = log probability; e^logprob",
@@ -1964,6 +2288,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What is self-consistency, and how can it flag a hallucination?",
+      "say": "You ask the same question a few times with some randomness on, and see if the answers agree. If the model really knows it, they usually do. If you get three different founding years, it's probably guessing, so I'd look it up or send it to a person. The downsides are cost, since five samples cost about five times as much, and that it misses consistent mistakes. If the model learned the wrong fact, it'll be wrong every time.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "Self-consistency means asking the same question several times with sampling on (temperature above zero) and comparing the answers. For a question with one short answer, like a number, a date or a label, I take a majority vote; for free text I compare whether the key claims agree, often with an LLM judge or an NLI model.\n\nThe idea: when the model really knows something, samples tend to agree. When it's guessing, the samples scatter: three different founding years is a strong hint that none should be trusted. Low agreement can trigger an abstain, a retrieval step or human review.\n\nThe limits:\n\n- **Cost and latency:** five samples cost about five times as much. Running them in parallel saves time but not money.\n- **Consistent errors pass:** if the model learned a wrong fact, or retrieved an outdated document, all samples agree on the wrong answer.\n- **Free text is hard to compare.**\n\nSo I'd use it selectively, on high-value or uncertain requests, not on every call.",
       "checklist": [
         "Sample several answers at temperature above zero",
@@ -1986,6 +2317,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How does a claim-level verification step work for catching hallucinations?",
+      "say": "After the model answers, but before the user sees it, you break the answer into small statements and check each one against the source. The checker can be a model trained to say whether one text supports another, or another LLM acting as a judge. Anything unsupported gets removed or flagged, or we show a fallback. It adds a call and some delay, and the checker makes mistakes too, so I'd compare it with human labels before trusting it.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "It's a check after generation and before the user sees the answer.\n\n1. **Split the answer into claims**, short statements that can each be true or false, using a prompt or simply sentences.\n2. **Check each claim against the source** the model was given. Either an NLI (natural language inference) model classifies the pair as entailed, neutral or contradicted, or an LLM judge answers \"is this claim supported by this text, yes or no?\".\n3. **Act on the result.** Contradicted claims (intrinsic hallucinations) and unsupported ones (extrinsic) are removed, or the whole answer is replaced with the fallback, or flagged for review.\n\nThe share of supported claims is the faithfulness score, the same idea that evaluation tools use offline.\n\nTrade-offs: it adds a model call and latency, and the checker can be wrong, so I check its verdicts against human labels on a sample before trusting it. In production I might verify every answer on high-stakes routes and a sample elsewhere.",
       "checklist": [
         "Split answer into claims",
@@ -2009,6 +2347,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How would you check whether \"lost in the middle\" affects your own RAG system?",
+      "say": "I'd run a simple position test. Take around 100 questions where I know which chunk has the answer. Keep the other chunks the same and put the right chunk first, then in the middle, then last. Everything else stays fixed. If accuracy clearly drops in the middle, I'd send fewer chunks and put the best ones first. If it's flat, position isn't our problem. I'd use our real context size, because the effect depends on length and model.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "I'd run a position test.\n\n1. Take golden questions where I know which chunk holds the answer, say 100.\n2. For each, build the context with the same set of distractor chunks, and place the gold chunk first, in the middle, and last; with 10 chunks, positions 1, 5 and 10.\n3. Run every version with the prompt, model and temperature pinned, and score correctness and faithfulness.\n4. Compare accuracy by position, with the noise of 100 questions in mind.\n\nIf the middle clearly scores lower, I'd order chunks by rerank score with the best first, possibly the second-best last, and cut to fewer chunks. If accuracy is flat, this model handles my context length well and I'd look elsewhere for errors.\n\nI'd repeat the test with my real context size, because the effect depends on context length and on the model, and many newer models show it less, so I measure rather than assume.",
       "checklist": [
         "Golden questions with known gold chunk",
@@ -2032,6 +2377,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "The bot always answers, even when the context has no answer. The system prompt already says \"say I don't know if the answer isn't in the context\". What's going on?",
+      "say": "One line in a long prompt often isn't enough, because chat models are tuned to answer. Also, top-k search always returns something, so the model gets a chunk that looks close and runs with it. I'd take 30 to 50 questions we know the documents can't answer and read the traces. Is it using a near-miss chunk, answering from memory, or accepting a false assumption in the question? For near misses, I'd add a relevance cut-off and require a quote from the source. For memory answers, I'd add an \"answerable\" flag and a fallback in code. Then I'd check that it declines more on those questions, without answering fewer of the ones it should.",
+      "must": [
+        0,
+        1,
+        2,
+        6
+      ],
       "answer": "**1. Clarify and get evidence.** I'd run 30-50 real questions we know the documents can't answer and read the traces: what was retrieved, what the model wrote, and where each wrong answer came from.\n\n**2. Sort the failures.** I'd expect three groups, and their counts decide the fix:\n\n- **Answered from a near-miss chunk.** Top-k always returns k chunks, even when none is relevant. A chunk about refunds for annual plans looks close enough to a question about gift cards, so the model believes it has an answer.\n- **Answered from memory.** Nothing useful came back, and the model filled the gap with what refund policies usually say.\n- **Accepted a false premise.** \"What's the gift-card refund window?\" assumes one exists, and the model supplies one.\n\n**3. Why the prompt line didn't work.** Chat models are tuned to answer, and training rewards guessing over abstaining; one sentence buried in a long system prompt, far from the question, loses to that. It also had no exact fallback phrase, so abstentions couldn't be counted and nobody noticed the rate was near zero.\n\n**4. Fix by group.**\n\n- **Near-miss chunks:** a relevance gate on the reranker score, with the threshold tuned on labelled answerable and unanswerable questions, and a verbatim `quote` from the source required for every answer.\n- **Memory answers:** an `answerable` flag in the output schema, an exact fallback phrase restated next to the question, and a fallback path in code that hands over to support.\n- **False premises:** an instruction to check the premise against the sources and say plainly when the sources don't mention it.\n- **For all:** a claim-level support check after generation; unsupported answers become the fallback.\n\n**5. Prove it.** The same golden set, with answerable and unanswerable questions, before and after, one change at a time: abstention on unanswerable questions should rise sharply, and the answer rate on answerable ones must not drop. Then I'd monitor the fallback rate in production; a sudden change means retrieval or content drifted.",
       "checklist": [
         "Reproduce on known-unanswerable questions; read traces",
@@ -2058,6 +2410,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "After your abstention fix, hallucinations dropped but users now complain the bot says \"I couldn't find this\" for questions the documents do answer. What do you do?",
+      "say": "That's the usual trade-off: we cut false answers, but now it refuses too much. First I'd measure both sides, how often it answers when it should and how often it declines when it should. Then I'd look at about 50 wrong refusals and sort them. If the right chunk never came back, that's a retrieval fix. If it came back but got blocked, the threshold's too strict, so I'd retune it on labelled examples. If the model had it and still refused, I'd loosen the prompt and allow partial answers. Where to set the balance is a business call, since a legal bot should refuse more than a shopping one. After that I'd track both rates in production.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "This is the expected trade-off: tightening abstention moves errors from false answers to over-refusal. The goal is the best balance, measured, not zero hallucinations at any price.\n\n**1. Measure both sides.** On the golden set I'd report the answer rate on answerable questions next to the abstention rate on unanswerable ones, before and after the fix, so I can see how much answer rate we lost.\n\n**2. Sort the wrong refusals.** I'd sample 50 of them from production and label each:\n\n- **Right chunk not retrieved:** a retrieval problem the gate only exposed. Fix with hybrid search, query rewriting or better chunking, tracked by recall@k.\n- **Retrieved but below the threshold:** the gate is too strict. Re-tune it on labelled data, picking the threshold where answer rate and abstention balance for this product.\n- **Retrieved, passed the gate, but the model refused:** the prompt is too strict, or the answer needs a small inference, like combining two chunks. Allow partial answers and short reasoning across sources.\n- **Ambiguous question:** ask a clarifying question instead of refusing.\n\n**3. Make refusals useful.** A partial answer with what we do know, plus a next step (contact support, a link), is better than a bare refusal.\n\n**4. Decide with the business.** For a medical or legal bot, more refusals are acceptable; for a shopping FAQ, a slightly higher wrong-answer risk may be. I'd present both rates and let the owner pick the operating point, then track both in production along with thumbs-down on refusals.",
       "checklist": [
         "Abstention vs over-refusal trade-off",
@@ -2082,6 +2441,13 @@
       "type": "scenario",
       "prompt": "A customer posted a screenshot: our support chatbot promised a \"15-day no-questions-asked refund\". We have no such policy. You're on call. What happened and what do you do?",
       "context": "If asked: the bot is a chat model with a long system prompt describing the company and its products. It has no retrieval or tools. Temperature is 0.7. The customer's message was \"I need to use your 15-day no-questions refund\".",
+      "say": "First I'd contain it: get a person to reply to the customer, let the business decide whether to honour it, and search the logs for others who were told the same. Then I'd replay the conversation. If the bot has no policy text to look at, I'd suspect the customer mentioned a 15-day refund and it just went along with it. The fix is to give it the approved policies and make it cite them. If a policy isn't there, it should say it can't confirm and hand over to an agent. Before release, I'd test it with real policy questions and made-up ones, like a \"free lifetime warranty\", and keep sampling policy chats afterwards.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "**1. Contain first.** I'd tell the support lead so a human answers the customer, and the business decides whether to honour the promise; that's their call, not mine. Then I'd search the conversation logs for \"refund\" answers in the last few weeks to see how many other customers got invented terms.\n\n**2. Reproduce.** I'd replay the exact logged conversation, same prompt and model version, several times at the production temperature of 0.7 and at 0.\n\n**3. Root cause.** Most likely three things together:\n\n- **No grounding.** The bot has no retrieval or policy text, so refund terms come from the model's general knowledge of what refund policies usually say.\n- **False premise.** The customer asserted the policy exists. Chat models are tuned to be helpful and tend to accept the premise instead of contradicting it.\n- **No permission to abstain** and no handover path, so answering was the only option. Temperature 0.7 adds variation on top.\n\n**4. Fix.**\n\n- **Ground policy answers.** Put the approved refund, shipping and warranty texts in a small retrieval index or directly in the prompt, and require a citation for any policy claim.\n- **Rule and abstain path:** \"Only state policies that appear in the sources. If the customer mentions a policy that isn't there, say you can't confirm it and hand over to an agent.\" The handover is code: a ticket or live-agent transfer.\n- **Lower temperature** for this bot.\n- **Verification on policy topics:** a support check that every policy claim matches the approved text; unsupported answers are replaced with the handover.\n\n**5. Prove it and prevent recurrence.** A test set of real policy questions plus false-premise ones (\"your 15-day refund\", \"your free lifetime warranty\"), checked before release: the bot must quote the real policy or refuse to confirm. In production I'd sample conversations on policy topics for a faithfulness check and alert on unsupported policy claims.",
       "checklist": [
         "Contain: escalate, check exposure in logs",
@@ -2104,6 +2470,12 @@
       "level": "L3",
       "type": "question",
       "prompt": "You're building contract summarisation for a legal team. There's no retrieval: each contract is in the prompt. How do you reduce hallucination and prove it?",
+      "say": "I'd make every statement traceable to a clause. Instead of free text, I'd use fixed fields like parties, term and liability cap, each with the clause number and a short exact quote. If something's missing, the model says \"not stated\". Code checks the quote is really in the contract, and a model checks it supports the value. To prove it, I'd have a lawyer label 30 to 50 real contracts and measure accuracy. Lawyers would still review the summaries.",
+      "must": [
+        1,
+        2,
+        3
+      ],
       "answer": "**1. Define the failure.** In a summary, an **intrinsic** hallucination contradicts the contract (wrong notice period, wrong party), and an **extrinsic** one adds terms the contract doesn't contain. For a legal team both are serious, so the target is that every statement in the summary is traceable to a clause.\n\n**2. Shape the output so it can be checked.** Not free prose: a structured summary with fixed fields (parties, term, renewal, termination, liability cap, governing law), and for each field the value, the clause number and a short verbatim quote. A field that isn't in the contract must be \"not stated\", which is explicitly allowed.\n\n**3. Checks in code and with a model.**\n\n- The quote must be an exact substring of the contract (after normalising whitespace), and the clause number must exist. Free, and it catches invented text.\n- A claim-level verification: an NLI model or an LLM judge checks that each quoted clause supports the stated value. Unsupported fields are flagged, not silently shown.\n- Low temperature for consistent output.\n\n**4. Long contracts.** A 100-page contract in one prompt risks information in the middle being used less reliably. I'd split by section, extract per section, and merge, or at least test accuracy by where the clause sits in the document.\n\n**5. Prove it.**\n\n- A test set of 30-50 real contracts with fields labelled by a lawyer, including contracts where some fields are absent.\n- Metrics: faithfulness (share of summary statements supported by the contract), accuracy on critical fields, and a \"not stated\" check on absent fields, which catches invented terms.\n- The judge is checked against the lawyer's labels before I trust it at scale.\n- Same set before and after each change, one change at a time.\n\n**6. Keep a human in the loop.** Lawyers review the summaries, with the quotes making review fast; every error they find goes into the test set.",
       "checklist": [
         "Intrinsic and extrinsic errors defined for summaries",
@@ -2130,6 +2502,13 @@
       "type": "scenario",
       "prompt": "To skip RAG, a teammate put a 200-page policy manual into a long-context prompt. Answers about the first and last chapters are fine, but questions about the middle chapters are often wrong. Investigate and fix.",
       "context": "If asked: the manual is about 120,000 tokens. Every question sends the whole manual. The model's context window fits it. Chapters 1-2 and 14-15 score well; chapters 6-10 score worst.",
+      "say": "It looks like \"lost in the middle\", where models use the start and end of a long prompt better than the middle. But I'd rule out simple causes first: is the whole manual reaching the model, and did those chapters parse cleanly? Then I'd move chapter 8 to the front and rerun its failing questions. If they improve, it's position. If not, it's the chapter's text. For the fix, I'd stop sending 120,000 tokens every time, which is slow and expensive anyway. I'd split the manual by section, retrieve the few that matter and put the best first. Then I'd score questions from every chapter before and after, and I'd want accuracy to be even across them.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "**1. Clarify and rule out the boring causes.** Is the whole manual really reaching the model, or is something truncating it? Did the PDF parse cleanly for chapters 6-10, or are tables and headings garbled there? I'd check the token count of the prompt and read the parsed text of a failing chapter.\n\n**2. Test the hypothesis.** The pattern (start and end fine, middle bad) matches \"lost in the middle\": Liu et al. (2023) found accuracy is U-shaped against position in a long context, and the strength varies by model. To confirm it rather than assume it, I'd take 20 failing questions about chapter 8 and rebuild the prompt with chapter 8 moved to the start. If accuracy follows the chapter's position, it's position; if chapter 8 still fails at the start, the problem is the content of chapter 8 (parsing, ambiguous wording).\n\n**3. Note the other costs.** Every question pays for about 120,000 input tokens, and prefill time grows with input length, so time to first token is slow. That alone argues against this design at volume.\n\n**4. Fix.**\n\n- **Retrieve instead of stuffing.** Chunk the manual by section with chapter and heading metadata, retrieve and rerank, and send the top few sections, best first. The answer now sits at the start of a short context.\n- If they insist on long context (for example, a few questions that need the whole manual), put the manual first and the question after it, and use **quote then answer**: the model first quotes the relevant passage, then answers from it.\n- Require citations to section numbers, and a fallback when the manual doesn't cover the question.\n\n**5. Prove it.** A golden set with questions spread across all 15 chapters, scored per chapter, before and after. Success is flat accuracy across chapters, plus lower input tokens and time to first token per question.",
       "checklist": [
         "Error pattern matches lost in the middle",

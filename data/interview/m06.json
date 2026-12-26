@@ -7,6 +7,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between the system prompt and the user prompt?",
+      "say": "The system prompt is mine, as the developer. It holds what stays the same on every request: the role, the rules, the output format. The user prompt is what changes each time, so the question plus any data like retrieved chunks. Rules go in the system prompt because models are generally trained to give it priority over the user's text. It also means I've got one fixed piece of text I can version and cache.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "The **system prompt** is written by me, the developer. It holds the instructions that stay the same for every request: the assistant's role, the rules, the tone, the output format and what to do when it can't answer. The **user message** carries what changes per request: the user's question and per-request data such as retrieved chunks or an uploaded document.\n\nModels are generally trained to give system instructions priority over conflicting user text, so rules belong in the system prompt. Keeping it fixed also means it's one artefact I can version and test, and a static prefix lets prompt caching help.\n\nThe **assistant** role holds the model's earlier replies, which I resend as history because the API is stateless.",
       "checklist": [
         "System: developer's stable instructions (role, rules, format)",
@@ -94,6 +101,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between zero-shot and few-shot prompting, and when would you use few-shot?",
+      "say": "Zero-shot means you only give the model instructions. Few-shot means you also show it a few examples of input and expected output, and it follows the pattern. I'd start with zero-shot and add examples only when my evals show a gap. They help when something's hard to put into words, like a particular style, or where \"complaint\" ends and \"feedback\" begins. The downside is you pay for those example tokens on every call.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**Zero-shot** gives the model only instructions. **Few-shot** also includes a few worked examples of input and expected output, and the model follows the pattern in context; its weights don't change.\n\nI start zero-shot with clear instructions and move to few-shot when the eval set shows a gap that instructions don't close:\n\n- a format or style that is hard to describe in words;\n- label boundaries, such as where \"complaint\" ends and \"feedback\" begins;\n- edge cases, such as what to output when nothing applies.\n\nThe cost is that examples are input tokens on every call. If the only problem is output format, structured outputs are usually more reliable than examples.",
       "checklist": [
         "Zero-shot: instructions only",
@@ -178,6 +192,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is chain-of-thought prompting, and why does it help?",
+      "say": "You ask the model to write out its reasoning before it gives the final answer. It helps because the model only does a fixed amount of computation per token, so jumping straight to the answer on a multi-step problem is hard. Writing the steps down works like scratch paper: later tokens can read the earlier results. It's great for arithmetic or applying several rules, but you pay for it in extra tokens and latency.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "Chain-of-thought prompting asks the model to write out its intermediate reasoning steps before the final answer, either with an instruction like \"Let's think step by step\" or with few-shot examples that show worked steps.\n\nIt helps on multi-step problems. The model produces each token with one forward pass, a bounded amount of computation, so answering a multi-step problem in one token is hard. Writing the steps gives it more tokens to work with, and each later token can read the intermediate results already written, like scratch paper.\n\nSo it helps most on arithmetic, applying several rules in order, combining facts from different passages and planning. The cost is more output tokens, which means more latency and cost.",
       "checklist": [
         "Model writes reasoning steps before the answer",
@@ -231,6 +252,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is a prompt template, and why keep prompts out of f-strings scattered through the code?",
+      "say": "It's the prompt text with named placeholders, like question and chunks, kept in its own file and filled in when a request comes in. If prompts are scattered around in f-strings, nobody can see the whole thing without piecing it together from several functions. With a file, a reviewer reads it in one place, a wording change shows up as its own diff, and I can render it with sample values and test it on its own.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "A prompt template is the prompt text with named placeholders, such as `{{ question }}` and `{{ chunks }}`, stored as its own file in the repository and filled in at request time.\n\nKeeping prompts out of inline f-strings means:\n\n- **The full prompt is in one place,** so reviewers can read it, not reassemble it from several functions.\n- **Changes are visible:** a wording change is its own diff, and it can be versioned and logged with each request.\n- **It can be tested on its own:** render it with sample values, check it, run the eval set on it.\n- **It's reusable** across services and in evaluation scripts.\n\nAn f-string is evaluated where it's written, so it can't be loaded from a file; templates use `str.format`, `string.Template` or Jinja2.",
       "checklist": [
         "Prompt text with named placeholders, stored as a file",
@@ -315,6 +343,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What does \"treat prompts as code\" mean in practice?",
+      "say": "One changed sentence in a prompt can change thousands of answers, so I'd give it the same discipline as code. The prompt lives in git and changes go through review. Each version has an id, and every request logs which version it used, so I can trace a bad answer back. Before a change ships, the eval set has to run, and if something goes wrong I can switch back to the previous version.",
+      "must": [
+        0,
+        1,
+        4,
+        5
+      ],
       "answer": "A prompt is part of the application's logic: one changed sentence can change thousands of answers. So it gets the same discipline as code:\n\n- **Stored in git** as template files, changed through pull requests with review.\n- **Versioned:** each prompt has an id and a version, plus a hash of its text that changes whenever the text does.\n- **Changelog:** what changed, why, and the eval results before and after.\n- **Logged:** every request records the prompt version and model, so any answer can be traced back.\n- **Tested before release:** the eval set runs on every prompt change.\n- **Rolled out and back like code:** gradual rollout, and rollback by switching to the previous version.",
       "checklist": [
         "Prompt change is a behaviour change",
@@ -401,6 +436,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "A teammate wants to put an internal discount code and the rule \"only give it to premium users\" in the system prompt. Is that safe?",
+      "say": "No, I wouldn't do that. The model usually follows the system prompt, but it's not a security boundary. Users can sometimes get it to reveal the prompt, or just talk it into believing they're premium. I'd check the user's plan in our own code, against the database, and only bring in the discount code if they're entitled. That way, for everyone else, the code is never in the prompt at all, so there's nothing to leak.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "No. The system prompt is instructions the model **usually** follows, not a security boundary.\n\n- **It can leak.** Users can sometimes get a model to reveal its system prompt or ignore it with crafted messages. Anything in it should be treated as potentially visible to users, so no secrets, keys or other customers' data go there.\n- **It can be overridden.** \"Only give it to premium users\" is a request to the model, not an enforced check. A user who claims to be premium, or argues persuasively, might get the code.\n- **Enforce in code.** The application knows the user's plan from its own database. I'd check the plan in code and only then fetch the code, either inserting it into that user's request or having a tool return it after a server-side check. A user who isn't entitled never has the code anywhere in their prompt.\n\nThe system prompt is still the right place for behaviour rules like tone and format. Prompt injection, where text in documents or user input tries to override instructions, is the wider version of this problem.",
       "checklist": [
         "System prompt is not a security boundary",
@@ -420,6 +462,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Our support bot's system prompt has grown to about 3,000 words. It mostly works, but it keeps ignoring one rule: \"always end with a link to the help centre\". How do you fix it?",
+      "say": "First I'd check how often the link is missing and on which answers. My guess is long ones, where that rule is one line buried mid-prompt with big documents after it. I'd also look for a rule that contradicts it, like \"don't include URLs\". Then I'd restructure the prompt into clear sections and repeat the rule at the very end. But honestly, since the link is fixed text, I'd rather have our code append it to every answer and not depend on the model. To prove it, I'd add eval cases for the link, compare the miss rate before and after, and run the full set in case the restructuring weakened something else.",
+      "must": [
+        0,
+        1,
+        5,
+        6
+      ],
       "answer": "**Clarify.** How often is the link missing, and on what kind of answer? Long answers with many documents in the prompt are a typical pattern.\n\n**Find the cause.** I'd read the prompt looking for:\n\n- **Placement.** If the rule is one line in the middle of 3,000 words, followed by long retrieved documents, it's easy to miss; models use content in the middle of long prompts less reliably.\n- **Contradictions.** Another rule such as \"keep answers to two sentences\" or \"don't include URLs\" may conflict with it. Prompts that grow by patching collect these.\n- **Vagueness.** Which link? If the URL isn't given, the model may skip it.\n\n**Fix.**\n\n1. Restructure the system prompt into sections with headings and numbered rules, the important rules near the top, and remove contradictions.\n2. Restate the rule at the end of the prompt, after the documents, close to where the model starts writing.\n3. Better still, take it out of the model's hands: the link is fixed text, so my code can append it to every answer. Rules that code can enforce shouldn't depend on the model.\n\n**Prove it.** Add eval cases that check for the link, measure the miss rate before and after, and run the full eval set to make sure the restructuring didn't weaken other rules.",
       "checklist": [
         "Measure how often and on which answers",
@@ -442,6 +491,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "In our chat assistant, the cost and latency of each reply keep growing the longer a conversation runs. Why, and what would you do?",
+      "say": "It's because the API is stateless. Every turn, we resend the system prompt plus the whole conversation, so the input keeps growing and we're paying for the old messages again each time. I'd keep the last few turns as they are and summarise the older ones once we pass a token limit. I'd also trim bulky stuff like old tool results. Then I'd test some long conversations, to make sure it still remembers what it needs to.",
+      "must": [
+        0,
+        3,
+        4,
+        7
+      ],
       "answer": "The chat API is stateless, so on every turn we resend the system prompt and the whole history. Input tokens grow with every turn.\n\nRough numbers, assuming a 500-token system prompt, 50-token user messages and 150-token replies (200 tokens per exchange):\n\n```text\nTurn n input   = 500 + (n - 1) x 200 + 50\nTurn 20 input  = 500 + 19 x 200 + 50 = 4,350 tokens\n20 turns total = 20 x 550 + 200 x (0 + 1 + ... + 19) = 11,000 + 38,000 = 49,000 input tokens\n```\n\nTotal input grows roughly with the square of the number of turns, and the prompt also takes longer to process before the first token. Eventually it hits the context window.\n\nWhat I'd do:\n\n- **Keep a window** of the last few turns plus the system prompt.\n- **Summarise older turns** into a short running summary when the history passes a token threshold.\n- **Shorten bulky content** in history, such as long tool results or retrieved chunks from earlier turns, which often don't need resending in full.\n- **Keep the prefix stable** for prompt caching: system prompt first, history appended rather than rewritten, and trimming done at a threshold rather than every turn, since each trim changes the prefix.\n\nThen I'd check on multi-turn eval conversations that answers that depend on earlier turns still work.",
       "checklist": [
         "API is stateless: full history resent every turn",
@@ -465,6 +521,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you choose the examples for a few-shot prompt?",
+      "say": "I want examples that look like real traffic, so typos and messy tickets, not just clean textbook cases. I'd include the hard ones too: near-misses between labels, and a case where the right answer is \"none of these\", because the model rarely says that if it's never seen it. I'd keep the labels balanced and mix up the order. And they can't come from the eval set. Then I'd measure, and keep the smallest set that works.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "I pick them for what they teach, and check them with the eval set.\n\n- **Representative:** taken from or modelled on real inputs, including messy ones like typos, mixed languages and long rambling tickets, not only clean textbook cases.\n- **Diverse:** different lengths, phrasings and sub-types, so the model learns the task, not one surface pattern.\n- **Hard and negative cases:** near-misses between labels and the \"none of these\" or \"not found\" case. If no example shows it, the model rarely produces it.\n- **Balanced and shuffled:** roughly equal labels and a varied order, because a majority label or the last example's label pulls predictions.\n- **Correct and consistent:** a wrong label teaches the wrong thing, and every example must match the output format exactly.\n- **Not from the eval set,** or eval scores are inflated.\n\nThen I measure: compare with zero-shot and with different example sets, and keep the smallest set that gets the quality, since every example costs tokens on every call.",
       "checklist": [
         "Representative of real, messy inputs",
@@ -489,6 +552,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Our invoice extractor uses three few-shot examples. Sometimes the output contains a vendor name and GST number that appear in one of the examples, not in the invoice. What's going on and how do you fix it?",
+      "say": "It sounds like the model is copying from the examples when the invoice doesn't have that information, say there's no GST number or the header's blurry. I'd check that by looking at the bad cases against the source invoices, and searching all our outputs for values from the examples. For the fix, I'd tell it to return null when a field is missing, and add an example that shows exactly that. I'd also make the example values obviously fake and different from each other, and have the code flag any output that matches one. Then I'd put these invoices in the eval set and compare how often it copies, before and after.",
+      "must": [
+        0,
+        1,
+        2,
+        6
+      ],
       "answer": "**What's happening.** The model is copying example content instead of only following the pattern. It happens mostly when the real input lacks the information, for example a blurry header or an invoice with no GST number: the model fills the gap from the closest text it has, which is the example.\n\n**Confirm.** I'd pull the bad outputs and check whether the invoice really lacks those fields, and search all outputs for strings that appear in the examples.\n\n**Fix.**\n\n- Tell the model what to output when a field is missing, such as `null`, and add an example of an invoice with a missing GST number showing `null`.\n- Make example values obviously illustrative and different across examples, so nothing looks like part of the template.\n- State it: \"The examples show the format only. Never copy names, numbers or other values from them.\"\n- If only the format matters, use a JSON schema with structured outputs and drop the filled-in examples.\n- Add a check in code: flag any output field that exactly matches an example value.\n\n**Prove it.** Add the failing invoices plus invoices with missing fields to the eval set, and measure the copy rate and field accuracy before and after.",
       "checklist": [
         "Model copies example values when input lacks them",
@@ -510,6 +580,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What is dynamic few-shot prompting, and when is it worth it?",
+      "say": "Instead of hard-coding the same examples, you keep a pool of labelled ones and pull in the few most similar to the current input. It's basically a small RAG step over examples. I'd use it when there are lots of sub-types, like routing tickets across 40 categories, where no fixed handful covers everything. But it adds an embedding call and a search, and someone has to keep the pool clean. So I'd compare it with a good fixed set first.",
+      "must": [
+        0,
+        1,
+        2,
+        6
+      ],
       "answer": "Instead of a fixed set of examples, I keep a **pool** of labelled examples, embed them, and at request time retrieve the few most similar to the current input and put those in the prompt. It's a small RAG step over examples.\n\n**When it's worth it:** the task has many sub-types that no fixed handful of examples covers, such as ticket routing across 40 categories or extraction from many document layouts. The model then sees examples close to the input it's working on.\n\n**Costs:**\n\n- an embedding call and a vector search per request, adding latency;\n- a pool to curate: wrong labels in it now reach production prompts;\n- examples change per request, so they sit after the static prefix and don't benefit from prompt caching;\n- the pool must not contain eval set items, or scores are inflated.\n\nI'd compare it against a good fixed set on the eval set; if fixed examples are as good, they're simpler and cheaper.",
       "checklist": [
         "Pool of labelled examples, retrieve most similar per request",
@@ -532,6 +609,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your classification prompt now has 40 examples, costs a lot on every call, and is still inconsistent. What would you consider next?",
+      "say": "At 40 examples, I don't think adding more is the answer. I'd check the cheap things first: are the label definitions clear, are the examples correct, and would a few similar examples picked per request do better? If that's not enough, I'd look at fine-tuning. That moves the pattern into the model's weights, so we stop paying for examples on every call. It needs a good labelled dataset though, and it'd have to beat the current prompt on the same eval set.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "That's the point where in-context examples stop paying off.\n\nFirst I'd check cheaper fixes: are the instructions clear about label definitions, are the examples correct and balanced, would a schema fix format problems, and would dynamic few-shot (a handful of similar examples per request) do better than 40 fixed ones?\n\nIf not, I'd consider **fine-tuning**. Fine-tuning moves the pattern into the model's weights, so I stop paying for 40 examples in every prompt, and a narrow, high-volume task like classification is a good fit for it.\n\nThe trade-offs: I need a good labelled training set, usually far larger than a prompt's examples, training runs, a model to host or a provider's fine-tuning service, and retraining when labels change. And I'd measure it: the fine-tuned model has to beat the prompted one on the same eval set, at an acceptable cost, before I switch.",
       "checklist": [
         "Examples cost tokens every call",
@@ -552,6 +636,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "When would you NOT use chain-of-thought prompting?",
+      "say": "When the extra tokens don't buy me anything. Extraction, classification or a simple lookup has no real steps to work through, so I'd skip it there. Same for anything where speed matters, like autocomplete or a voice reply, because the user is waiting while it writes out its reasoning. And reasoning models already think internally, so telling them to go step by step adds little. If I'm not sure, I'd run the evals with and without it and compare accuracy, latency and cost.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "CoT costs output tokens, which are generated one at a time, so it adds latency and cost. I'd skip it when that buys nothing:\n\n- **Simple tasks** such as extraction, classification, routing, lookups and short rewrites. There are no steps to reason through, and the model can even talk itself out of an obvious answer.\n- **Latency-critical paths**, like autocomplete or a real-time voice reply. For example, 300 reasoning tokens plus a 20-token answer is 320 output tokens instead of 20, 16 times as many; at an assumed 50 tokens per second that's 6.4 seconds instead of 0.4.\n- **Reasoning models**, which already generate thinking internally. Adding \"think step by step\" adds little, and some providers advise against it; I keep their prompts direct.\n- **High-volume cheap endpoints** where the quality gain doesn't justify multiplying output tokens.\n\nIn every case I'd decide on the eval set: run with and without CoT and compare accuracy, latency and cost per request.",
       "checklist": [
         "Costs output tokens: latency and cost",
@@ -573,6 +664,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You want the model to reason step by step, but your code needs only the final answer. How do you structure the output?",
+      "say": "I'd ask for two separate parts, say a reasoning field and an answer field, and my code only reads the answer. If the answer part is missing, I treat that as a failure and retry or flag it. The order matters: reasoning has to come first. The model writes left to right, so if the answer comes first, it's already decided, and the reasoning is just a justification afterwards. I'd log the reasoning for debugging but usually not show it to users.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "I ask for the reasoning and the answer in separate, labelled parts, and parse only the answer.\n\n- **Tags:** \"Think through the problem inside `<reasoning>` tags, then give only the final answer inside `<answer>` tags.\" My code extracts the `<answer>` block, and if it's missing, treats the response as a failure to retry or flag.\n- **JSON:** an object with a `reasoning` field and an `answer` field, ideally enforced with a schema.\n\n**Order matters.** The reasoning must come **before** the answer. The model generates left to right, so if `answer` comes first it is decided before any reasoning exists, and the reasoning becomes an after-the-fact justification that doesn't help accuracy. With a JSON schema I list `reasoning` first and check that the provider keeps the field order.\n\nI log the reasoning for debugging but usually don't show it to end users: it can be long and can contain wrong intermediate steps.",
       "checklist": [
         "Separate labelled reasoning and answer parts",
@@ -595,6 +693,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "A client wants to show the model's chain-of-thought to auditors as the explanation for each decision it makes. What do you tell them?",
+      "say": "I'd advise against it. The reasoning reads like an explanation, but it isn't guaranteed to be how the model actually decided. Research has shown a hint in the prompt can sway the answer and the model never mentions it. So an auditor could be misled. What I'd offer instead is a log of the exact inputs, plus the prompt and model version, and citations that we check against the source. For high-stakes decisions, I'd have a person review them.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "I'd advise against presenting it as the explanation.\n\n- **It isn't guaranteed to be faithful.** The written reasoning reads like an account of how the model decided, but research has shown models can be influenced by things in the prompt, such as a hint pointing at an answer, and then write reasoning that never mentions them. A sound-looking chain can end in a wrong answer, and a flawed one in a right answer.\n- **So it can mislead an auditor,** who would reasonably take it as the real basis for the decision.\n\nWhat I'd offer instead:\n\n- **Traceable inputs:** log the exact documents, rules and fields the decision used, with the prompt and model version, so an auditor can check the decision against its sources.\n- **Citations:** ask the model to cite the clauses or fields it relied on, and verify in code that those citations exist in the input.\n- **Measured accuracy:** evaluate the final decisions against human-labelled cases and report that.\n- **Human review** for high-stakes decisions.\n\nThe reasoning is still useful internally as a debugging aid, to see where a misunderstanding started.",
       "checklist": [
         "Stated reasoning not guaranteed faithful",
@@ -617,6 +722,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you insert user-supplied text into a prompt template safely?",
+      "say": "First, I only pass it in as a variable. I never build the template itself out of user text, because with something like Jinja the user could end up running template code. Then I wrap it in labelled tags and tell the model that what's inside is data, not instructions. I'd escape my closing tag if it appears in their text, and cap the length. That lowers the risk, but it doesn't fully stop prompt injection, so real limits have to sit outside the prompt.",
+      "must": [
+        0,
+        1,
+        2,
+        6
+      ],
       "answer": "Several things, because user text can break the prompt in different ways.\n\n- **Only as a variable value.** User text is passed to `render()` as data, never concatenated into the template source. Jinja2 executes template syntax, so a template built from user text lets the user run template code: server-side template injection.\n- **Delimit it.** Put it inside a labelled block such as `<user_message>…</user_message>`, and tell the model that text inside is data, not instructions.\n- **Escape the delimiter.** If the text can contain my closing tag, for example a document containing `</user_message>`, I strip or escape it so the text can't close its own block early and appear to be my instructions.\n- **Bound its size.** Truncate or reject inputs over a token limit, so one huge paste can't push the prompt past the context window or drown the instructions.\n- **Place it after the static part** of the prompt, which also keeps the prefix cacheable.\n\nNone of this makes prompt injection impossible; it reduces confusion between data and instructions. Real protection, such as limiting what the model's tools can do, sits outside the prompt.",
       "checklist": [
         "Pass as variable, never as template source",
@@ -639,6 +751,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you test prompt templates?",
+      "say": "I start with the cheap checks. A unit test renders each template with sample values and fails if a variable is missing. Another renders it with the biggest inputs we expect and counts tokens, so I know it fits. I also keep a snapshot of the rendered prompt, so even an accidental wording change shows up in review. None of those need a model call. But a prompt can render fine and still behave differently, so any text change also runs the eval set.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "In layers, from cheap to expensive.\n\n- **Render tests.** A unit test renders every template with sample values. With Jinja2 I use `StrictUndefined`, so a missing or misspelt variable fails the test instead of leaving a hole in the prompt. I also check that no placeholder syntax is left in the output.\n- **Budget checks.** Render with the largest expected inputs and count tokens, to make sure the prompt fits the context window with room left for the answer.\n- **Snapshot tests.** Store the rendered prompt for a fixed input and fail when it changes. Every wording change then shows up as a visible diff in code review, including accidental ones such as a whitespace change from a template refactor.\n- **Edge-case renders.** Empty chunk list, very long input, input containing my delimiter tags: check the template handles each as intended.\n- **Behaviour tests.** A prompt that renders correctly can still behave differently, so any change to the template text runs the eval set before it ships.\n\nThe first three run in milliseconds in CI with no model call; the eval run costs tokens, so it runs when prompt files change.",
       "checklist": [
         "Render tests with sample values",
@@ -660,6 +779,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you version and roll out a prompt change in production?",
+      "say": "The prompt sits in git with a version, and I version it together with the model and settings like temperature, since those shape the output too. Before release, I compare the new version with the current one on the eval set, and look at what got worse, not just the average. Then I'd send it a small share of traffic through a config flag and watch the metrics per version. If it goes badly, I flip the flag back, no deploy needed.",
+      "must": [
+        1,
+        3,
+        4,
+        6
+      ],
       "answer": "**Versioning.** The prompt lives in git as a template, with an id and a version. I version it together with its settings, because they shape the output too: model snapshot, temperature, max tokens and output schema. A released version is never edited in place; a change creates a new version with a changelog entry.\n\n**Before shipping.** I run the eval set on the new version and the current one and compare, looking at the cases that got worse as well as the average.\n\n**Rollout.**\n\n1. The live version is chosen by config or a feature flag, not hard-coded.\n2. I send a small share of traffic to the new version (a canary) or run an A/B test.\n3. Every request logs the prompt version and model, so dashboards split metrics such as thumbs-down rate, escalations, format errors, latency and tokens by version.\n4. If the numbers hold, I ramp up to 100%.\n\n**Rollback.** Switching the flag back to the previous version takes minutes and needs no deploy, and because old versions are kept, there's always something to go back to.",
       "checklist": [
         "Template in git with id and version",
@@ -686,6 +812,13 @@
       "level": "L2",
       "type": "scenario",
       "prompt": "Accuracy of our extraction service dropped in production this week. Someone edited the prompt, but nobody knows exactly what changed or when. What do you do now, and what do you change so it can't happen again?",
+      "say": "First I'd get the exact prompt that's live right now, then find the last good version, from git, the registry history, or old request logs if that's all we have. Before blaming the prompt, I'd check the logged model id, in case the model changed at the same time. Then I'd run the evals on the old and new prompts with the same model. If the new one is worse, I'd roll back and watch the metric recover. After that, prompts live in version control and change only through review, evals have to pass before release, and every request logs its prompt version. So next time we'd spot it quickly.",
+      "must": [
+        1,
+        2,
+        4,
+        5
+      ],
       "answer": "**Now.**\n\n1. **Find what's live.** Get the exact prompt text currently served, from the registry, the config or the deployed file.\n2. **Find the change.** If the prompt is in git, `git log` on the prompt file gives the diff and the time. If it was edited in a registry or a database, check its version history. If neither has history, I diff the live text against the last known-good copy, from a release artefact, a backup or old request logs that recorded the rendered prompt.\n3. **Confirm it's the prompt.** Check the logged model id too, in case we call an alias and it moved to a new model at the same time. Then run the eval set on the old and new prompt with the same model.\n4. **Roll back** to the last known-good text if the eval confirms it, and watch the production metric recover.\n\n**Prevent it.**\n\n- Prompts in git (or a registry with version history), changed only through review.\n- Every change gets a new version and a changelog entry; the eval set must pass before it goes live.\n- Every request logs the prompt id, version, hash and model id, so a metric drop can be matched to a version change.\n- Live version selected by config, so rollback is a switch.\n- Alert on the accuracy metric, split by prompt version.",
       "checklist": [
         "Identify the live prompt text",
@@ -709,6 +842,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Why should production code pin a dated model snapshot instead of using a model alias?",
+      "say": "Because the provider can point an alias at a newer model, and then our app changes without us touching anything. A prompt tuned on one model can behave differently on another, so quality shifts and nobody can work out why, because there was no deploy. With a pinned snapshot, things only change when we change them, and our eval results still apply. Snapshots do get retired eventually, so I'd watch for that and test the upgrade like any prompt change.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "An **alias** is a name the provider can point at a newer model. A **dated snapshot** stays fixed.\n\nIf production uses an alias, the model can change under us with nothing changing on our side. A prompt tuned on one model often behaves differently on another: different formatting habits, verbosity, refusal behaviour or accuracy on our task. Then quality shifts, and nobody connects it to a model change because no deploy happened.\n\nPinning a snapshot means:\n\n- behaviour changes only when **we** change something;\n- an eval result stays valid for what's in production;\n- the model id in our logs tells us exactly which model served each request.\n\n**Snapshots are retired eventually,** so pinning isn't \"set and forget\". I watch the provider's deprecation notices and treat an upgrade like a prompt change: run the eval set on the new snapshot, adjust the prompt if needed, roll out gradually, and keep the old snapshot as the rollback until it's retired.",
       "checklist": [
         "Alias can move to a new model; snapshot fixed",
@@ -729,6 +869,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Should prompts live in git or in a prompt registry like Langfuse or LangSmith?",
+      "say": "Either can work, it depends on who's editing them. If it's a small engineering team, I'd go with git: you get review and history for free, and the prompt moves with the code. If product people change prompts often, a registry makes sense, because they can update one without a deploy. The risk there is changes skipping review, and your app needs a cached copy in case the registry's down. Either way I want versions, logging, evals and an easy rollback.",
+      "must": [
+        0,
+        3,
+        4,
+        6
+      ],
       "answer": "Either can work; what matters is the discipline around it.\n\n**Git**, prompts as template files next to the code:\n\n- review through pull requests, history and diffs for free;\n- the prompt version moves with the code that uses it;\n- every change needs a deploy, and non-developers can't edit prompts easily.\n\n**A registry**, prompt management in a tool such as Langfuse or LangSmith:\n\n- prompts stored with numbered versions and a label or tag marking the live one;\n- the app fetches the prompt at runtime, so product or domain experts can change prompts and switch versions without a deploy;\n- the app must cache the fetched prompt and have a fallback if the registry is unreachable;\n- changes skip code review unless you add an approval step. That's how \"someone changed the prompt and nobody knows what\" happens.\n\nI'd pick git for a small engineering-owned team, and a registry when non-engineers iterate on prompts often. In both cases: every live prompt has a version, every request logs it, every change passes the eval set before going live, and rollback is a switch to the previous version.",
       "checklist": [
         "Git: review, history, versions move with code",
@@ -751,6 +898,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Walk me through a chat completions request and its response.",
+      "say": "It's one POST request with a model name and a list of messages, each with a role like system, user or assistant. You can also set things like temperature and max tokens. In the response, I read the message from the first choice, and I check the finish reason, because \"length\" means it got cut off. There's also a usage section with token counts, which I log for cost. It's stateless, so I send the whole history again every turn.",
+      "must": [
+        0,
+        3,
+        5,
+        6
+      ],
       "answer": "It's one HTTP `POST` of JSON to the `/chat/completions` endpoint. The request names the **model** and sends **messages**, the whole conversation so far, each with a role: `system` for instructions, `user`, `assistant` for earlier replies and `tool` for tool results. Optional settings include **temperature**, **max_tokens** (the limit on output tokens), **stop** strings, **tools**, **response_format** and **stream**.\n\nThe response has a **choices** list. I read `choices[0].message`, which holds the text or the tool calls, and its **finish_reason**: `stop`, `length` (cut off), `tool_calls` or `content_filter`. **usage** gives prompt and completion tokens, which I log for cost. The API is stateless, so I resend the history on every turn.",
       "checklist": [
         "POST with model and messages",
@@ -905,6 +1059,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "Why do you add jitter to exponential backoff?",
+      "say": "So that clients don't all retry at the same moment. Say the provider has a blip and a thousand requests fail together. With plain backoff they all wait one second, then two, then four, so they keep hitting it in waves and can keep it overloaded. People call that the thundering herd. Jitter makes each wait random, usually anywhere between zero and the backoff delay, so the retries get spread out.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "When a provider has a blip, many clients fail at the same moment. With plain exponential backoff they all wait exactly 1 second, then 2, then 4, so they retry at the same instants and hit the provider in synchronised waves, which can keep it overloaded or trip the rate limit again. That's the *thundering herd*.\n\nJitter randomises each wait. With \"full jitter\" each client picks a wait uniformly between 0 and the backoff delay, so the retries spread across the window and the load arrives smoothly. It costs nothing, and it matters most when many workers or users share one limit.",
       "checklist": [
         "Clients fail together",
@@ -990,6 +1151,12 @@
       "level": "L1",
       "type": "question",
       "prompt": "How does streaming work in an LLM API?",
+      "say": "You set stream to true, and the server keeps the HTTP response open and sends small events as the model writes. Each one has just the new bit of text, so my code shows it straight away and also joins the pieces into the full message. The last chunk tells you why it stopped. The total time is the same, but the user starts reading after the first token, so it feels a lot faster.",
+      "must": [
+        0,
+        2,
+        4
+      ],
       "answer": "With `stream: true` the API replies with **server-sent events**: an HTTP response with content type `text/event-stream` that stays open while the server writes `data:` lines. Each line carries a JSON **chunk** whose `delta` holds only the new piece of text. My code appends the deltas to build the full message and forwards each piece to the user as it arrives. The final chunk carries the `finish_reason`, and OpenAI-style streams end with `data: [DONE]`.\n\nThe user starts reading after the first token instead of waiting for the whole answer, although the total generation time is the same.",
       "checklist": [
         "Server-sent events, text/event-stream",
@@ -1042,6 +1209,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Which LLM API errors do you retry, and which don't you?",
+      "say": "I only retry if the same request could work a moment later. So rate limits, where I respect the Retry-After header, plus server errors, timeouts and dropped connections. I don't retry other 400-type errors, like a bad parameter or a wrong key, because I'd just get the same answer. If the prompt's too long, I trim it. One catch is that a 429 can also mean we're out of credit, and that needs an alert, not a retry.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "I retry only errors where the same request might succeed a moment later.\n\n**Retry:** 429 rate limit, honouring `Retry-After`; 500, 502, 503 and 504, and provider \"overloaded\" errors such as Anthropic's 529; 408, timeouts and connection errors.\n\n**Don't retry:** the other 4xx. A 400 means the request is wrong: a bad parameter, an invalid schema, or a prompt longer than the context window, which I fix by trimming history or chunks. 401 and 403 are key or access problems, 404 is a wrong model or deployment name, 422 is a validation error. Resending gets the same answer and burns the retry budget.\n\n**Read the body, not just the status.** A 429 with a quota code, like OpenAI's `insufficient_quota`, means we're out of credit; that needs an alert, not retries. A content-filter rejection is not transient either.\n\nTwo more cases. After a timeout, the first attempt may still have been processed and billed, so the retry costs money. And some failures arrive as HTTP 200: `finish_reason: \"length\"` or invalid JSON. I handle those by fixing limits or by validation and repair, not by blind retries.",
       "checklist": [
         "Retry 429, honouring Retry-After",
@@ -1066,6 +1240,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You have both an RPM and a TPM limit. Which one do you hit first?",
+      "say": "It depends on how big the requests are. Say we get 500 requests and 200,000 tokens a minute. A RAG call using 3,000 tokens only fits about 66 times a minute, so tokens run out long before requests do. A tiny 200-token classification call would hit the request limit first. The crossover here is 400 tokens per call, and most RAG traffic is above that. When tokens are the limit, adding workers won't help. You have to send fewer tokens.",
+      "must": [
+        2,
+        3,
+        4,
+        7
+      ],
       "answer": "It depends on request size. RPM caps calls; TPM caps tokens, input plus output. The rate I can sustain is **min(RPM, TPM ÷ tokens per request)**.\n\nSay the limits are 500 RPM and 200,000 TPM.\n\n- A RAG call with a 2,500-token prompt and a 500-token answer uses 3,000 tokens. TPM allows 200,000 ÷ 3,000 ≈ 66 requests a minute, far below 500, so **TPM binds**.\n- A classification call of 200 tokens: TPM allows 200,000 ÷ 200 = 1,000 a minute, RPM only 500, so **RPM binds**.\n- The crossover is TPM ÷ RPM = 200,000 ÷ 500 = 400 tokens per request. Most RAG and summarisation traffic is above it.\n\nTwo practical points. Some providers count `max_tokens` when the request arrives, so if that RAG call sets `max_tokens` to 4,000 it reserves 2,500 + 4,000 = 6,500 tokens, and TPM allows only 200,000 ÷ 6,500 ≈ 30 requests a minute. I set `max_tokens` close to real answer lengths. And I plan at 80–90% of the limit and enforce it with a client-side limiter rather than finding the limit through 429s. If a workload is TPM-bound, adding workers doesn't help; cutting tokens does: shorter prompts, fewer chunks, realistic output limits.",
       "checklist": [
         "RPM counts requests; TPM counts input plus output tokens",
@@ -1091,6 +1272,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You switch an endpoint from a normal LLM call to streaming. What changes in your code?",
+      "say": "The main thing is I'm now getting pieces, so I forward each one to the user and also join them up for the logs and history. Anything that needs the full output, like parsing JSON or checking tool calls, waits until the end. Errors change too: the stream can fail halfway even though the status was already 200. And if the user leaves, I close the upstream call so the model isn't still writing for nobody.",
+      "must": [
+        0,
+        3,
+        4,
+        6
+      ],
       "answer": "Five things.\n\n1. **Assembly.** I iterate over chunks, forward each `delta.content` to the client and join the pieces into the full message for logging and the chat history.\n2. **Metadata arrives last.** `finish_reason` is only in the final chunk, and token usage often needs an explicit option (on OpenAI, `stream_options` with `include_usage`), arriving in a last chunk with no choices. Without it, cost tracking for streamed calls reads zero.\n3. **Validation waits.** Partial JSON isn't JSON, and tool-call arguments arrive as fragments keyed by the tool call's index, so parsing, schema checks and output guardrails run after the stream ends, or I buffer instead of forwarding.\n4. **Errors mid-stream.** The status was already 200, so a failure shows up as an exception while iterating. If the user has seen half an answer, I can't retry invisibly.\n5. **Timeouts and disconnects.** The read timeout now limits the gap between chunks, so I add an overall deadline. If the client disconnects, I close the upstream stream so the model stops generating output nobody reads.\n\nI also record time to first token and total time as separate metrics: streaming improves the first, not the second.",
       "checklist": [
         "Accumulate deltas into the full message",
@@ -1117,6 +1305,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "With streaming on, how do you handle tool calls and JSON output?",
+      "say": "Tool calls arrive in fragments. The first one has the function name and an id, and after that I get bits of the arguments, so I collect them by index. I only parse and validate once the stream has finished, because half a JSON object isn't valid JSON. If the finish reason says it hit the length limit, I treat the call as failed. Often I just don't stream these, since it's code reading the result, not a person.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "**Tool calls stream in pieces.** The first fragment of a call carries its `index`, its `id` and the function name; later fragments carry pieces of the `arguments` string with the same index. A response can contain several calls, so I keep a dict keyed by index and append each argument fragment to the right entry. Only when the stream ends with `finish_reason: \"tool_calls\"` do I parse each arguments string as JSON, validate it against the tool's schema and run the tools.\n\n**JSON answers follow the same rule.** A half-received object isn't valid JSON, so I accumulate the text and parse once at the end. If `finish_reason` is `length`, the JSON is truncated and I don't try to parse it; I treat the call as failed.\n\nIf the user should see progress, I stream a status message or a separate human-readable field rather than raw JSON. Often I just don't stream these calls: an extraction or tool-selection step gains nothing from streaming, because code, not a person, reads the result.",
       "checklist": [
         "First fragment carries index, id and name",
@@ -1138,6 +1333,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "A user closes the browser tab halfway through a long streamed answer. What should your back end do?",
+      "say": "It should stop the call to the model. Otherwise the model keeps writing, and we pay for tokens nobody will read. So inside the streaming loop I'd check whether the client has disconnected, and if so, close the upstream stream. How quickly the provider actually stops, and what it bills, is up to them. Then I'd clean up: log the request as cancelled, and release any rate-limit slot it was holding.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "Stop the upstream call. Otherwise the model keeps generating the rest of the answer and we pay for output tokens nobody will read; with long answers and many users that's real money and wasted rate limit.\n\nIn the streaming endpoint I check for the disconnect inside the loop (in FastAPI, `await request.is_disconnected()`, or I handle the streaming generator being cancelled) and then close the upstream stream. The OpenAI SDK's stream object has `close()`, which closes the HTTP connection to the provider. Closing is the only signal I can send; how quickly the provider stops generating and what it bills depends on the provider.\n\nThen I clean up: log the request as cancelled with the token counts I know, decide by an explicit rule whether the partial answer goes into the chat history, and release any concurrency slot or rate-limit reservation the request held.",
       "checklist": [
         "Model otherwise keeps generating and billing",
@@ -1162,6 +1364,13 @@
       "type": "scenario",
       "prompt": "Streaming works on your laptop, but in production the whole answer appears at once after 15 seconds.",
       "context": "FastAPI app behind nginx; the same code and model run locally and in production.",
+      "say": "Since the code is the same, I'd suspect something between the app and the browser is buffering, and nginx does that by default. To check, I'd call the app directly with curl from inside the network, then again through nginx. If it streams from the app but arrives in one lump through nginx, that's our answer. I'd turn off proxy buffering for that route, and make sure gzip isn't holding the stream back either. While I'm there, I'd look at the idle timeout, because a slow first token could get the connection cut. To confirm, I'd measure time to first byte in the browser. It should drop from 15 seconds to roughly the model's time to first token.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "Same code, different path, so something between the app and the browser is buffering.\n\n**Find where.** From inside the network I call the app directly with `curl -N` (no buffering), then through nginx. If chunks arrive one by one from the app but in one lump through nginx, it's the proxy.\n\n**Fix.** nginx buffers proxied responses by default. I turn that off for the streaming route with `proxy_buffering off;`, or have the app send the header `X-Accel-Buffering: no`. I also check compression: gzip in the app or in nginx can hold data back, so I exclude `text/event-stream`. Any CDN or load balancer in front gets the same check.\n\n**Related risk.** Proxies and load balancers close connections that stay idle longer than their timeout. With a long time to first token, a stream can be cut before anything arrives, so I raise the idle timeout for that route or send SSE comment lines as keep-alives.\n\n**Prove it.** I measure time to first byte at the browser: it should drop from 15 seconds to roughly the model's time to first token, with chunks arriving steadily after that.",
       "checklist": [
         "Something between app and browser buffers",
@@ -1183,6 +1392,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How do you set timeouts for an LLM API call?",
+      "say": "I'd set three. A short connect timeout, a few seconds, because if I can't even connect I want to know quickly. Then a read timeout, and that depends on streaming. Without streaming it has to cover the whole generation, which could be 50 seconds for a long answer. With streaming it only covers the gap between chunks, including the wait for the first one. And finally an overall deadline that includes retries. I'd base the numbers on our measured latency, not the SDK defaults.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "I set three.\n\n**Connect timeout**, short: a few seconds. If I can't open a connection, something is wrong and I'd rather retry quickly.\n\n**Read timeout**, which depends on streaming. Without streaming nothing arrives until the answer is complete, so it must cover time to first token plus generation. If answers can be 2,000 tokens at about 40 tokens a second, that's 2,000 ÷ 40 = 50 seconds; a 30-second read timeout would kill healthy requests, and every retry of them is billed again. With streaming the read timeout limits the gap between chunks, so it can be much shorter, but the first gap includes time to first token, which is long for big prompts and for reasoning models.\n\n**Overall deadline** per user request, in my code, covering all retries. When the next attempt can't finish inside it, I fail fast with a clear message.\n\nI set these per use case rather than relying on SDK defaults, which are minutes long, and I choose them from measured latency: a read timeout a bit above the p99 of successful calls is my starting point.",
       "checklist": [
         "Short connect timeout",
@@ -1204,6 +1420,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What does a good retry policy for LLM calls contain?",
+      "say": "It should only retry temporary errors, like rate limits, server errors and timeouts. The wait grows each time, with some randomness so clients don't all retry together, and if the server sends Retry-After, I respect it. I'd cap it at three to five attempts with an overall deadline. The one people miss is that the SDK often retries by default, so if you add your own loop on top, the attempts multiply. I'd keep retries in one place.",
+      "must": [
+        0,
+        2,
+        4,
+        5
+      ],
       "answer": "- **Which errors:** only transient ones (429, 5xx, timeouts, connection errors), decided from the status and the error code.\n- **Exponential backoff:** wait base × 2^attempt with a cap, for example 1, 2, 4, 8 seconds, never more than 30.\n- **Full jitter:** a random wait between 0 and that value, so clients don't retry in sync.\n- **`Retry-After`:** if the server sends it, I wait at least that long.\n- **Limits:** 3–5 attempts at most and an overall deadline; a user-facing call doesn't start a retry that can't finish within the request's budget.\n- **One layer:** the official SDKs already retry some errors by default. If I write my own loop, I set the SDK's `max_retries` to 0 and make sure the gateway or job queue isn't also retrying, otherwise attempts multiply.\n- **Visibility:** log the attempt number and reason, and track attempts per request and the retry rate.\n\nFor agents, a retried step mustn't repeat a side effect, so tools that write anything use idempotency keys. Beyond retries, a circuit breaker stops calling a provider that is clearly down.",
       "checklist": [
         "Only transient errors",
@@ -1230,6 +1453,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "What does \"OpenAI-compatible\" mean, and what can still break when you switch back ends?",
+      "say": "It means the server takes the same request and gives back the same response shape as OpenAI's API. So you can point your existing code at something like vLLM or Ollama by changing the base URL, the key and the model name. But compatible isn't identical. Some parameters get silently ignored, tool calling might be weaker or missing, and errors can look different. So I'd run our integration tests and evals on each back end before trusting the switch.",
+      "must": [
+        0,
+        1,
+        4,
+        7
+      ],
       "answer": "It means the server accepts the same chat completions request and returns the same response shape as OpenAI's API, so the same client code works by changing only the base URL, the key and the model name. vLLM and Ollama serve open-weight models this way, Azure OpenAI hosts OpenAI models under deployment names, and gateways such as LiteLLM put many providers behind one endpoint. That makes local testing, provider switches and fallbacks cheap.\n\nCompatible isn't identical, though. When I switch, I check:\n\n- **Parameters:** some are unsupported or silently ignored, and the output-limit name differs (`max_tokens` versus OpenAI's newer `max_completion_tokens`).\n- **Tools and structured output:** `response_format` and tool calling may be missing, partial, or much less reliable with a smaller model.\n- **Streaming:** whether usage is reported, and how errors appear.\n- **Errors:** different bodies and codes, so my retry classification needs re-checking.\n- **Tokenisers:** the same text gives different token counts, which changes cost and context-window maths.\n- **Behaviour:** a different model answers differently, so prompts need re-evaluating.\n\nSo I run integration tests and the eval set against each back end, not just a smoke test.",
       "checklist": [
         "Same request and response shape",
@@ -1252,6 +1482,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your dashboard says you use about 40% of your TPM limit, yet you keep getting token-limit 429s. What could explain it?",
+      "say": "The provider's probably counting something my dashboard isn't. My first suspect is max tokens, because some providers reserve that full amount upfront. If it's set to 4,000 and answers are really 200, they're counting far more than we use. It could also be bursts that a per-minute average hides, or another team using the same quota. I'd compare the provider's rate-limit headers with our own count. The fix is usually a realistic max tokens, and a limiter that smooths things out.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "The provider is counting more than my dashboard is. The usual reasons:\n\n- **`max_tokens` reservation.** Some providers estimate a request's tokens on arrival as prompt plus `max_tokens`. With 1,000-token prompts, 200-token answers and `max_tokens` of 4,000, my dashboard counts 1,200 tokens per call but the limiter counts 5,000, over four times as much. Fix: set `max_tokens` close to real answer lengths.\n- **Bursts.** A per-minute average hides bursts. If a job fires its work in the first seconds of each minute, or the provider enforces the limit over shorter windows, those bursts are rejected while the minute's average looks fine. Fix: a client-side limiter that smooths the rate.\n- **Shared limits.** Limits apply per organisation or project and per model, so another service or someone's script on the same key uses the same quota, and my dashboard sees only my service.\n- **Retries.** On some providers rejected requests still count towards the limit, and stacked retries add attempts that success-only metrics don't show.\n\nTo tell which it is, I compare the provider's rate-limit headers (remaining tokens and requests) with my own count, log `max_tokens` next to actual usage, and plot requests per second rather than per minute.",
       "checklist": [
         "max_tokens counted at admission on some providers, with arithmetic",
@@ -1274,7 +1511,14 @@
       "level": "L2",
       "type": "question",
       "prompt": "When would you use a provider's batch API instead of normal calls?",
-      "answer": "A batch API takes a file of many requests, processes them asynchronously and gives you a results file later; OpenAI's, for example, completes within a 24-hour window. Its limits are separate from live traffic, so a big job doesn't eat the quota users need.\n\n**Use it** for offline work where nobody waits: nightly summarisation, bulk classification or extraction over a backlog, backfills, large eval runs.\n\n**Don't use it** for anything interactive, for jobs whose deadline is shorter than the batch window, or for multi-step flows where each call depends on the previous answer, since every step would wait for a batch.\n\n**What changes in the code:** I write a JSONL file with one request per line, each with a custom id; submit it; poll the job status; then download the results and match them back by custom id, because results aren't guaranteed to come back in order. Some requests can fail inside a batch that completed, so I collect those and resubmit only them.",
+      "say": "When nobody's waiting for the answer. Things like nightly summaries, a big backlog to classify, or a large eval run. It's usually cheaper than normal calls, and it has separate limits, so it doesn't eat into live traffic. You send a file of requests and collect the results later, within 24 hours on OpenAI. I wouldn't use it for chat, or where each step needs the previous answer.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "answer": "A batch API takes a file of many requests, processes them asynchronously and gives you a results file later; OpenAI's, for example, completes within a 24-hour window. Its limits are separate from live traffic, so a big job doesn't eat the quota users need. It's usually cheaper per token than normal calls too.\n\n**Use it** for offline work where nobody waits: nightly summarisation, bulk classification or extraction over a backlog, backfills, large eval runs.\n\n**Don't use it** for anything interactive, for jobs whose deadline is shorter than the batch window, or for multi-step flows where each call depends on the previous answer, since every step would wait for a batch.\n\n**What changes in the code:** I write a JSONL file with one request per line, each with a custom id; submit it; poll the job status; then download the results and match them back by custom id, because results aren't guaranteed to come back in order. Some requests can fail inside a batch that completed, so I collect those and resubmit only them.",
       "checklist": [
         "Async file of requests; results later",
         "Separate limits from live traffic",
@@ -1297,6 +1541,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your streamed answer fails halfway with a connection error. What do you do?",
+      "say": "It depends on whether the user has seen anything yet. If not, I just retry like any temporary error. If they've already got half an answer, I can't quietly retry, because the new one will be worded differently and won't continue from there. So I'd either say it was interrupted and offer to regenerate, or retry and replace the text on screen. I also wouldn't save the half answer to the history as if it were complete.",
+      "must": [
+        1,
+        2,
+        3,
+        4
+      ],
       "answer": "The HTTP status was 200 when the stream started, so the failure shows up as an exception while I'm iterating over chunks. What I do depends on what the user has already seen.\n\n**Nothing sent yet** (failure before the first content chunk): I retry like any transient error, with backoff, within the request deadline.\n\n**Partial answer already shown:** I can't retry invisibly, because a new generation won't continue the same text; it's a different answer. Either I tell the user the answer was interrupted and offer to regenerate, or I retry automatically and have the UI replace the partial text, which needs an event in my stream protocol telling the client to reset. I don't stitch a new generation onto the old half.\n\nEither way I keep the server side consistent: the half answer isn't saved as a complete assistant turn in the history (or it's marked as interrupted), and the failure is logged with the request id and how much arrived. I count mid-stream failures in their own metric, because dashboards built on HTTP status codes miss them: the status was 200.",
       "checklist": [
         "Error appears mid-iteration after a 200",
@@ -1319,6 +1570,13 @@
       "type": "scenario",
       "prompt": "A nightly job generates 50,000 summaries. It keeps hitting 429s and now takes 9 hours, running into business hours. How do you fix it?",
       "context": "Limits: 5,000 RPM and 2,000,000 TPM for the model. Each request has about 2,500 input tokens; summaries average 300 tokens; `max_tokens` is 4,000. The job runs 100 concurrent workers, and on a 429 each worker sleeps 1 second and retries. The same API key serves the daytime chat product.",
+      "say": "I'd first ask when it has to finish, and whether this provider counts max tokens upfront. If it does, each request reserves 6,500 tokens when it really uses about 2,800, so we get roughly 300 requests a minute at best. On top of that, 100 workers all sleep one second and retry together. I'd drop max tokens to around 500, after checking real summary lengths, and add a limiter that keeps us at about 80 percent of the quota. Retries get proper backoff with jitter. I'd also move the job off the chat product's quota, or use the batch API if results can wait. By my maths it should take about an hour and a half, with almost no 429s.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "**Clarify.** By when must it finish? Does anything else use this key at night? Does the provider count `max_tokens` when a request arrives? I'll assume yes, so I plan for the worst case.\n\n**What the limits allow.** Real tokens per request: 2,500 + 300 = 2,800. Reserved per request with `max_tokens` at 4,000: 2,500 + 4,000 = 6,500. TPM then allows 2,000,000 ÷ 6,500 ≈ 307 requests a minute; RPM (5,000) is irrelevant. Even run perfectly, the job needs 50,000 ÷ 307.7 ≈ 162 minutes. It actually achieves 50,000 ÷ 540 ≈ 93 requests a minute, so most of the 9 hours goes on rejected requests and waiting.\n\n**Why it's slow.** 100 workers send as fast as they can, above the limit. They get 429s together, all sleep exactly 1 second and retry together: no backoff, no jitter, `Retry-After` ignored. On some providers rejected requests still count towards the limit, and if the SDK also retries, attempts multiply.\n\n**Fix.**\n1. **Realistic `max_tokens`:** 500, after checking the p99 of completion tokens so no summary gets cut. Reservation drops to 3,000 tokens: 666 requests a minute.\n2. **Client-side limiter** at 80% of TPM: 1,600,000 ÷ 3,000 ≈ 533 requests a minute, so 50,000 ÷ 533.3 ≈ 94 minutes. The limiter, not the worker count, sets the pace; workers only need to cover latency (at 10 seconds per call, 533 ÷ 60 × 10 ≈ 89 in flight).\n3. **Proper retries** for the leftover 429s and 5xx: exponential backoff, full jitter, honour `Retry-After`, one retry layer.\n4. **Resumable:** record finished ids so a rerun skips them.\n5. **Isolate it** from the daytime chat product with a separate project, key or deployment quota, so the job and users can't starve each other.\n\n**Batch API option.** Nobody waits on this job, so it suits a batch API: one file of 50,000 requests, limits separate from live traffic. The catch is the completion window (up to 24 hours on OpenAI), so it fits only if the results can arrive later or the job can be submitted earlier; otherwise the paced live job is the answer.\n\n**Prove it.** Track requests and tokens per minute against the limits, the 429 rate (close to zero), the `finish_reason: \"length\"` rate after lowering `max_tokens`, and total runtime: about 1.5 hours instead of 9.",
       "checklist": [
         "Clarify deadline, shared key and token counting",
@@ -1345,6 +1603,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "Users report answers cut off mid-sentence, and the JSON extraction service logs parse errors, mostly on long documents. What is going on?",
+      "say": "Both symptoms sound like the same thing: the model's hitting its output limit. The text stops mid-sentence, and the JSON loses its closing brackets. Long documents fit too, because there's more to extract. I'd confirm it by checking whether the failed calls have a finish reason of \"length\". Then I'd make the code check that before it parses anything, and treat a cut-off reply as a failure. I wouldn't just close the brackets, because that hides missing fields. For the cause itself, I'd raise the limit if it's too low, or extract section by section and merge the results. After that, I'd watch the rate of cut-off replies and parse errors, and test on our longest documents.",
+      "must": [
+        0,
+        4,
+        5,
+        6
+      ],
       "answer": "**Hypothesis.** Both symptoms fit output truncation: the model stopped at its output limit, so `finish_reason` is `\"length\"`. Prose ends mid-sentence; JSON loses its closing brackets.\n\n**Confirm.** I group failed requests by `finish_reason` and `completion_tokens`. If they show `length` and completion tokens equal to `max_tokens`, that's confirmed. The link with long documents makes sense: a longer document has more to summarise or more items to extract, so the output is longer. Other causes to check:\n- A recent change lowered `max_tokens`, or moved to a server that ignores our parameter name and applies its own default.\n- `max_tokens` isn't set, so output is limited by the model's own maximum and by the room left in the context window, which shrinks as documents get longer.\n- A reasoning model: its hidden reasoning tokens count against the output limit, leaving less for the visible answer.\n\n**Fix the code.** Every call checks `finish_reason` before using the output. On `length` the extraction service doesn't parse; it treats the call as failed and handles it. The chat UI shows \"answer was cut off\" instead of pretending it finished. I don't \"repair\" truncated JSON by closing the brackets; that silently drops the missing fields.\n\n**Fix the cause.**\n- Set `max_tokens` above the p99 of real output length, keeping prompt plus output within the context window.\n- Make the output smaller: a terser schema, no copying source text into the output, a cap on list lengths.\n- Split the work: extract per section or chunk and merge in code, so each call's output stays bounded however long the document.\n\n**Prove it.** A dashboard of the `length` rate per endpoint with an alert, the parse-error rate falling to about zero, and a regression test on the longest documents in the eval set.",
       "checklist": [
         "Truncation: finish_reason length",
@@ -1369,6 +1634,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "Last week you added retries to the LLM client. Today the provider's status page shows a partial outage, the day's LLM cost is sharply up, and your error rate is still high. What happened, and what do you change?",
+      "say": "I'd suspect our retries are making the outage worse. The first thing I'd check is how many attempts we make per user request, compared with before the outage. Often the SDK retries, our new code retries, and the queue retries too, so three attempts at each layer turns one request into 27 calls. Timeouts could be adding cost as well, since the provider may still finish and bill a call we gave up on. Right now, I'd cut it to one retry layer with few attempts, and fail fast or use a fallback model. Longer term, I'd add a retry budget and a circuit breaker. To prove it works, I'd point the client at a fake server that keeps failing and count the calls.",
+      "must": [
+        0,
+        1,
+        6,
+        7
+      ],
       "answer": "**First, measure.** From the logs I count attempts per user request and the cost per successful request, before and during the outage. If attempts per request jumped, retries are amplifying the outage.\n\n**Likely causes.**\n1. **Stacked retry layers.** The SDK already retries by default, my new decorator retries, and the job queue redelivers failed tasks. With 3 attempts at each of three layers, one failing request becomes 3 × 3 × 3 = 27 calls.\n2. **No jitter, `Retry-After` ignored:** retries land in synchronised waves on a provider that is already struggling.\n3. **Timeouts shorter than generation.** During the outage calls are slow; my client gives up and retries, but the provider may still finish and bill the abandoned attempt. Each user request pays for several generations.\n4. **Retrying the wrong errors**, such as 400s or content-filter rejections, which wastes attempts.\n5. **No deadline:** retries continue after the user has given up.\n\n**Immediately.** Cut retries to one layer and few attempts, and fail fast with a clear message, or switch to a fallback model if we have one.\n\n**Changes.**\n- **One retry layer:** SDK `max_retries` set to 0 if my wrapper retries, and the queue doesn't redeliver LLM failures.\n- Only transient errors; exponential backoff with full jitter; honour `Retry-After`; at most 3 attempts; an overall deadline.\n- **Retry budget** for the whole service, for example retries at most 10% of requests, so retries can't multiply load in an outage.\n- **Circuit breaker:** after a run of failures, stop calling the provider for a cool-down period and fail fast or use the fallback model.\n- **Timeouts from measured latency**, not guesses.\n\n**Prove it.** Attempts per request stays close to 1 normally and bounded during incidents; cost per successful request is flat. I'd also test it: point the client at a fake server returning 503s and timeouts, and assert how many calls it makes.",
       "checklist": [
         "Measure attempts per request and cost per success",
@@ -1396,6 +1668,13 @@
       "type": "scenario",
       "prompt": "Five services in your company call LLMs, each in its own way. Design the single client wrapper they should all use.",
       "context": "Python services; two back ends (OpenAI's API and Azure OpenAI); some calls are streamed chat, some are batch jobs.",
+      "say": "I'd start by asking who owns the keys and whether teams need separate budgets. Then I'd give everyone one function to call, with a model alias like \"chat default\", so changing the real model is just config. Inside, it handles the boring but important stuff: a rate limiter shared through Redis, sensible timeouts, one layer of retries, and a fallback model if a provider's down. Every attempt gets logged with tokens, cost and latency. I'd test it against a fake provider that throws errors and cuts streams off. I'd ship it as a library first, because that's simpler, and move to a central gateway once there are more services or languages, since that's one more critical thing to run.",
+      "must": [
+        0,
+        1,
+        4,
+        7
+      ],
       "answer": "**Clarify.** Which providers and models, who owns the keys, which calls stream, and whether teams need separate budgets.\n\n**Interface.** One `complete()` call taking messages, a model *alias* (\"chat-default\", \"classify-cheap\"), `max_tokens`, a timeout, a stream flag, an optional output schema, and the calling service and tenant. It returns text or tool calls, `finish_reason`, usage, the model actually used, latency and attempt count. Aliases map to provider and model in config, so switching a model is a config change.\n\n**Inside each call:**\n1. **Pre-checks:** count prompt tokens; if prompt plus `max_tokens` exceeds the context window, fail in our code instead of getting a 400.\n2. **Rate limiting:** token buckets per model for RPM and TPM, shared through Redis because services run on many pods, plus per-tenant budgets, with interactive traffic ahead of batch.\n3. **Timeouts:** short connect, read timeout by mode (full generation without streaming, gap between chunks with streaming), and an overall deadline.\n4. **Retries, one layer:** the SDK's `max_retries` set to 0; retry only transient errors, with exponential backoff, full jitter, `Retry-After` and a cap on attempts.\n5. **Circuit breaker per provider, and fallback** to the alias's secondary model, which has been through the same evals.\n6. **Response checks:** raise a clear error on `finish_reason: \"length\"`; validate structured output against the schema.\n7. **Streaming:** the same path yields deltas, asks for usage in the stream, and closes upstream on cancellation.\n8. **Observability:** one structured log per attempt with service, purpose, model, provider request id, status, attempt, latency, time to first token, tokens, cost estimate and `finish_reason`. Prompts aren't logged in full by default, because they may contain personal data.\n\nKeys come from a secret store; services never hold them.\n\n**Testing.** A fake provider that returns 429s, 500s, timeouts and truncated streams, used in unit tests; and contract tests against each real back end.\n\n**Library or gateway.** A library is simple, but every service must upgrade it and the limiter state must be shared. A gateway service (LiteLLM's proxy, or our own) centralises keys, limits and logs for any language, at the cost of an extra network hop and one more critical component to run. I'd start with the library plus a Redis limiter and move to a gateway as services and languages multiply.",
       "checklist": [
         "Model aliases in config",
@@ -1423,6 +1702,13 @@
       "type": "scenario",
       "prompt": "One customer of your multi-tenant SaaS starts a bulk import that summarises 30,000 documents through the shared LLM key. Within minutes, every other customer's chat starts failing with 429s. How do you fix it now and prevent it?",
       "context": "All tenants share one provider project with 1,000,000 TPM; each summary request uses about 3,000 tokens.",
+      "say": "The provider's limit is for our whole project, not per customer, so this import is eating everyone's quota. Right now I'd throttle or pause it so chat recovers. To prevent it, I'd put background work in its own queue, with lower priority and a cap, say half the tokens. I'd also give each tenant a budget, so one customer can't take everything. If imports can wait, they could go through the batch API or a separate quota instead. At half our limit, this one would take about three hours, so the product should show it as a background job with an estimate. Then I'd load test it: run a big import and check that chat doesn't get 429s.",
+      "must": [
+        0,
+        1,
+        2,
+        7
+      ],
       "answer": "**Clarify.** Does the import share the request path, key and model with chat? Does it have to finish today?\n\n**Why it happens.** The provider's limit is per organisation or project and model, not per customer of ours. The import runs many parallel workers and takes the whole TPM; chat requests compete for the same quota and lose. At 1,000,000 TPM and 3,000 tokens per summary, the import alone can send 1,000,000 ÷ 3,000 ≈ 333 requests a minute, which is all of it.\n\n**Now.** Throttle or pause the import (cut its queue's concurrency) so chat recovers; chat calls retry with backoff and jitter meanwhile.\n\n**Prevent it.**\n1. **Separate traffic classes.** Interactive calls go first. Background work goes through a queue with its own rate limiter capped at a fixed share of TPM, say half (a policy choice), and lower priority.\n2. **Per-tenant budgets** in the limiter, per minute and per day, so no tenant takes more than its share; within the background queue, round-robin across tenants so one big job can't block small ones.\n3. **Separate quota for bulk work:** a different project, key or deployment, or the provider's batch API when the import can wait.\n4. **Shared limiter state** in Redis or a gateway, since workers run on many pods.\n5. **Honest expectations.** 30,000 × 3,000 = 90,000,000 tokens; at a background share of 500,000 TPM that's 90,000,000 ÷ 500,000 = 180 minutes, so the product shows bulk imports as background jobs with an estimated finish time.\n\n**Prove it.** A load test that replays a bulk import while measuring chat: the chat 429 rate stays near zero and chat latency doesn't move. In production, a per-tenant tokens-per-minute dashboard shows who is using the quota.",
       "checklist": [
         "Provider limit shared across all tenants",
@@ -1548,6 +1834,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is Instructor, and why would you use it?",
+      "say": "It's a Python library that wraps your LLM client so you get back a validated Pydantic object instead of raw text. You pass your Pydantic class as the response model, and it sends the schema to the provider and checks the reply. If validation fails, it asks the model again with the error messages, up to a retry limit. I'd use it to save boilerplate. Just watch the retries, because each one is a full extra call you're paying for.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "Instructor is an open-source Python library that wraps an LLM client so a call takes a Pydantic class as `response_model` and returns a validated instance of that class instead of raw text.\n\nUnder the hood it turns the Pydantic model into a JSON Schema, sends it with the provider's tool calling, JSON mode or structured-output feature, and validates the reply with Pydantic. If validation fails, it re-asks the model with the error messages, up to `max_retries` times, then raises.\n\nI'd use it to cut boilerplate: one Pydantic model is the schema, the validator and the typed result. The catch is hidden cost: each re-ask is a full extra request, so I log how often retries happen.",
       "checklist": [
         "Wraps an LLM client",
@@ -1569,6 +1862,13 @@
       "level": "L1",
       "type": "question",
       "prompt": "What is the difference between syntactic, schema and semantic validation of an LLM's structured output?",
+      "say": "Syntactic is just, does it parse? Cut-off JSON would fail there. Schema is whether the fields and types are right, so a missing currency, or the word \"two\" where I wanted a number. Semantic is whether the values make sense and match the source, like line items that don't add up to the total. Strict structured outputs take care of nearly all of the first two. The semantic part is still on me, and that's where most of the real errors are.",
+      "must": [
+        0,
+        1,
+        2,
+        4
+      ],
       "answer": "- **Syntactic:** does it parse at all? Failures are truncated output, Markdown fences, prose around the JSON, single quotes. `json.loads` catches these.\n- **Schema:** are the fields, types and allowed values right? A missing `currency`, `\"quantity\": \"two\"`, a priority of `\"urgent\"` outside the enum. Pydantic catches these.\n- **Semantic:** do the values make sense together and match the source? Line items not adding up to the total, a due date before the invoice date, an id that doesn't appear in the document. Validators and business-rule code catch these.\n\nStrict structured outputs handle the first two almost entirely. The third is where most real errors are, and no decoding feature checks it.",
       "checklist": [
         "Syntactic: does it parse",
@@ -1692,6 +1992,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Compare JSON mode, function calling and constrained decoding for getting structured output. When would you use each?",
+      "say": "The difference is what they guarantee. JSON mode gives you valid JSON, but not your fields. Function calling usually matches your schema, but it's only reliable with the strict flag. Constrained decoding blocks any token that would break the schema, so the shape is right. I'd default to that for extraction, and use function calling when the model has to pick an action. None of them knows whether a value is true though, so I still validate.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "They differ in what they guarantee:\n\n| | What it is | Guarantees |\n|---|---|---|\n| **JSON mode** | Provider switch: reply must be JSON | Valid JSON syntax, if not cut off. Not your schema. |\n| **Function calling** | You define tools with JSON-Schema parameters; the model returns a tool call with arguments | Arguments usually match the schema; reliably only with a strict flag |\n| **Constrained decoding** | Tokens that would break a schema or grammar are masked during generation | The schema's shape: keys, types, enums. Not correct values. |\n\nHow I choose:\n\n- **Strict structured outputs** (a JSON schema with constrained decoding) when the provider or serving engine supports them. That is my default for extraction and classification, because syntax and schema failures almost disappear.\n- **Function calling** when the model must choose an action, such as which tool to call, and for structured output on providers without a schema mode: one forced tool whose parameters are my schema.\n- **JSON mode** only when nothing stronger is available, or for loosely shaped output.\n\nWhichever I use, I validate with Pydantic and run semantic checks, because none of them checks that a value is true, and truncation at the token limit can break any of them.",
       "checklist": [
         "JSON mode: syntax only",
@@ -1718,6 +2025,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "How does constrained decoding work under the hood?",
+      "say": "At every step the model scores all the tokens in its vocabulary, and normally you just sample one. Here, the schema has been turned into a state machine that knows what's allowed next. Any token that would break the format gets its score set to minus infinity, so it can't be picked. If a field can only be positive, negative or neutral, only tokens that continue one of those words survive. It guarantees the shape, but the value can still be wrong.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "Normally the model produces a logit for every token in its vocabulary at each step, and the sampler picks one. Constrained decoding inserts a filter between the two:\n\n1. **Compile the format** into a state machine: a regex or simple schema into a finite-state machine, a JSON Schema or grammar that nests into something like a pushdown automaton (a state machine with a stack).\n2. **At each step**, from the current state, work out which tokens are allowed next.\n3. **Mask** every other token by setting its logit to minus infinity, so its probability is zero.\n4. **Sample** from the allowed tokens and advance the state.\n\nFor example, if `sentiment` must be `\"positive\"`, `\"negative\"` or `\"neutral\"`, then after `{\"sentiment\": \"` only tokens continuing one of those strings survive.\n\nThe tricky part is that tokens span several characters, so the engine checks each token's whole text against the state. Libraries precompute which tokens are allowed in each state, which makes the per-step cost small; compiling a large schema can make the first request with that schema slower until it's cached. This is what provider strict modes and open-source engines like Outlines, XGrammar, llama.cpp grammars and vLLM's guided decoding do. It guarantees the shape, not that the values are correct.",
       "checklist": [
         "Logits produced for every token each step",
@@ -1740,6 +2054,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your invoice extractor fills `po_number` with a plausible-looking value even on invoices that have no PO number. Why, and how do you fix it?",
+      "say": "The schema isn't giving the model a way to say \"it's not there\". The field is required and can't be null, so it has to write something, and it picks whatever looks plausible. I'd keep it required but allow null, and tell the prompt to never guess. I could also ask for the exact text it came from, and check in code that the quote is really in the document. Then I'd add invoices with no PO number to the evals.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "**Why:** the schema gives the model no honest way to say \"not there\". `po_number` is a required, non-null string, so the model must write something. With constrained decoding it literally cannot produce anything else, and without it the prompt still implies every field has a value. So it produces the most plausible string: a number from elsewhere on the page, or an invented one.\n\n**Fix:**\n\n1. **Make the field nullable but still required:** `po_number: str | None`, described as \"the purchase order number as printed, or null if the document has none\". Required-but-nullable makes the model decide for every document.\n2. **Say it in the prompt:** extract only what is printed; never guess; use null when absent.\n3. **Ask for evidence:** a `po_number_quote` field with the exact source text, and a check in code that the quote appears in the document. If it doesn't, treat the value as unverified and route it to review.\n4. **Measure it:** add invoices without a PO number to the eval set and track how often the field is filled when it should be null, alongside accuracy when it is present.",
       "checklist": [
         "Required non-null field forces a value",
@@ -1763,6 +2084,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Your provider supports tool calling but has no JSON-schema or structured-output mode. How do you get reliable schema-shaped output for an extraction task?",
+      "say": "I'd use tool calling as a workaround. I define one tool whose parameters are exactly the output I want, generated from my Pydantic model, and force the model to call it. I never actually run the tool. The arguments it sends back are my result. They can still have a missing field or a wrong type, so I validate them with Pydantic, and send the errors back once or twice if it fails. If there's a strict flag, I'd turn that on.",
+      "must": [
+        0,
+        2,
+        3,
+        4
+      ],
       "answer": "I use the **forced single tool** trick:\n\n1. **Define one tool whose parameters are my output schema**, for example `record_invoice`, with parameters generated from my Pydantic model with `model_json_schema()` and a description saying it records the extracted invoice.\n2. **Force the call** with the provider's tool-choice setting naming that tool, so the model must answer with a call to it rather than text.\n3. **Treat the arguments as the result.** I never execute anything; the arguments are the structured output. On OpenAI-style APIs they arrive as a JSON string, so I parse them.\n4. **Validate with Pydantic.** Without a strict flag, the arguments can still miss a required field, use a wrong type or an invented enum value, or occasionally be malformed JSON. On failure I send the errors back and ask again, at most once or twice, then route the input to review.\n5. **Check the finish reason,** because a long output can still be cut off at the token limit.\n\nIf the provider offers a strict flag on function definitions, I turn it on: that adds constrained decoding to the arguments.",
       "checklist": [
         "One tool whose parameters are the output schema",
@@ -1787,6 +2115,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Can constrained decoding make answers worse? How?",
+      "say": "Yes, it can, because the schema changes what the model is allowed to say. The classic one is putting the decision field before the reasoning. The model writes in that order, so it commits before it's thought anything through. Another is a required field with no null option: if the value isn't in the source, the model has to make one up. So I'd put reasoning first, allow null, and compare accuracy on the eval set, not just whether it parses.",
+      "must": [
+        0,
+        1,
+        2,
+        5
+      ],
       "answer": "Yes. It changes which tokens the model may pick, so a badly designed schema changes the answer, not just its format.\n\n- **Answer before reasoning.** The model writes fields in schema order. If `decision` comes first, it commits before writing any reasoning. If I want reasoning, I put a `reasoning` field before the decision.\n- **No way to say \"unknown\".** A required non-null field forces a value, so the model invents one when the source doesn't have it. Nullable fields or an `\"unknown\"` enum value fix that.\n- **Unnatural formats.** Forcing formats the model rarely produces, such as cryptic key names or odd number formats, pushes it away from what it learned. Descriptive names and normal formats work best.\n- **False confidence.** Output that always parses looks trustworthy, but the values can still be wrong, so teams skip validation they still need.\n\nI check it empirically: run the eval set with and without the constraint, or with two schema designs, and compare accuracy as well as parse rate.",
       "checklist": [
         "Schema order decides generation order",
@@ -1808,6 +2143,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Design the Pydantic model for an invoice extractor. What goes in it beyond field types?",
+      "say": "I'd have an invoice model with a nested list of line items. Every field gets a description, because that goes into the schema the model reads. Currency is a fixed set of values, and money is Decimal, not float. Something like due date is required but can be null, so the model isn't pushed to invent one. Then I'd add a validator that checks the line items add up to the total, with a clear error message I can send back for a repair.",
+      "must": [
+        0,
+        1,
+        3,
+        5
+      ],
       "answer": "```python\nfrom datetime import date\nfrom decimal import Decimal\nfrom typing import Literal\n\nfrom pydantic import BaseModel, Field, model_validator\n\n\nclass LineItem(BaseModel):\n    description: str = Field(description=\"Item text exactly as printed\")\n    quantity: int = Field(gt=0)\n    amount: Decimal = Field(ge=0, description=\"Line total as printed\")\n\nclass Invoice(BaseModel):\n    invoice_number: str = Field(description=\"As printed, e.g. INV-2024-0042\")\n    invoice_date: date\n    due_date: date | None = Field(description=\"null if no due date is printed\")\n    currency: Literal[\"INR\", \"USD\", \"EUR\"]\n    line_items: list[LineItem] = Field(min_length=1)\n    total: Decimal = Field(ge=0)\n\n    @model_validator(mode=\"after\")\n    def check_consistency(self) -> \"Invoice\":\n        if self.due_date is not None and self.due_date < self.invoice_date:\n            raise ValueError(\"due_date is earlier than invoice_date\")\n        line_sum = sum(i.amount for i in self.line_items)\n        if abs(line_sum - self.total) > Decimal(\"0.01\"):\n            raise ValueError(f\"total {self.total} does not equal the sum of line amounts {line_sum}\")\n        return self\n```\n\nWhat matters beyond types:\n\n- **Nested models** for real structure: an invoice has line items.\n- **Descriptions** on fields, because `model_json_schema()` copies them into the schema the model reads.\n- **Constraints and closed sets:** `gt`, `ge`, `min_length`, `Literal` for currency.\n- **Nullable but required** fields for values that may be absent, so the model says null instead of inventing.\n- **`Decimal` for money**, not float.\n- **A `model_validator`** for cross-field rules; a `field_validator` for single-field clean-up.\n- **Specific error messages,** because in a repair loop they are sent back to the model.\n\nOne model is then the schema I send, the validator, and the typed object the rest of the code uses.",
       "checklist": [
         "Nested models for line items",
@@ -1832,6 +2174,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Walk me through what your code does when the model's structured output fails validation.",
+      "say": "First I try the free fixes, like stripping Markdown fences or pulling the JSON out of extra text. Then I check why it failed. If it got cut off at the token limit, asking again won't help, so I raise the limit or shrink the output. Otherwise I send the bad reply back with the validation errors and ask for a corrected version. I do that once or twice at most. After that it goes to a human review queue, and nothing unvalidated goes downstream.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "1. **Cheap local fixes first.** Strip Markdown fences and pull the JSON object out of surrounding prose. No model call needed. I don't silently \"fix\" values, though.\n2. **Classify the failure.** If the finish reason shows the token limit was hit, re-asking with the same limit won't help: I raise the limit or shrink the output. A refusal isn't a format error. Transient API errors (429, 5xx, timeouts) are handled by the client's retry-with-backoff layer, not here.\n3. **Repair with the error.** I resend the original messages plus the bad reply as an assistant message and a user message listing the validation errors (\"`urgency`: Input should be 'low', 'medium' or 'high'\"), asking for corrected JSON only. I include only the latest bad reply, so the prompt doesn't grow.\n4. **Cap it.** One or two repairs. Re-sending at temperature 0 can reproduce the same output; the errors in the repair message are what change it.\n5. **Route what's left.** After the cap, the input goes to a human review queue with its id, every raw reply and the errors. Nothing unvalidated goes downstream, and the loop never runs unbounded.\n6. **Log it.** Error type, attempts, prompt and schema version, so I can track first-attempt success, success after repair and the review rate, and turn failures into eval cases.",
       "checklist": [
         "Local fence and prose stripping first",
@@ -1854,6 +2203,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "Another team's service consumes your extractor's JSON. You need to rename `amt` to `total_amount` and add a `tax_amount` field. How do you roll that out?",
+      "say": "They're two different kinds of change. Adding tax amount is safe if it's nullable and the other team ignores fields they don't know. The rename would break them, because they're still reading the old name. So for a while I'd send both names with the same value, and put a schema version on every record. Once they've moved over, I'd remove the old one. I'd also run the evals first, because the model reads those field names too.",
+      "must": [
+        0,
+        1,
+        3,
+        4
+      ],
       "answer": "I treat the schema as a contract and separate the two changes:\n\n- **Adding `tax_amount`** is backward compatible if it's nullable and consumers ignore fields they don't know. I can ship it any time.\n- **Renaming `amt`** is breaking: a consumer reading `amt` gets nothing.\n\nThe rollout:\n\n1. **Version the output.** Every record carries `schema_version`, so consumers and stored data say which contract they follow.\n2. **Run both during migration.** I bump the version and, for a transition period, output both `amt` and `total_amount` with the same value (copied in code, not extracted twice), or serve the old and new versions side by side.\n3. **Coordinate the switch.** The consumer moves to `total_amount`; once their traffic no longer reads `amt`, I remove it in the next version.\n4. **Evaluate before release.** A schema change is a prompt change: the field name and description are what the model reads, so I version the schema with the prompt and run the eval set before shipping.\n\nOther breaking changes are handled the same way: removing a field, changing a type, making an always-filled field nullable, or adding an enum value consumers don't handle.",
       "checklist": [
         "Additive nullable field is backward compatible",
@@ -1874,6 +2230,13 @@
       "level": "L2",
       "type": "question",
       "prompt": "You switch on a provider's strict schema mode and the request is rejected. Your Pydantic schema has optional fields with defaults. Why, and what do you change?",
+      "say": "Strict mode only supports part of JSON Schema. On OpenAI, for example, every field has to be listed as required and extra keys have to be forbidden. When you give a Pydantic field a default, it's generated as not required, so the schema gets rejected. I'd remove the default and let the field be null instead, and set extra to forbid on the model. If some other constraint isn't supported, I'd leave it out of the schema and still check it in Pydantic.",
+      "must": [
+        0,
+        1,
+        2,
+        3
+      ],
       "answer": "Strict modes compile the schema for constrained decoding and support only a **subset of JSON Schema**. OpenAI's strict mode, for example, requires every property to be listed in `required` and every object to have `additionalProperties: false`. A Pydantic field with a default is generated as *not required*, so the schema breaks the rule.\n\nWhat I change:\n\n1. **Optional becomes required-but-nullable:** `due_date: date | None` with no default. The schema lists it in `required` with a type of \"date string or null\". That is also better design: the model must decide for every field instead of skipping it.\n2. **Forbid extra keys:** `model_config = ConfigDict(extra=\"forbid\")` makes Pydantic emit `additionalProperties: false`.\n3. **Move unsupported constraints to Pydantic.** If the provider rejects a keyword, I drop it from the schema I send and keep it as a check in my Pydantic model, which still validates the reply.\n4. **Or let the SDK convert it.** Some SDKs, such as OpenAI's Python SDK, accept a Pydantic model and produce a strict-compatible schema.\n\nThen I read the provider's list of supported keywords and limits rather than guessing.",
       "checklist": [
         "Strict modes support a JSON Schema subset",
@@ -1896,6 +2259,13 @@
       "level": "L3",
       "type": "scenario",
       "prompt": "Your invoice extractor uses strict structured outputs, so every reply is valid JSON that matches the schema. Finance reports that about 3% of extracted invoices have a total that doesn't equal the sum of their line items. Debug it.",
+      "say": "The schema only guarantees the shape, so a wrong number is still valid JSON. I'd first ask whether the source invoices add up themselves, and whether it's one vendor or layout. Then I'd compare 30 to 50 bad ones with the originals. It could be OCR misreading digits, skipped lines, or tax and discounts with no field to go in. I'd add those fields, do the sum in code, and raise a clear error when it doesn't match. The model gets one try to fix it, then a person looks. I'd never change a number just to make it balance. After that, I'd measure the mismatch rate and field accuracy on a labelled set, before and after.",
+      "must": [
+        1,
+        2,
+        3,
+        5
+      ],
       "answer": "**Clarify.** Is the mismatch in our output only, or do the source invoices also not add up? Is it concentrated in a vendor, a layout, scanned versus digital, or multi-page invoices? Which value is wrong: the total, or the line items?\n\n**Why the schema didn't catch it.** Constrained decoding guarantees syntax and shape: keys, types, a number where a number belongs. It says nothing about whether the numbers are right or consistent. A missing line item and a wrong total are both perfectly valid JSON.\n\n**Find the broken stage.** I pull 30–50 failing invoices and compare each output with the source:\n\n- **Input:** the text the model saw. OCR misreads (8 read as 3, lost decimal points) or a page missing from the parsed text are parsing problems, not model problems.\n- **Schema gaps:** tax, discount, shipping or round-off lines with no field to go in, so the total includes amounts the line items don't.\n- **Extraction:** the model skipped lines, duplicated a line across a page break, or computed a total instead of copying the printed one.\n\n**Fix.**\n\n1. Add fields for tax, discounts and other charges, so the arithmetic can close: total = line items + tax + charges − discounts.\n2. Extract printed values only, and compute the sums in code.\n3. Add the rule as a `model_validator`, so a mismatch raises a specific error (\"total 1500.00 does not equal sum 1200.00\").\n4. On a mismatch, one repair attempt with that error and the source text. If it still doesn't reconcile, route it to human review. Never adjust a number in code to force a match: that hides the error.\n5. Fix upstream causes: better OCR or page handling for the cluster that fails.\n\n**Prove it.** Build a labelled set from the failing invoices plus normal ones. Measure the mismatch rate, field-level accuracy of totals and line items, and the review rate before and after. The goal is that every mismatch is caught and reviewed, and the rate drops.",
       "checklist": [
         "Clarify where and which value is wrong",
@@ -1921,6 +2291,13 @@
       "type": "scenario",
       "prompt": "You extract 60 fields from loan application forms with one schema in one call. The model often leaves optional fields empty even when the value is on the form, and fills some fields with values that aren't on the form at all. What do you do?",
       "context": "Forms are 4–6 pages, already converted to text. About 40 of the 60 fields are optional.",
+      "say": "I'd measure it first on some labelled forms: for each field, how often do we miss a value that's there, and how often do we invent one? I suspect 60 fields is just too much for one call. Also, if a field is optional, the model can simply skip it. So I'd split it by section, like applicant, employment and income, each with a smaller schema, and run those in parallel. I'd make every field required but allow null, so it has to decide each time. For risky fields, I'd ask for the source text and check it's really on the form. Then I'd compare accuracy and cost with the single call, because splitting does use more tokens.",
+      "must": [
+        0,
+        2,
+        3,
+        5
+      ],
       "answer": "**Clarify and measure first.** On a labelled set of forms, I measure per field: how often it is filled when present (recall) and how often it is filled when absent (invented values). That shows whether the problem is a few confusable fields or the whole schema.\n\n**Likely causes.**\n\n- **The schema is too big for one pass.** With 60 fields, models skip fields, guess values and mix up similar ones (applicant versus co-applicant address).\n- **Optional fields can be omitted.** If a field may be left out, the model often leaves it out, even when the value is there.\n- **Some fields can't express \"absent\".** Required non-null fields force a value, so the model invents one.\n- **Weak names and descriptions.** `addr2` or `inc_oth` tell the model little.\n\n**Fixes.**\n\n1. **Split into passes.** Group fields by form section (applicant, employment, income, loan details) and extract each group with its own smaller schema and only the pages it needs. The calls run in parallel, so latency barely changes, though more input tokens are sent in total.\n2. **Required but nullable everywhere.** Every field is present in the output; absent values are null. The model decides field by field instead of skipping.\n3. **Descriptive names and descriptions,** with format rules in the field they apply to, and fields ordered as they appear on the form.\n4. **Evidence for risky fields:** a source quote that code checks against the form text; unverifiable values go to review.\n5. **Drop computed fields.** Totals, age from date of birth and similar values are computed in code.\n\n**Prove it.** Re-run the labelled set and compare per-field recall, invented-value rate, cost per form and latency against the single-call baseline. I'd keep the split only if accuracy gains justify the extra tokens.",
       "checklist": [
         "Per-field recall and invented-value rate on a labelled set",
@@ -1945,6 +2322,13 @@
       "type": "scenario",
       "prompt": "After you added a validate-and-repair loop to your extractor, the bill went up sharply. On bad inputs, each document now costs about three times as much. Fix it without letting bad data through.",
       "context": "Each call: about 3,000 input tokens (instructions plus document) and 500 output tokens. Up to 2 repairs; each repair message adds about 100 tokens of errors.",
+      "say": "The cost makes sense, because every repair is a full call again: the whole prompt, plus the bad reply and the errors. With two repairs, that's about three times the tokens. I'd look in the logs at how often each repair actually works. If a document is garbled OCR, a retry rarely helps, so I'd send it straight to review. Then I'd use strict structured outputs, so fewer replies fail in the first place. If the second repair hardly ever works, I'd drop it. Bad data still doesn't get through, because whatever fails goes to a person. I'd track cost per successful document, and I'd expect the review rate to go up a little.",
+      "must": [
+        0,
+        1,
+        3,
+        6
+      ],
       "answer": "**Clarify the numbers.** I'd pull from the logs: the share of documents needing a repair, attempts per document, error types, and how often the first and second repair actually succeed.\n\n**Why it costs this much.** Each repair is a full request: the 3,000-token prompt again, plus the 500-token bad reply and 100 tokens of errors.\n\n| | Input tokens | Output tokens |\n|---|---|---|\n| First attempt | 3,000 | 500 |\n| Repair 1 | 3,600 | 500 |\n| Repair 2 | 3,600 | 500 |\n| **Total** | **10,200** (3.4×) | **1,500** (3×) |\n\nThat assumes each repair carries only the latest bad reply. If the conversation keeps both failed replies, repair 2 is 4,200 input tokens. Latency also triples, because the calls run one after another.\n\n**Fixes, cheapest first.**\n\n1. **Don't retry hopeless inputs.** Documents with empty or garbled text, such as poor OCR, rarely succeed on repair. Check the input first and send it straight to review.\n2. **Repair locally first.** Stripping fences and extracting the JSON from prose costs nothing.\n3. **Raise first-attempt success.** Use strict structured outputs so syntax and schema errors mostly disappear, and fix the schema and prompt for the most common errors in the logs.\n4. **Make repairs smaller.** Send only the latest bad reply; for a semantic error, ask only for the affected fields.\n5. **Lower the cap if the data says so.** If the second repair rarely succeeds, one repair is enough; the rest go to review.\n6. **Prompt caching,** where the provider supports it, makes the repeated prefix cheaper.\n\nTruncated replies need a higher token limit, not a repair, and transient API errors belong to the client's retry layer.\n\n**Prove it.** Track cost per *successfully processed* document, success rate per attempt and review rate, before and after. The review rate may rise slightly; that is fine, because those documents were burning tokens and failing anyway.",
       "checklist": [
         "Pull repair rates and per-attempt success from logs",
@@ -1968,6 +2352,13 @@
       "type": "scenario",
       "prompt": "You upgraded your ticket classifier to a newer model. Only the model name changed, but JSON parse failures jumped from 0.2% to 4%. Debug it.",
       "context": "The classifier asks for JSON in the prompt and parses with `json.loads`; no JSON mode or structured outputs.",
+      "say": "I'd check that it started exactly at the upgrade, then pull the raw replies that failed and group them. My first guess is the new model wraps the JSON in Markdown fences or adds a sentence before it, and json.loads chokes on that. It could also be more verbose and getting cut off. As a quick fix, I'd extract the JSON from the text and validate it with Pydantic. The proper fix is strict structured outputs, so we don't depend on how a model likes to write. Then I'd replay recent production inputs through the old and new setups, and compare parse failures and accuracy. And from now on, no model change ships without that check.",
+      "must": [
+        1,
+        3,
+        4,
+        6
+      ],
       "answer": "**Clarify.** Did it jump at the deploy and stay there? Is it all ticket types or some? Is the old model still available to compare on the same inputs?\n\n**Find the cause: group the failures.** I sample the failing raw replies and bucket them by error type:\n\n- **Wrapped output:** Markdown fences or a sentence before or after the JSON. A different model can format its replies differently; `json.loads` fails on the whole string even though valid JSON is inside.\n- **Truncation:** the finish reason shows the token limit. The new model may be more verbose. If it is a reasoning model, its reasoning tokens can count against the output limit on some providers, leaving too few for the answer.\n- **Different shape:** renamed keys, different casing or extra nesting. These parse but would fail schema validation; check that layer too.\n- **Refusals or plain text** for some inputs.\n\n**Fix.**\n\n1. **Short term:** a robust parser that strips fences and extracts the JSON object from surrounding text, then validates with Pydantic. Raise the output limit if truncation is a bucket.\n2. **Properly:** move to strict structured outputs or a forced tool call with a schema, so the format no longer depends on how a model likes to write.\n3. **Repair loop** with the validation error, capped at one or two attempts, then human review.\n4. **Pin model versions** instead of floating aliases, so a model doesn't change under you without a test.\n\n**Prove it.** Replay a few thousand recent production inputs through the old and new setups. Compare the failure rate by bucket and the classification accuracy on the labelled eval set, and add a parse-rate check to the gate that every future model or prompt change must pass before release.",
       "checklist": [
         "Clarify timing, scope and side-by-side comparison",

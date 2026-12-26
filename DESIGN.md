@@ -68,7 +68,7 @@ Nothing may overflow the screen however much content an item has.
 **Interview**
 1. Home: "Continue where you left off", status filters, a card per module with a progress bar per topic.
 2. Topic question list: items grouped by L1 / L2 / L3, each group with "Mark cleared"; type, "Unseen only" and "Hide follow-ups" filters.
-3. Question and Scenario: level and type filters, "Follow-up of" bar when opened as a follow-up, answer hidden until "Show answer", checklist, follow-ups, Learning links.
+3. Question and Scenario: level and type filters, "Follow-up of" bar when opened as a follow-up, answer hidden until "Show answer", then the short "Say this" answer with the full one collapsed under "If they dig deeper", checklist split into "Must say" and bonus, follow-ups, Learning links.
 4. MCQ: pick, then reveal; correct in green, a wrong pick in red, a reason under every option.
 5. Practical: round details, a countdown timer, the brief with sample tables, and the solution and checklist hidden until opened.
 

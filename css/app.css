@@ -111,6 +111,9 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;backgro
 .check:hover{border-color:var(--border-strong)}
 .check input{margin:2px 0 0;width:16px;height:16px;flex-shrink:0;accent-color:var(--accent);cursor:pointer}
 .check.done{background:var(--surface-2)}
+.deeper{border:1px solid var(--border);border-radius:8px;padding:0 14px}
+.deeper summary{padding:12px 0;font-size:14px;font-weight:600;color:var(--text);cursor:pointer}
+.deeper[open]{padding-bottom:14px}
 
 /* ---------- Links out ---------- */
 .split{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;align-items:start}
