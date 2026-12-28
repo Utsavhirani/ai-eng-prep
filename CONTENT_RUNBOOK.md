@@ -117,7 +117,7 @@ Keep the report short:
 
 ## Explain pages for a module
 
-Standard: "Explain pages" in `CONTENT_GUIDE.md`. Module 3 is the model to follow. The order suggested is 4, 5, 7, 15, then other modules only where readers get stuck.
+Standard: "Explain pages" in `CONTENT_GUIDE.md`. Modules 3 and 4 are done and are the model to follow. The order suggested is 5, 7, 15, then other modules only where readers get stuck.
 
 1. Split the sub-topics among up to 5 writers (4 to 7 pages each). Name one writer for each new Basics page before they start, so nobody writes the same one twice. Check `data/explain/basics.json` for the ones that exist.
 2. Writers put drafts in `data/_draft/explain/`, in the format described at the top of `tools/merge_explain.py`. Numbers and figures from an experiment come from a script they really ran.
