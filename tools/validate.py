@@ -53,6 +53,13 @@ for m in syllabus["modules"]:
 
 items = {}
 item_files = {}
+explain_pages = {}  # sub-topic or Basics id -> (file, page)
+basics = {}
+if manifest.get("basics"):
+    basics = (load(ROOT / manifest["basics"]) or {}).get("pages") or {}
+    for bid, page in basics.items():
+        need_text(f"data/{manifest['basics']} {bid}", page, "title")
+        explain_pages[bid] = (f"data/{manifest['basics']}", page)
 for mod_id, files in manifest.get("modules", {}).items():
     if mod_id not in modules:
         err("manifest.json", f"module {mod_id} is not in the syllabus")
@@ -80,6 +87,19 @@ for mod_id, files in manifest.get("modules", {}).items():
                         err(where, f"{sid} links to the Interview section; Learning must not")
                 if "#/q/" in (t.get("intro") or ""):
                     err(where, f"{tid} intro links to the Interview section; Learning must not")
+
+    # ---- Explain ----
+    if files.get("explain") or files.get("explained"):
+        where = f"data/{files.get('explain')}"
+        data = load(ROOT / str(files.get("explain"))) or {}
+        if str(data.get("module")) != mod_id:
+            err(where, f"'module' should be \"{mod_id}\"")
+        if list(data.get("pages") or {}) != files.get("explained"):
+            err(where, "its page ids must match 'explained' in manifest.json, in the same order")
+        for sid, page in (data.get("pages") or {}).items():
+            if sid not in subs or sid.split(".")[0] != mod_id:
+                err(where, f"{sid} is not a sub-topic of module {mod_id}")
+            explain_pages[sid] = (where, page)
 
     # ---- Interview ----
     if files.get("interview"):
@@ -158,6 +178,30 @@ for mod_id, files in manifest.get("modules", {}).items():
                 if ref not in subs and ref not in topics:
                     err(w, f"learn ref {ref} is not a topic or sub-topic id")
 
+# Explain pages: links and figures must resolve, and they never link to Interview.
+for pid, (where, page) in explain_pages.items():
+    w = f"{where} {pid}"
+    need_text(w, page, "body")
+    body = page.get("body") or ""
+    if "#/q/" in body or "#/interview" in body:
+        err(w, "links to the Interview section; Explain must not")
+    for ref in page.get("first") or []:
+        if ref not in explain_pages:
+            err(w, f"'first' names {ref}, which has no Explain page")
+    for ref in re.findall(r"\(#/explain/([^)\s]+)\)", body):
+        ok = ref[7:] in basics if ref.startswith("basics/") else ref in explain_pages and ref not in basics
+        if not ok:
+            err(w, f"links to {ref}, which has no Explain page")
+    for ref in re.findall(r"\(#/learn/([^)\s]+)\)", body):
+        parts = ref.split("/")
+        if parts[0] not in topics or (len(parts) > 1 and parts[1] not in subs):
+            err(w, f"links to unknown Learning section {ref}")
+    used, have = set(re.findall(r"^\[\[figure:([\w-]+)\]\]$", body, re.M)), set(page.get("figures") or {})
+    if used != have:
+        err(w, f"figures used and figures defined differ: {sorted(used ^ have)}")
+    if len(re.findall(r"^\?\?\?", body, re.M)) % 2:
+        err(w, "a ??? block is not closed")
+
 # Follow-ups must exist, must not point at themselves, and must not loop.
 for iid, it in items.items():
     w = f"{item_files[iid]} {iid}"
@@ -201,4 +245,4 @@ counts = {}
 for it in items.values():
     counts[it["type"]] = counts.get(it["type"], 0) + 1
 print(f"OK: {len(modules)} modules, {len(topics)} topics, {len(subs)} sub-topics, "
-      f"{len(items)} interview items ({', '.join(f'{v} {k}' for k, v in sorted(counts.items()))}).")
+      f"{len(explain_pages)} explain pages, {len(items)} interview items ({', '.join(f'{v} {k}' for k, v in sorted(counts.items()))}).")

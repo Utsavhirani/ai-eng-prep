@@ -1,6 +1,7 @@
 // A small, safe Markdown renderer for the content files.
 // Supports: ## ### #### headings, paragraphs, - and 1. lists, **bold**, *italic*,
-// `code`, ```fenced code```, | tables |, [links](url), and ::: Title ... ::: callouts.
+// `code`, ```fenced code```, | tables |, [links](url), ::: Title ... ::: callouts, and
+// ??? Question ... ??? for an answer that stays hidden until opened.
 // All text is HTML-escaped first, so content files cannot inject markup.
 
 export function esc(s) {
@@ -32,6 +33,7 @@ export function inline(src) {
 
 const isFence = (l) => /^\s*```/.test(l);
 const isCallout = (l) => /^\s*:::/.test(l);
+const isReveal = (l) => /^\s*\?\?\?/.test(l);
 const isHeading = (l) => /^#{1,4}\s+/.test(l);
 const isUl = (l) => /^\s*[-*]\s+/.test(l);
 const isOl = (l) => /^\s*\d+[.)]\s+/.test(l);
@@ -73,6 +75,16 @@ export function md(src, headingBase = 2) {
       continue;
     }
 
+    if (isReveal(l)) {
+      const question = l.trim().slice(3).trim();
+      const buf = [];
+      i++;
+      while (i < lines.length && !/^\s*\?\?\?\s*$/.test(lines[i])) buf.push(lines[i++]);
+      i++;
+      out.push(`<details class="deeper"><summary>${inline(question)}</summary>${md(buf.join('\n'), headingBase + 1)}</details>`);
+      continue;
+    }
+
     if (isHeading(l)) {
       const m = l.match(/^(#{1,4})\s+(.*)$/);
       const lvl = Math.min(6, m[1].length - 2 + headingBase);
@@ -110,7 +122,7 @@ export function md(src, headingBase = 2) {
     }
 
     const buf = [];
-    while (i < lines.length && lines[i].trim() && !isFence(lines[i]) && !isCallout(lines[i]) &&
+    while (i < lines.length && lines[i].trim() && !isFence(lines[i]) && !isCallout(lines[i]) && !isReveal(lines[i]) &&
       !isHeading(lines[i]) && !isUl(lines[i]) && !isOl(lines[i]) && !isTableStart(lines, i)) {
       buf.push(lines[i++].trim());
     }
@@ -123,7 +135,7 @@ export function plain(src) {
   return String(src ?? '')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/^\s*(#{1,4}|:::|[-*]\s|\d+[.)]\s|\|?\s*:?-{3,}.*)/gm, ' ')
+    .replace(/^\s*(#{1,4}|:::|\?\?\?|\[\[figure:.*|[-*]\s|\d+[.)]\s|\|?\s*:?-{3,}.*)/gm, ' ')
     .replace(/\*\*|`/g, '')
     .replace(/\|/g, ' ')
     .replace(/(^|\s)\*(\S)/g, '$1$2').replace(/(\S)\*(\s|$)/g, '$1$2')

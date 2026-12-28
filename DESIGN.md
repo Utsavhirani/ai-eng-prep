@@ -37,7 +37,7 @@ Text colours were chosen to keep at least 4.5:1 contrast against their backgroun
 
 ## Layout
 
-- **Top bar** (60 px, sticky): brand, Interview / Learning tabs, search, "Last visit" link, light/dark toggle.
+- **Top bar** (60 px, sticky): brand, Interview / Learning / Explain tabs, search, "Last visit" link, light/dark toggle.
 - **Search suggestions:** typing in the top-bar search opens a dropdown under it, grouped into Modules (with matching question and topic counts) and Questions (with level, topic and module), plus "See all results". Arrow keys move, Enter opens, Esc closes. The search page lists Modules first.
 - **Sidebar** (272 px, sticky, scrolls on its own): the 16 modules; the current module expands to its topics. In Interview each module shows topics at target, such as `2/8`.
 - **Content:** up to 1000 px wide for Interview pages; Learning articles up to 760 px with an "On this page" list on the right.
@@ -50,7 +50,8 @@ Text colours were chosen to keep at least 4.5:1 contrast against their backgroun
 | ≤ 1100 px | "On this page" list hidden |
 | ≤ 920 px | Sidebar becomes a slide-in menu behind a menu button; "Last visit" hidden |
 | ≤ 600 px | Brand and search box hidden (search icon instead); checklists and two-column areas become one column; filter chips scroll sideways; question-list meta moves under the text |
-| ≤ 360 px | Top bar spacing and tab padding tighten so it fits on 320 px phones |
+| ≤ 430 px | Top bar spacing, tab padding and tab text tighten so three tabs fit |
+| ≤ 360 px | They tighten again, with smaller icon buttons, so it fits on 320 px phones |
 
 ## Rules for growing content
 
@@ -76,4 +77,9 @@ Nothing may overflow the screen however much content an item has.
 1. Home: "Continue reading", a card per module listing its topics.
 2. Topic: one article per topic, one section per sub-topic, previous and next topic at the end. Learning never links to Interview.
 
-**Search:** matching questions, Learning sections and topics.
+**Explain** (added 28 December 2026)
+1. Home: a card for the shared Basics pages and one per module that has explanations.
+2. Page: one article per Learning sub-topic, with "Helps to know first" links, optional line figures drawn in the theme's colours, and self-check questions whose answers open on click. It ends with a link back to the same Learning section. The sidebar lists only pages that exist.
+3. A Learning section that has an Explain page shows "New to this? Read the explanation" under its heading.
+
+**Search:** matching questions, Learning sections, explanations and topics.

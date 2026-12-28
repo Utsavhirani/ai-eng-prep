@@ -1,6 +1,6 @@
 import { md, inline, esc, plain } from './md.js';
 import { store, applyTheme, effectiveTheme, LEVELS, isCleared, highestCleared, atTarget } from './store.js';
-import { idx, init, loadInterview, loadLearning, loadItemWithLinks, loadAll, allReady, itemsOfTopic, moduleOfItem } from './data.js';
+import { idx, init, loadInterview, loadLearning, loadExplain, explainedIn, isExplained, loadItemWithLinks, loadAll, allReady, itemsOfTopic, moduleOfItem } from './data.js';
 
 const APP = document.getElementById('app');
 const LEVEL_NAMES = { L1: 'Screening', L2: 'Core', L3: 'Deep' };
@@ -78,12 +78,14 @@ async function route() {
     if (a === 'q' && b) return await viewItem(b, r.params, seq);
     if (a === 'learn' && !b) return viewLearnHome();
     if (a === 'learn' && b) return await viewLearnTopic(b, c, seq);
+    if (a === 'explain' && !b) return await viewExplainHome(seq);
+    if (a === 'explain' && b) return await viewExplain(b, c, seq);
     if (a === 'search') return await viewSearch(r.params.get('q') || '', seq);
     return notFound();
   } catch (err) {
     console.error(err);
     if (stale(seq)) return;
-    return paint({ tab: a === 'learn' ? 'learn' : 'interview', title: 'Error', main: `<div class="narrow"><div class="empty">${esc(err.message)}</div></div>` });
+    return paint({ tab: a === 'learn' || a === 'explain' ? a : 'interview', title: 'Error', main: `<div class="narrow"><div class="empty">${esc(err.message)}</div></div>` });
   } finally {
     clearTimeout(busy);
     if (!stale(seq)) document.documentElement.classList.remove('busy');
@@ -104,13 +106,15 @@ window.addEventListener('hashchange', async () => {
   const samePage = path === ui.lastPath;
   ui.lastPath = path;
   await route();
+  // Coming back from a Basics page returns to the line the visitor left.
+  if (ui.returnTo && ui.returnTo.path === path) { window.scrollTo(0, ui.returnTo.y); ui.returnTo = null; return; }
   if (!samePage && !/^\/learn\/[^/]+\/[^/]+/.test(path)) window.scrollTo(0, 0);
 });
 
 // ---------- Shell ----------
 function header(tab) {
   const s = store.get();
-  const last = tab === 'learn' ? s.lastLearn : s.last;
+  const last = tab === 'interview' ? s.last : s.lastLearn;
   const dark = effectiveTheme() === 'dark';
   return `<header class="topbar">
     <button type="button" class="iconbtn menu-btn" aria-label="Open menu" data-act="drawer-open">${I.menu}</button>
@@ -118,6 +122,7 @@ function header(tab) {
     <nav class="tabs" aria-label="Sections">
       <a href="#/interview" class="tab ${tab === 'interview' ? 'on' : ''}">Interview</a>
       <a href="#/learn" class="tab ${tab === 'learn' ? 'on' : ''}">Learning</a>
+      <a href="#/explain" class="tab ${tab === 'explain' ? 'on' : ''}">Explain</a>
     </nav>
     <div class="spacer"></div>
     <div class="search-wrap">
@@ -125,12 +130,13 @@ function header(tab) {
       <div class="suggest" id="top-suggest" role="listbox" hidden></div>
     </div>
     <a href="#/search" class="iconbtn search-btn" aria-label="Search">${I.searchLg}</a>
-    ${last ? `<a href="${esc(last.hash)}" class="continue">${tab === 'learn' ? 'Last read' : 'Last visit'}: <b>${esc(last.label)}</b></a>` : ''}
+    ${last ? `<a href="${esc(last.hash)}" class="continue">${tab === 'interview' ? 'Last visit' : 'Last read'}: <b>${esc(last.label)}</b></a>` : ''}
     <button type="button" class="iconbtn" aria-label="${dark ? 'Switch to light mode' : 'Switch to dark mode'}" data-act="theme">${dark ? I.sun : I.moon}</button>
   </header>`;
 }
 
 function sidebarHtml(tab, current) {
+  if (tab === 'explain') return explainSidebar(current);
   const curMod = current ? current.split('.')[0] : null;
   const rows = idx.modules.map((m) => {
     const open = m.id === curMod;
@@ -148,7 +154,7 @@ function sidebarHtml(tab, current) {
 function drawerHtml(tab, current) {
   return `<div class="scrim" data-act="drawer-close"></div>
     <nav class="drawer" aria-label="Modules">
-      <div class="drawer-head"><span class="side-label" style="padding:0">${tab === 'learn' ? 'Learning' : 'Interview'}</span>
+      <div class="drawer-head"><span class="side-label" style="padding:0">${{ learn: 'Learning', explain: 'Explain' }[tab] || 'Interview'}</span>
       <button type="button" class="iconbtn" aria-label="Close menu" data-act="drawer-close">${I.close}</button></div>
       ${sidebarHtml(tab, current)}
     </nav>`;
@@ -575,6 +581,7 @@ async function viewLearnTopic(topicId, subId, seq) {
   const active = subId && idx.sub.has(subId) ? subId : null;
 
   const sections = t.subtopics.map((s) => `<h2 id="s-${esc(s.id)}">${esc(s.title)}</h2>
+    ${isExplained(s.id) ? `<a href="#/explain/${esc(s.id)}" class="xlink">New to this? Read the explanation</a>` : ''}
     ${subs[s.id] ? md(subs[s.id], 2) : `<div class="missing">Not written yet.</div>`}`).join('');
 
   const markRead = (sid) => {
@@ -614,6 +621,85 @@ async function viewLearnTopic(topicId, subId, seq) {
     },
   });
 }
+
+// ---------- Explain ----------
+// Longer, from-scratch explanations of Learning sections, for readers new to the field.
+// Basics pages (#/explain/basics/<id>) hold ideas that many explanations need.
+const explainedModules = () => idx.modules.filter((m) => explainedIn(m.id).length);
+
+function explainLink(ref) {
+  const s = idx.sub.get(ref);
+  if (s) return { href: `#/explain/${s.id}`, title: `${s.id} ${s.title}` };
+  const b = idx.basics.get(ref);
+  return b ? { href: `#/explain/basics/${ref}`, title: b.title } : null;
+}
+
+function explainSidebar(current) {
+  const curMod = current && idx.sub.has(current) ? current.split('.')[0] : null;
+  const link = (ref) => { const l = explainLink(ref); return l ? `<a href="${l.href}" class="side-subitem ${ref === current ? 'on' : ''}">${esc(l.title)}</a>` : ''; };
+  const rows = explainedModules().map((m) => {
+    const open = m.id === curMod;
+    const ids = explainedIn(m.id);
+    return `<a href="#/explain/${ids[0]}" class="side-item ${open ? 'on' : ''}"><span>${esc(m.id)}. ${esc(m.short)}</span></a>${open ? `<div class="side-sub">${ids.map(link).join('')}</div>` : ''}`;
+  }).join('');
+  return `<div class="side-label">Modules</div>${rows}
+    <div class="side-label" style="padding-top:16px">Basics</div><div class="side-sub" style="margin-left:12px">${[...idx.basics.keys()].map(link).join('')}</div>`;
+}
+
+async function viewExplainHome(seq) {
+  await loadExplain('basics');
+  if (stale(seq)) return;
+  const card = (kicker, title, refs) => `<div class="mcard"><span class="mn">${esc(kicker)}</span><span class="mt">${esc(title)}</span>
+    <ul>${refs.map(explainLink).filter(Boolean).map((l) => `<li><a href="${l.href}">${esc(l.title)}</a></li>`).join('')}</ul></div>`;
+  paint({
+    tab: 'explain', title: 'Explain', sidebar: false,
+    main: `<div class="wide" style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:6px"><h1 class="h1">Explain</h1>
+      <p class="sub">The same topics as Learning, explained from scratch. Come here when a Learning section doesn't make sense yet, then go back to it.</p></div>
+      <div class="grid-cards">${card('SHARED IDEAS', 'Basics', [...idx.basics.keys()])}${explainedModules().map((m) => card(`MODULE ${m.id}`, m.title, explainedIn(m.id))).join('')}</div>
+    </div>`,
+  });
+}
+
+async function viewExplain(id, basicsId, seq) {
+  const s = idx.sub.get(id);
+  await Promise.all([loadExplain('basics'), s && loadExplain(s.topic.module.id)]);
+  if (stale(seq)) return;
+  const ref = id === 'basics' ? basicsId : id;
+  const page = id === 'basics' ? idx.basics.get(ref) : idx.explain.get(ref);
+  if (!page) return notFound();
+  const title = s ? `${s.id} ${s.title}` : page.title;
+  const first = (page.first || []).map(explainLink).filter(Boolean);
+  const body = md(page.body, 2).replace(/<p>\[\[figure:([\w-]+)\]\]<\/p>/g, (_, n) => (page.figures || {})[n] || '');
+  let foot;
+  if (s) {
+    const ids = explainedIn(s.topic.module.id);
+    const next = explainLink(ids[ids.indexOf(s.id) + 1]);
+    foot = `<a href="#/learn/${s.topic.id}/${s.id}" class="pg"><span class="pk">Got it? Back to Learning</span>${esc(title)}</a>
+      ${next ? `<a href="${next.href}" class="pg next"><span class="pk">Next explanation</span>${esc(next.title)}</a>` : ''}`;
+  } else {
+    const back = ui.returnTo && explainLink(ui.returnTo.ref);
+    foot = back ? `<a href="${back.href}" class="pg"><span class="pk">Back to where you were</span>${esc(back.title)}</a>`
+      : '<a href="#/explain" class="pg"><span class="pk">Back to</span>All explanations</a>';
+  }
+  paint({
+    tab: 'explain', title, current: ref,
+    main: `<article class="article">
+      <div class="crumbs" style="margin-bottom:10px"><a href="#/explain">Explain</a><span aria-hidden="true">/</span><span>${s ? `${esc(s.topic.module.id)}. ${esc(s.topic.module.title)}` : 'Basics'}</span></div>
+      <h1>${esc(title)}</h1>
+      ${first.length ? `<p class="before">Helps to know first: ${first.map((l) => `<a href="${l.href}">${esc(l.title)}</a>`).join(', ')}</p>` : ''}
+      ${body}
+      <div class="pager">${foot}</div>
+    </article>`,
+  });
+}
+
+// Leaving an explanation for a Basics page: remember the spot, to come back to it.
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.article a[href^="#/explain/basics/"]')) return;
+  const { path, parts } = parseRoute();
+  if (parts[0] === 'explain' && parts[1] !== 'basics') ui.returnTo = { path, ref: parts[1], y: window.scrollY };
+});
 
 // Highlight the section being read and remember it. Runs once per frame while scrolling
 // (not only after scrolling stops), so the list follows the page as it moves.
@@ -670,7 +756,7 @@ function searchAll(q) {
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
   const has = (h) => terms.length > 0 && terms.every((w) => h.includes(w));
   const hit = (text) => has(text.toLowerCase());
-  const topics = [], learn = [], items = [];
+  const topics = [], learn = [], explain = [], items = [];
   const perModule = new Map(); // moduleId -> { topics: Set, items: n }
   const bump = (mid) => { if (!perModule.has(mid)) perModule.set(mid, { topics: new Set(), items: 0 }); return perModule.get(mid); };
   if (terms.length) {
@@ -686,6 +772,10 @@ function searchAll(q) {
         if (has(h)) { learn.push({ s, body }); bump(t.module.id).topics.add(t.id); }
       }
     }
+    for (const [ref, page] of [...idx.explain, ...idx.basics]) {
+      const l = explainLink(ref);
+      if (l && has(hayOf(page, () => `${l.title} ${page.body}`))) explain.push({ l, body: page.body });
+    }
     for (const it of idx.item.values()) {
       if (has(hayOf(it, () => [it.prompt, it.context, it.say, it.answer, it.brief, ...(it.checklist || []), ...(it.options || []).map((o) => o.text)].join(' ')))) {
         items.push(it);
@@ -700,7 +790,7 @@ function searchAll(q) {
     return { m, order, named, topicCount: p.topics.size, itemCount: p.items };
   }).filter((x) => x.named || x.topicCount || x.itemCount)
     .sort((a, b) => (b.named - a.named) || ((b.itemCount + b.topicCount) - (a.itemCount + a.topicCount)) || (a.order - b.order));
-  return { terms, modules, topics, learn, items };
+  return { terms, modules, topics, learn, explain, items };
 }
 
 const moduleOf = (it) => idx.module.get(moduleOfItem(it.id) || (it.topic || '').split('.')[0]);
@@ -718,7 +808,7 @@ async function viewSearch(q, seq) {
     await loadAll();
     if (stale(seq)) return;
   }
-  const { terms, modules, topics, learn, items } = searchAll(q);
+  const { terms, modules, topics, learn, explain, items } = searchAll(q);
   const snippet = (text) => {
     const t = plain(text);
     const at = t.toLowerCase().indexOf(terms[0] || '');
@@ -730,6 +820,7 @@ async function viewSearch(q, seq) {
   const results = sec('Modules', modules, (x) => `<a href="${moduleHref(x.m)}" class="result"><span><span style="color:var(--muted)">Module ${esc(x.m.id)}</span> ${esc(x.m.title)}</span><span class="rs">${esc(moduleMeta(x))}</span></a>`)
     + sec('Questions', items, (it) => { const m = moduleOf(it); return `<a href="#/q/${esc(it.id)}" class="result"><span class="row">${badgeLv(it.level, true)}${badgeType(it.type, true)}<span class="badge sm id">${esc(it.topic)}</span>${m ? `<span class="rs">Module ${esc(m.id)} · ${esc(m.short)}</span>` : ''}</span><span>${esc(titleOf(it))}</span></a>`; })
     + sec('Learning sections', learn, ({ s, body }) => `<a href="#/learn/${s.topic.id}/${s.id}" class="result"><span><span style="color:var(--muted)">${esc(s.topic.id)}</span> ${esc(s.title)}</span>${body ? `<span class="rs">${esc(snippet(body))}</span>` : ''}</a>`)
+    + sec('Explanations', explain, ({ l, body }) => `<a href="${l.href}" class="result"><span>${esc(l.title)}</span><span class="rs">${esc(snippet(body))}</span></a>`)
     + sec('Topics', topics, (t) => `<a href="#/interview/${t.id}" class="result"><span><span style="color:var(--muted)">${esc(t.id)}</span> ${esc(t.title)}</span><span class="rs">Module ${esc(t.module.id)} · ${esc(t.module.title)} · target ${t.target}</span></a>`);
   paint({
     tab: 'interview', title: q ? `Search: ${q}` : 'Search', sidebar: false,
@@ -902,10 +993,11 @@ document.addEventListener('submit', (e) => {
 function prefetch(href) {
   if (!idx.modules.length) return;
   if (href.startsWith('#/search')) { loadAll().catch(() => {}); return; }
-  const m = /^#\/(q|interview|learn)\/([^/?]+)/.exec(href);
+  const m = /^#\/(q|interview|learn|explain)\/([^/?]+)/.exec(href);
   if (!m) return;
   const key = decodeURIComponent(m[2]);
   if (m[1] === 'q') { loadInterview(moduleOfItem(key)).catch(() => {}); return; }
+  if (m[1] === 'explain') { loadExplain(key.split('.')[0]).catch(() => {}); return; }
   const t = idx.topic.get(key);
   if (t) (m[1] === 'learn' ? loadLearning : loadInterview)(t.module.id).catch(() => {});
 }

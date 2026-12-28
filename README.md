@@ -3,6 +3,7 @@
 A static site for preparing for AI Engineer interviews in pairs. It has two sections:
 
 - **Interview:** questions, scenarios, MCQs and practical tasks, each with a model answer, a checklist of points the answer should cover, follow-up questions and links to the topics behind it.
+- **Explain:** longer, from-scratch explanations of Learning sections, for readers new to a topic (being added module by module).
 - **Learning:** the full syllabus written out topic by topic, for understanding what you're talking about.
 
 No build step and no backend. Content lives in JSON files; each visitor's progress is saved in their own browser.
@@ -58,6 +59,8 @@ js/md.js                   Markdown renderer for content text
 data/syllabus.json         modules → topics → sub-topics, with ids and target levels
 data/manifest.json         which content files exist for each module
 data/learning/mNN.json     Learning text for module NN
+data/explain/mNN.json      Explain pages for module NN (ids also listed under "explained" in the manifest)
+data/explain/basics.json   Shared Basics pages used by many explanations
 data/interview/mNN.json    Interview items for module NN
 tools/validate.py          checks content files for mistakes
 DESIGN.md                  the frozen visual design

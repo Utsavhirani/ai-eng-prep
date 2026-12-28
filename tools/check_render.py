@@ -4,19 +4,24 @@ Usage (from the repository root):
   python tools/check_render.py <module>          local copy (starts and stops its own server)
   python tools/check_render.py <module> --live   the published GitHub Pages site (waits for the Pages build)
 
-Checks every topic's Interview and Learning page, plus one item of each type the module has.
+Checks every topic's Interview and Learning page, every Explain page of the module and the Basics, plus one item of each type the module has.
 Exit code 0 when every page passes, 1 otherwise.
 """
 import json
 import subprocess
 import sys
+import tempfile
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EDGE = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"]
 LIVE = "https://utsavhirani.github.io/ai-eng-prep/"
 REPO = "Utsavhirani/ai-eng-prep"
+PROFILES = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+worker = threading.local()
 BAD = ["Could not load", "That page doesn't exist", "No questions written for this topic yet", ">Error<"]
 
 
@@ -28,7 +33,10 @@ def edge():
 
 
 def dump(base, hash_):
-    r = subprocess.run([edge(), "--headless=new", "--disable-gpu", "--virtual-time-budget=8000", "--dump-dom", base + hash_],
+    # Browsers running side by side each need their own profile; a worker keeps its profile between pages.
+    if not hasattr(worker, "profile"):
+        worker.profile = tempfile.mkdtemp(prefix="render-", dir=PROFILES.name)
+    r = subprocess.run([edge(), "--headless=new", "--disable-gpu", f"--user-data-dir={worker.profile}", "--virtual-time-budget=8000", "--dump-dom", base + hash_],
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
     return r.stdout
 
@@ -45,6 +53,12 @@ def pages(module):
         if it["type"] not in seen:
             seen.add(it["type"])
             hashes.append(f"#/q/{it['id']}")
+    manifest = json.loads((ROOT / "data" / "manifest.json").read_text(encoding="utf-8"))
+    explained = manifest["modules"][mod["id"]].get("explained", [])
+    if explained:
+        hashes += ["#/explain"] + [f"#/explain/{sid}" for sid in explained]
+        basics = json.loads((ROOT / "data" / manifest["basics"]).read_text(encoding="utf-8"))["pages"]
+        hashes += [f"#/explain/basics/{bid}" for bid in basics]
     return hashes
 
 
@@ -59,13 +73,20 @@ def wait_for_pages_build():
     sys.exit("Pages build did not finish in 20 minutes.")
 
 
+def problems(dom):
+    return [b for b in BAD if b in dom] + ([] if "<h1" in dom else ["no heading"])
+
+
 def check(base, hashes):
     failed = []
-    for h in hashes:
-        dom = dump(base, h)
-        bad = [b for b in BAD if b in dom]
-        ok = "<h1" in dom and not bad
-        print(f"{'PASS' if ok else 'FAIL'}  {h}" + (f"  ({', '.join(bad) or 'no heading'})" if not ok else ""))
+    with ThreadPoolExecutor(3) as pool:  # a few at a time, so the computer stays usable
+        doms = list(pool.map(lambda h: dump(base, h), hashes))
+    for h, dom in zip(hashes, doms):
+        if problems(dom):  # a busy computer can cut a page off: judge it on a run of its own
+            dom = dump(base, h)
+        bad = problems(dom)
+        ok = not bad
+        print(f"{'PASS' if ok else 'FAIL'}  {h}" + (f"  ({', '.join(bad)})" if not ok else ""))
         if not ok:
             failed.append(h)
     return failed

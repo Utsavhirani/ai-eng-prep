@@ -34,6 +34,18 @@ There is no fixed count. Size each topic by **how often it is asked and how many
 - **Never link to or mention Interview items.** Learning is a reference; it doesn't know the questions exist.
 - Each topic also has a 1–3 sentence `intro` saying what the topic covers and why it matters.
 
+## Explain pages
+
+Learning is the compact reference. An Explain page (`data/explain/mNN.json`) is where a reader goes when a Learning section doesn't make sense to them yet.
+
+- **Reader:** an intelligent adult with common sense and no background in the field. Assume no domain knowledge, but never write as if for a child.
+- **Depth:** explain what is needed to understand the Learning section, as deeply as that needs, and nothing more. No bloat.
+- **No fixed structure or length.** Understand the topic first, then choose what suits it: a worked example, a comparison, a figure, or just a few plain paragraphs. Use an analogy only if it really helps. Self-check questions are optional.
+- **Explain every term and symbol before relying on it.** An idea that many pages need goes on a Basics page (`data/explain/basics.json`), linked where it is used.
+- **Cover what's hard:** after the page, the reader should be able to follow the whole matching Learning section, including its formulas and numbers.
+- **Simplify, never distort.** Numbers from an experiment must come from really running it. Say when an example is invented.
+- Like Learning, never link to Interview. Every page gets an independent review before publishing.
+
 ## Interview items
 
 Every item must be answerable from its linked Learning sections plus general engineering sense. If an answer depends on something no Learning section explains, add it to Learning.

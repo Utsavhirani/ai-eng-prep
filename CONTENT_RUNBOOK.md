@@ -115,6 +115,17 @@ Keep the report short:
 - Tokens used (sum of the subagents' reported usage; `progress/RUN.md` lists them per agent), and any agent relaunches.
 - The live link to the module.
 
+## Explain pages for a module
+
+Standard: "Explain pages" in `CONTENT_GUIDE.md`. Module 3 is the model to follow. The order suggested is 4, 5, 7, 15, then other modules only where readers get stuck.
+
+1. Split the sub-topics among up to 5 writers (4 to 7 pages each). Name one writer for each new Basics page before they start, so nobody writes the same one twice. Check `data/explain/basics.json` for the ones that exist.
+2. Writers put drafts in `data/_draft/explain/`, in the format described at the top of `tools/merge_explain.py`. Numbers and figures from an experiment come from a script they really ran.
+3. Figures are inline SVG using the CSS colour variables. Captions must not name black or white, because the theme swaps them. Look at every figure at 290 px in dark mode and at desktop width.
+4. `python tools/merge_explain.py <module>`, then `python tools/validate.py`.
+5. Fresh reviewers, who didn't write the pages, check every claim and number against the Learning section and fix the drafts. Merge and validate again.
+6. `python tools/check_render.py <module>`, clean the drafts, commit, push, and check with `--live`.
+
 ---
 
 ## Module notes

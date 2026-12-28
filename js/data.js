@@ -6,6 +6,7 @@ const cache = {
   manifest: null,
   interview: new Map(), // moduleId -> Promise<file>
   learning: new Map(),
+  explain: new Map(),  // moduleId or 'basics' -> Promise<file>
 };
 
 export const idx = {
@@ -17,6 +18,8 @@ export const idx = {
   item: new Map(),     // itemId -> item
   parents: new Map(),  // itemId -> [parent ids]
   learning: new Map(), // topicId -> { intro, subtopics: {id: md} }
+  explain: new Map(),  // subtopicId -> { first: [refs], body, figures }
+  basics: new Map(),   // basics page id -> { title, first, body, figures }
 };
 
 // Default HTTP caching: GitHub Pages keeps files fresh for 10 minutes, and the <link rel=preload>
@@ -87,6 +90,25 @@ export function loadLearning(moduleId) {
   return cache.learning.get(moduleId);
 }
 
+// Sub-topics of a module that have an Explain page. Known from the manifest, without a download.
+export const explainedIn = (moduleId) => filesFor(moduleId).explained || [];
+export const isExplained = (subId) => explainedIn(moduleOfRef(subId)).includes(subId);
+
+// Explain pages of a module, or the shared Basics pages with 'basics'.
+export function loadExplain(key) {
+  if (!cache.explain.has(key)) {
+    const f = key === 'basics' ? cache.manifest.basics : filesFor(key).explain;
+    const p = (f ? getJSON(f) : Promise.resolve({ pages: {} })).then((file) => {
+      const into = key === 'basics' ? idx.basics : idx.explain;
+      for (const [id, page] of Object.entries(file.pages || {})) into.set(id, page);
+      return file;
+    });
+    p.catch(() => cache.explain.delete(key));
+    cache.explain.set(key, p);
+  }
+  return cache.explain.get(key);
+}
+
 // Load whatever an item points at, so follow-ups and parents in other modules resolve.
 export async function loadItemWithLinks(id) {
   await loadInterview(moduleOfItem(id));
@@ -101,7 +123,7 @@ let allLoaded = null;
 export function loadAll() {
   if (!allLoaded) {
     const ids = Object.keys(cache.manifest.modules || {});
-    allLoaded = Promise.all(ids.flatMap((m) => [loadInterview(m), loadLearning(m)])).then(() => { allLoaded.done = true; });
+    allLoaded = Promise.all([loadExplain('basics'), ...ids.flatMap((m) => [loadInterview(m), loadLearning(m), loadExplain(m)])]).then(() => { allLoaded.done = true; });
     allLoaded.catch(() => { allLoaded = null; });
   }
   return allLoaded;
